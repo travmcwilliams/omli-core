@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMLi · Processes</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff; --todo:#5a708f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(#0a0e16,#0a0e16f0);
+    border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;
+    gap:14px;flex-wrap:wrap;backdrop-filter:blur(4px)}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{color:var(--dim);font-size:12px}
+  .ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:7px 13px;font-size:12.5px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent)}
+  .spacer{flex:1}
+  .live{font-size:11px;color:var(--good)}
+  .live .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);
+    margin-right:5px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  main{padding:18px 22px 60px;max-width:1500px;margin:0 auto}
+  .seclabel{display:flex;align-items:baseline;gap:12px;margin:26px 2px 12px}
+  .seclabel:first-child{margin-top:6px}
+  .seclabel h2{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    margin:0;color:var(--brain)}
+  .seclabel .note{color:var(--dim);font-size:11.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+  .chead{display:flex;align-items:center;gap:10px}
+  .cico{font-size:19px}
+  .cname{font-weight:700;font-size:14.5px}
+  .crole{color:var(--dim);font-size:11px;border:1px solid var(--line);border-radius:999px;
+    padding:1px 8px;margin-left:auto}
+  .rows{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;
+    border-top:1px solid #1a2434}
+  .row:first-child{border-top:none}
+  .row .rk{color:var(--dim)} .row .rv{font-weight:700;font-variant-numeric:tabular-nums}
+  .row .rv.g{color:var(--good)} .row .rv.w{color:var(--warn)} .row .rv.r{color:var(--bad)}
+  .empty{color:var(--todo);font-size:12px;font-style:italic}
+  .tag{background:#0c1320;border:1px solid var(--line);border-radius:6px;padding:1px 7px;
+    font-size:11px;color:var(--brain);font-variant-numeric:tabular-nums}
+  .tag.role-serving{color:var(--accent)} .tag.role-inference{color:var(--gov)}
+  .tag.role-orchestration{color:var(--warn)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:7px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+  .btn:hover{border-color:var(--bad);color:var(--bad)}
+  .btn.safe:hover{border-color:var(--accent);color:var(--accent)}
+  .btn[disabled]{opacity:.35;cursor:default}
+  .btn[disabled]:hover{border-color:var(--line);color:var(--ink)}
+  input[type=search]{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:6px 12px;font-size:12.5px;min-width:220px;outline:none}
+  input[type=search]:focus{border-color:var(--accent)}
+  label.chk{color:var(--dim);font-size:12px;display:inline-flex;gap:6px;align-items:center;
+    cursor:pointer;user-select:none}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;
+    text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel)}
+  th.num, td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td{padding:4px 10px;border-bottom:1px solid #1a2434;white-space:nowrap}
+  tr:hover td{background:#141d2b}
+  tr.omli td{background:#101a2a} tr.omli:hover td{background:#152238}
+  .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    overflow:auto;max-height:560px}
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 2px 10px}
+  .count{color:var(--dim);font-size:11.5px;margin-left:auto}
+  .lock{opacity:.7}
+  .foot{color:var(--dim);font-size:11px;text-align:center;margin-top:30px;line-height:1.6}
+  .loading{color:var(--dim);padding:40px;text-align:center}
+  .statuschip{border-radius:999px;padding:1px 9px;font-size:11px;border:1px solid var(--line)}
+  .statuschip.running{color:var(--good);border-color:var(--good)}
+  .statuschip.queued{color:var(--brain)}
+  .statuschip.failed{color:var(--bad);border-color:var(--bad)}
+  .statuschip.done{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>📟 Processes</h1>
+  <span class="sub">what is running right now — OMLi's work, this box, and the cloud</span>
+  <span class="spacer"></span>
+  <span class="live"><span class="dot"></span><span id="clock">live</span></span>
+  <button class="ghost" onclick="location.href='/performance'">📈 Performance</button>
+  <button class="ghost" onclick="location.href='/'">← Mind</button>
+</header>
+<main>
+
+  <div class="seclabel"><h2>OMLi work</h2>
+    <span class="note">derived from the real signals — orchestrator, Up-Next pool, beacons, bridge chains</span></div>
+  <div id="work" class="grid"><div class="loading">reading the hub…</div></div>
+
+  <div class="seclabel"><h2>Local processes</h2>
+    <span class="note">this box, task-manager style · OMLi's own processes are tagged by role · protected rows can't be ended from here</span></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="filter by name or pid…">
+    <label class="chk"><input type="checkbox" id="omliOnly"> OMLi only</label>
+    <span class="count" id="pcount"></span>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>PID</th><th>Name</th><th>Role</th><th>Status</th>
+      <th class="num">CPU %</th><th class="num">Mem MB</th><th></th></tr></thead>
+    <tbody id="ptable"><tr><td colspan="7" class="loading">sampling processes…</td></tr></tbody>
+  </table></div>
+
+  <div class="seclabel"><h2>Cloud / remote</h2>
+    <span class="note">named only in the Connection Registry — nothing simulated</span></div>
+  <div id="cloud" class="grid"></div>
+
+  <div class="foot">
+    Ending a task sends terminate (✕) or force-kill (⚡, after a failed terminate). Kills are
+    admin-only, deny-listed (never this server, its ancestors, or Windows-critical processes),
+    and every action is appended to the activity log.<br>
+    Bridge tool runs and embedded Claude terminals are children of the server — they appear
+    here under the <b>orchestration</b> role and can be ended like any process.
+  </div>
+</main>
+<script>
+const API = location.origin;
+const esc = (s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v,d=1)=> (v==null||isNaN(v)) ? '—' : Number(v).toFixed(d);
+
+/* ---------------- OMLi work pane ---------------- */
+function chip(s){ return `<span class="statuschip ${esc(s)}">${esc(s)}</span>`; }
+
+function orchCard(o){
+  const running = !!o.running;
+  const rows = [
+    ['phase', esc(o.phase||'idle'), running?'g':''],
+    ['progress', `${o.done||0} / ${o.total||0}`, ''],
+    ['current', esc(o.current||'—'), ''],
+    ['message', esc(o.message||'—'), ''],
+  ].map(([k,v,c])=>`<div class="row"><span class="rk">${k}</span><span class="rv ${c}">${v}</span></div>`).join('');
+  const btn = running
+    ? `<button class="btn" onclick="orchStop()">■ stop after current</button>`
+    : `<span class="empty">not running — GO lives on the Mind page</span>`;
+  return `<div class="card"><div class="chead"><span class="cico">🤖</span>
+    <span class="cname">Autorun orchestrator</span><span class="crole">${running?'running':'idle'}</span></div>
+    <div class="rows">${rows}</div><div>${btn}</div></div>`;
+}
+
+function poolCard(p){
+  const items = (p.items||[]).filter(i=>i.status==='running'||i.status==='queued'||i.status==='failed');
+  const body = items.length ? items.slice(0,12).map(i=>{
+    const act = i.status==='running'
+      ? `<button class="btn" title="mark failed (clears a stuck run)" onclick="poolStatus('${esc(i.id)}','failed')">✕</button>`
+      : `<button class="btn" title="remove from pool" onclick="poolRemove('${esc(i.id)}')">✕</button>`;
+    return `<div class="row"><span class="rk">${chip(i.status)} <b>${esc(i.project||'')}</b> · ${esc(i.title||'')}</span>
+      <span class="rv">${act}</span></div>`;
+  }).join('') : '<div class="empty">pool is empty</div>';
+  return `<div class="card"><div class="chead"><span class="cico">🗂️</span>
+    <span class="cname">Up-Next pool</span><span class="crole">${p.paused?'paused':'active'} · ${(p.items||[]).length} items</span></div>
+    <div class="rows">${body}</div></div>`;
+}
+
+function liveCard(w){
+  const ex = (w.executing||[]).map(p=>`<div class="row"><span class="rk">executing</span><span class="rv g">${esc(p)}</span></div>`).join('');
+  const ed = (w.editing||[]).map(p=>`<div class="row"><span class="rk">editing</span><span class="rv w">${esc(p)}</span></div>`).join('');
+  const rq = (w.requests||[]).slice(0,8).map(r=>`<div class="row"><span class="rk">bridge</span><span class="rv">${esc(r.summary||r.id)}</span></div>`).join('');
+  const body = (ex+ed+rq) || '<div class="empty">no live project activity, no pending bridge requests</div>';
+  return `<div class="card"><div class="chead"><span class="cico">📡</span>
+    <span class="cname">Live projects &amp; bridge</span>
+    <span class="crole">${(w.executing||[]).length} exec · ${(w.requests||[]).length} pending</span></div>
+    <div class="rows">${body}</div></div>`;
+}
+
+function cloudCards(c){
+  c = c || {};
+  if(!c.registered){
+    return `<div class="card"><div class="chead"><span class="cico">☁️</span>
+      <span class="cname">Cloud / remote work</span><span class="crole">0 targets</span></div>
+      <div class="empty">${esc(c.note||'no remote targets registered')}</div></div>`;
+  }
+  const rows = (c.targets||[]).map(t=>`<div class="row"><span class="rk">connection</span><span class="rv">${esc(t.id)}</span></div>`).join('');
+  return `<div class="card"><div class="chead"><span class="cico">☁️</span>
+    <span class="cname">Cloud / remote work</span><span class="crole">${c.registered} target${c.registered===1?'':'s'} · ${esc(c.status||'')}</span></div>
+    <div class="rows">${rows}</div></div>`;
+}
+
+async function refreshWork(){
+  try{
+    const w = await (await fetch(API+'/api/work')).json();
+    document.getElementById('work').innerHTML =
+      orchCard(w.orchestrator||{}) + poolCard(w.pool||{}) + liveCard(w);
+    document.getElementById('cloud').innerHTML = cloudCards(w.cloud);
+  }catch(e){ /* keep last render */ }
+}
+
+async function orchStop(){
+  await fetch(API+'/api/orchestrate/stop',{method:'POST'}); refreshWork();
+}
+async function poolStatus(id,status){
+  await fetch(API+`/api/work/pool/${encodeURIComponent(id)}/status`,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  refreshWork();
+}
+async function poolRemove(id){
+  await fetch(API+`/api/pool/${encodeURIComponent(id)}/remove`,{method:'POST'}); refreshWork();
+}
+
+/* ---------------- local process pane ---------------- */
+let lastProcs = [];
+
+function procRow(p){
+  const role = p.role ? `<span class="tag role-${esc(p.role)}">${esc(p.role)}</span>` : '';
+  const act = p.protected
+    ? `<span class="lock" title="protected — cannot be ended from here">🔒</span>`
+    : `<button class="btn" title="end task (terminate)" onclick="endTask(${p.pid},'${esc(p.name)}',false)">✕</button>
+       <button class="btn" title="force kill" onclick="endTask(${p.pid},'${esc(p.name)}',true)">⚡</button>`;
+  return `<tr class="${p.role?'omli':''}"><td>${p.pid}</td><td><b>${esc(p.name)}</b></td>
+    <td>${role}</td><td>${esc(p.status||'')}</td>
+    <td class="num">${fmt(p.cpu_pct)}</td><td class="num">${fmt(p.rss_mb)}</td>
+    <td>${act}</td></tr>`;
+}
+
+async function refreshProcs(){
+  const q = document.getElementById('q').value.trim();
+  const omli = document.getElementById('omliOnly').checked ? 1 : 0;
+  try{
+    const d = await (await fetch(API+`/api/procs?q=${encodeURIComponent(q)}&omli=${omli}&limit=400`)).json();
+    lastProcs = d.procs||[];
+    document.getElementById('ptable').innerHTML =
+      lastProcs.map(procRow).join('') || '<tr><td colspan="7" class="empty">no matching processes</td></tr>';
+    document.getElementById('pcount').textContent = `${d.total} processes`;
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+  }catch(e){ /* keep last render */ }
+}
+
+async function endTask(pid,name,force){
+  const verb = force ? 'FORCE KILL' : 'End';
+  if(!confirm(`${verb} ${name} (pid ${pid})?`)) return;
+  const r = await fetch(API+'/api/procs/kill',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({pid,force})});
+  const d = await r.json().catch(()=>({}));
+  if(!d.ok) alert(`Could not end ${name}: ${d.error||r.status}`);
+  refreshProcs();
+}
+
+document.getElementById('q').addEventListener('input', ()=>refreshProcs());
+document.getElementById('omliOnly').addEventListener('change', ()=>refreshProcs());
+
+refreshWork(); refreshProcs();
+setInterval(refreshWork, 2000);
+setInterval(refreshProcs, 2500);
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

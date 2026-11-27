@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons — review queue</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0d1117; color:#e6edf3; font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 24px; border-bottom:1px solid #21262d; display:flex; gap:16px; align-items:baseline; }
+  h1 { font-size:18px; margin:0; }
+  .counts { color:#8b949e; font-size:13px; }
+  main { max-width:880px; margin:0 auto; padding:24px; }
+  .lesson { background:#161b22; border:1px solid #21262d; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .lesson .text { margin:0 0 8px; }
+  .meta { color:#8b949e; font-size:12px; margin-bottom:10px; }
+  .meta code { background:#21262d; padding:1px 5px; border-radius:4px; }
+  button { border:1px solid #30363d; border-radius:6px; padding:5px 14px; cursor:pointer; font-size:13px; }
+  .approve { background:#1a7f37; color:#fff; border-color:#2ea043; }
+  .reject  { background:transparent; color:#f85149; border-color:#f8514966; margin-left:8px; }
+  .empty { color:#8b949e; text-align:center; padding:48px 0; }
+  .compact { background:#1f6feb; color:#fff; border-color:#388bfd; margin-left:auto; }
+  .cons { background:#161b22; border:1px solid #388bfd66; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .cons.revoked { opacity:.55; border-color:#30363d; }
+  .badge { font-size:11px; border-radius:10px; padding:1px 8px; margin-left:8px; vertical-align:1px; }
+  .badge.live { background:#1f6feb33; color:#79c0ff; }
+  .badge.revoked { background:#30363d; color:#8b949e; }
+  h2 { font-size:14px; color:#8b949e; margin:24px 0 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lessons — review queue</h1>
+  <span class="counts" id="counts"></span>
+  <button class="compact" id="compact" title="Deterministic memory compaction — groups approved ship-log lessons per project into one consolidated record. Vetoable below.">Run compaction</button>
+</header>
+<main>
+  <div id="consBlock" style="display:none">
+    <h2>Consolidations — auto-superseding, veto restores the originals</h2>
+    <div id="consList"></div>
+    <h2>Pending lessons</h2>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+async function load() {
+  const r = await fetch('/api/lessons');
+  if (!r.ok) { document.getElementById('list').innerHTML = '<p class="empty">needs server / sign-in</p>'; return; }
+  const d = await r.json();
+  const c = d.counts;
+  document.getElementById('counts').textContent =
+    `${c.pending} pending · ${c.approved} approved · ${c.rejected} rejected · ` +
+    `${c.superseded || 0} superseded · ${c.active || 0} active · ${c.total} total`;
+
+  const cons = d.consolidations || [];
+  const consBlock = document.getElementById('consBlock');
+  const consList = document.getElementById('consList');
+  consBlock.style.display = cons.length ? '' : 'none';
+  consList.innerHTML = '';
+  for (const k of cons) {
+    const div = document.createElement('div');
+    div.className = 'cons' + (k.revoked ? ' revoked' : '');
+    const badge = k.revoked ? '<span class="badge revoked">vetoed</span>'
+                : k.live    ? '<span class="badge live">live</span>'
+                : '<span class="badge revoked">awaiting approval</span>';
+    div.innerHTML = `
+      <p class="text">${k.text}${badge}</p>
+      <div class="meta">${k.project || '—'} · ${k.mode} · by <code>${k.actor || '?'}</code> ·
+        ${(k.created_at || '').slice(0, 16)} · supersedes ${(k.supersedes || []).length} lesson(s)</div>
+      ${k.revoked ? '' : '<button class="reject">Veto…</button>'}`;
+    const veto = div.querySelector('.reject');
+    if (veto) veto.onclick = async () => {
+      const reason = prompt('Veto reason (optional):') || '';
+      await fetch(`/api/lessons/consolidations/${k.id}/revoke`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
+      load();
+    };
+    consList.appendChild(div);
+  }
+
+  const list = document.getElementById('list');
+  if (!d.pending.length) { list.innerHTML = '<p class="empty">queue is empty — every lesson has a decision</p>'; return; }
+  list.innerHTML = '';
+  for (const l of d.pending) {
+    const div = document.createElement('div');
+    div.className = 'lesson';
+    const ev = (l.source_artifact_ids || []).map(id => `<code>${id}</code>`).join(' ') || '<em>no linked artifacts</em>';
+    div.innerHTML = `
+      <p class="text">${l.text}</p>
+      <div class="meta">${l.project || '—'} · ${(l.created_at || '').slice(0, 16)} · evidence: ${ev}</div>
+      <button class="approve">Approve</button>
+      <button class="reject">Reject…</button>`;
+    div.querySelector('.approve').onclick = async () => {
+      await fetch(`/api/lessons/${l.id}/approve`, { method: 'POST' }); load();
+    };
+    div.querySelector('.reject').onclick = async () => {
+      const reason = prompt('Reason (optional):') || '';
+      await fetch(`/api/lessons/${l.id}/reject`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
+      load();
+    };
+    list.appendChild(div);
+  }
+}
+document.getElementById('compact').onclick = async () => {
+  const r = await fetch('/api/lessons/consolidate', { method: 'POST' });
+  if (r.ok) {
+    const d = await r.json();
+    alert(d.created.length ? `Created ${d.created.length} consolidation(s).`
+                           : 'Nothing to compact (no eligible group meets the policy).');
+  }
+  load();
+};
+load();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

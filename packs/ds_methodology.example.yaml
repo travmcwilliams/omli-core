@@ -1,0 +1,105 @@
+# DS Methodology rigor pack — the playbook's golden rules encoded as DATA (Primitive 1).
+#
+# This is a rules CATALOG, immutable per `metadata.version`: changing a rule is a NEW
+# version + human sign-off, never an edit in place. The generic evaluator in `omli/rigor/`
+# carries ZERO of these domain strings — every stage name, field name, and message below
+# lives here as config, and the code only knows the generic predicate ops (eq/ne/in/
+# not_in/truthy/falsy). Source: notebooks/ds_methodology_playbook.md "Golden rules".
+#
+# Rule semantics (evaluated by omli/rigor):
+#   * A rule gates its `stage`. When the rail advances to a stage, every rule for that
+#     stage is checked against the analysis-state dict.
+#   * `applies_when` (optional) is a guard: if present and not fully satisfied, the rule
+#     is skipped (not applicable to this state).
+#   * `precondition` is the requirement: ALL predicates must hold to pass. Any that fail
+#     produce a violation carrying this rule's `message`.
+#   * A predicate is {field, op, value}; `value` is omitted for the unary ops
+#     truthy/falsy and is a list for in/not_in.
+
+metadata:
+  catalog_id: "ds_methodology"
+  version: "1.0.0"
+  authored_at: "2026-07-17T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "draft" # draft | staging | production | deprecated
+  description: >-
+    The 10 DS-playbook golden rules reduced to deterministic stage gates. Rules that are
+    judgment calls (see notebooks/ds_methodology_playbook.md rules 6, 7, 8, 9) are NOT
+    encoded here — they belong to the S6 methodology debate, not a mechanical gate.
+  # The lifecycle stages this catalog knows about. A rule's `stage` must be one of these;
+  # the evaluator validates against this list so no stage name is hardcoded in core.
+  stages:
+    - frame
+    - eda
+    - inferential_stats
+    - feature_eng
+    - model
+    - evaluate
+    - interpret
+
+rules:
+  # Golden rule 1 — scale before any distance-/gradient-based method.
+  - rule_id: "scale-before-distance"
+    stage: "feature_eng"
+    applies_when:
+      - { field: "method", op: "in", value: ["kmeans", "kmedoids", "hierarchical", "dbscan", "gmm", "pca", "tsne", "knn", "svm", "neural_net"] }
+    precondition:
+      - { field: "scaled", op: "truthy" }
+    message: >-
+      Distance-/gradient-based methods are affected by feature scale — StandardScaler the
+      features before fitting. Set scaled=true once the training features are standardized.
+    playbook_ref: "notebooks/playbook/4_clustering_unsupervised.md"
+
+  # Golden rule 2 — fit transforms on TRAIN only (no leakage).
+  - rule_id: "fit-on-train-only"
+    stage: "feature_eng"
+    precondition:
+      - { field: "fit_scope", op: "eq", value: "train" }
+    message: >-
+      Fitting scalers/encoders/imputers on all data leaks test information. Split first,
+      then fit on the training set only and merely .transform() the test set (fit_scope=train).
+    playbook_ref: "notebooks/playbook/6_supervised_ml.md"
+
+  # Golden rule 10 — drop identifiers / held-out columns before unsupervised learning.
+  - rule_id: "drop-identifiers-before-unsupervised"
+    stage: "feature_eng"
+    applies_when:
+      - { field: "task", op: "in", value: ["clustering", "dimensionality_reduction"] }
+    precondition:
+      - { field: "identifiers_dropped", op: "truthy" }
+    message: >-
+      Drop identifier and held-out/target columns before unsupervised learning so segments
+      can be validated against them afterward (e.g. keep gdpp out of country clustering).
+    playbook_ref: "notebooks/playbook/4_clustering_unsupervised.md"
+
+  # Golden rule 3 — state H0/Ha (and pick alpha) before testing.
+  - rule_id: "state-hypotheses-before-test"
+    stage: "inferential_stats"
+    precondition:
+      - { field: "hypotheses_stated", op: "truthy" }
+    message: >-
+      Write H0/Ha and choose alpha up front, before computing any statistic — otherwise the
+      test is chosen to fit the result. Set hypotheses_stated=true once they are recorded.
+    playbook_ref: "notebooks/playbook/3_inferential_stats_hypothesis_testing.md"
+
+  # Golden rule 4 — baseline first, then cross-validate (never tune on the test set).
+  - rule_id: "baseline-first"
+    stage: "model"
+    precondition:
+      - { field: "baseline_done", op: "truthy" }
+    message: >-
+      Establish a simple baseline before tuning — the baseline defines what "better" means.
+      Set baseline_done=true once a naive/simple model's score is recorded.
+    playbook_ref: "notebooks/playbook/6_supervised_ml.md"
+
+  # Golden rule 5 — let the goal choose the metric (accuracy misleads on imbalance).
+  - rule_id: "metric-matches-goal"
+    stage: "evaluate"
+    applies_when:
+      - { field: "task", op: "eq", value: "imbalanced_classification" }
+    precondition:
+      - { field: "metric", op: "not_in", value: ["accuracy"] }
+    message: >-
+      Accuracy misleads on imbalanced data (an all-negative model can score 90%). Use
+      precision/recall/F1/ROC-AUC and tune the decision threshold instead.
+    playbook_ref: "notebooks/playbook/6_supervised_ml.md"

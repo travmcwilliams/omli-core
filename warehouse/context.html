@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLi · Context Cockpit</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;--note:#ffd866;
+  --grid:#141d2b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:0 18px;height:52px;background:#101820ee;backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:16px;font-weight:700}#top h1 b{color:var(--accent)}
+#top .sp{flex:1}
+#top .nav a{color:var(--dim);font-size:12px;font-weight:600;padding:6px 10px;
+  border:1px solid var(--line);border-radius:8px;margin-left:6px}
+#top .nav a:hover{border-color:var(--accent);color:var(--ink);text-decoration:none}
+#wrap{max-width:1180px;margin:0 auto;padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0006}
+.card h2{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:9px}
+.card h2 .tag{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#04121f;
+  background:var(--accent);padding:2px 8px;border-radius:7px;font-weight:800}
+.card h2 .tag.c{background:var(--good)}.card h2 .tag.b{background:var(--note)}
+.card .sub{color:var(--dim);font-size:11px;margin:0 0 14px}
+/* KPI strip */
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.kpi{background:#0e1622;border:1px solid var(--line);border-radius:10px;
+  padding:9px 14px;min-width:96px}
+.kpi .n{font-size:20px;font-weight:800;line-height:1}
+.kpi .l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin-top:5px}
+.kpi.hero .n{color:var(--accent)}
+/* sparkline block */
+.trend{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.trend .sparkbox{flex:1;min-width:260px}
+.trend h4{margin:0 0 6px;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim)}
+svg.spark{display:block;width:100%;height:64px;overflow:visible}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--dim);font-weight:600;font-size:10px;text-transform:uppercase;
+  letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #1b2534;vertical-align:middle}
+tr:hover td{background:#0e1622}
+.pill{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;
+  text-transform:uppercase;letter-spacing:.4px}
+.pill.ok{background:#143a2b;color:var(--good)}
+.pill.no{background:#3a1e14;color:var(--bad)}
+.pill.warn{background:#3a3014;color:var(--warn)}
+.flag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:6px;margin:1px 2px 1px 0;
+  background:#2a1414;color:var(--bad);font-weight:600}
+.flag.soft{background:#2a2414;color:var(--warn)}
+/* health bar */
+.hbar{position:relative;height:9px;border-radius:5px;background:#0e1622;
+  border:1px solid var(--line);overflow:hidden;min-width:70px}
+.hbar>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.hnum{font-weight:700;margin-left:7px}
+.muted{color:var(--dim)}
+.err{color:var(--bad);font-size:12px;background:#2a1414;border:1px solid #5a2a2a;
+  border-radius:8px;padding:10px 12px}
+.empty{color:var(--dim);font-size:12px;padding:18px;text-align:center}
+.bmark{color:var(--dim);font-size:11px;padding:16px;border:1px dashed var(--line);
+  border-radius:10px;text-align:center}
+.legend{font-size:10px;color:var(--dim);margin-top:8px}
+.legend b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>OMLi · <b>Context Cockpit</b></h1>
+  <span class="muted" style="font-size:11px">how context is managed — history &amp; now</span>
+  <span class="sp"></span>
+  <span class="nav">
+    <a href="/mindmap">← Mind Map</a>
+    <a href="/">Home</a>
+    <a href="#" id="refresh">↻ Refresh</a>
+  </span>
+</div>
+
+<div id="wrap">
+  <!-- Panel A: outbound project-context sync -->
+  <div class="card" id="cardSync">
+    <h2><span class="tag">A</span> Project-context sync <span class="muted" style="font-weight:400;font-size:11px">— what the hub pushes OUT to each project</span></h2>
+    <p class="sub">Freshness, drift, token-budget and health of every project's <code>.aimli/context.md</code>. History is the append-only scorecard trend.</p>
+    <div id="syncBody"><div class="empty">Loading…</div></div>
+  </div>
+
+  <!-- Panel C: token / context-window budget -->
+  <div class="card" id="cardTokens">
+    <h2><span class="tag c">C</span> Token &amp; window budget <span class="muted" style="font-weight:400;font-size:11px">— how the model's context window is spent</span></h2>
+    <p class="sub">Per-model-call token accounting (the gas-pump meter) — totals now, trend over time.</p>
+    <div id="tokBody"><div class="empty">Loading…</div></div>
+  </div>
+
+  <!-- Panel B: Claude-Code operating model -->
+  <div class="card" id="cardModel">
+    <h2><span class="tag b">B</span> Claude-Code operating model <span class="muted" style="font-weight:400;font-size:11px">— how THIS repo's session context is structured</span></h2>
+    <p class="sub">CLAUDE.md layers, DEV_PROGRESS and <code>.claude/</code> — prose, by policy no metrics ledger.</p>
+    <div id="modelBody"><div class="empty">Loading…</div></div>
+  </div>
+</div>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc = s => String(s==null?'':s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+function healthColor(h){ if(h==null) return 'var(--dim)'; if(h>=0.8) return 'var(--good)'; if(h>=0.5) return 'var(--warn)'; return 'var(--bad)'; }
+function kpi(n,l,hero){ return `<div class="kpi${hero?' hero':''}"><div class="n">${n}</div><div class="l">${l}</div></div>`; }
+
+// inline SVG line sparkline from an array of {x-label, value in 0..1 or raw}
+function lineSpark(values, opts={}){
+  const W=100, H=100, pad=6; const vals=values.filter(v=>v!=null);
+  if(!vals.length) return '<div class="empty" style="padding:8px">no history yet</div>';
+  const max=opts.max!=null?opts.max:Math.max(...vals,0.0001);
+  const min=opts.min!=null?opts.min:0;
+  const n=values.length;
+  const px=i=> n<=1? W/2 : pad + i*(W-2*pad)/(n-1);
+  const py=v=> v==null? null : (H-pad) - ((v-min)/(max-min||1))*(H-2*pad);
+  let d='',pts=''; let started=false;
+  values.forEach((v,i)=>{ const y=py(v); if(y==null){started=false;return;}
+    d += (started?' L':'M')+px(i).toFixed(1)+' '+y.toFixed(1); started=true;
+    pts += `<circle cx="${px(i).toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${opts.color||'var(--accent)'}"/>`;
+  });
+  const last=vals[vals.length-1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="0" y1="${(H-pad).toFixed(1)}" x2="${W}" y2="${(H-pad).toFixed(1)}" stroke="var(--line)" stroke-width="0.5"/>
+    <path d="${d}" fill="none" stroke="${opts.color||'var(--accent)'}" stroke-width="1.6" stroke-linejoin="round"/>
+    ${pts}</svg>
+    <div class="legend">latest <b>${opts.fmt?opts.fmt(last):last}</b>${opts.suffix||''}</div>`;
+}
+
+// inline SVG bar sparkline
+function barSpark(values, opts={}){
+  const vals=values.map(v=>v||0); if(!vals.some(v=>v>0)) return '<div class="empty" style="padding:8px">no activity yet</div>';
+  const W=100,H=100,pad=4,max=Math.max(...vals,1),n=vals.length;
+  const bw=(W-2*pad)/n*0.72;
+  let bars=vals.map((v,i)=>{ const h=(v/max)*(H-2*pad); const x=pad+i*(W-2*pad)/n;
+    return `<rect x="${x.toFixed(1)}" y="${(H-pad-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h,0.5).toFixed(1)}" rx="0.6" fill="${opts.color||'var(--accent)'}" opacity="${v?0.9:0.25}"/>`;
+  }).join('');
+  const tot=vals.reduce((a,b)=>a+b,0);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}</svg>
+    <div class="legend">${opts.label||''} <b>${opts.fmt?opts.fmt(tot):tot}</b></div>`;
+}
+
+const fmtK = n => n>=1000? (n/1000).toFixed(n>=10000?0:1)+'k' : String(n);
+
+function renderSync(p){
+  const box=$('#syncBody'); box.innerHTML='';
+  if(p.error){ box.appendChild(el('div','err','Sync eval failed — '+esc(p.error))); return; }
+  const su=p.summary||{};
+  // KPI strip
+  const mh=su.mean_health;
+  let k='<div class="kpis">';
+  k+=kpi((mh!=null?(mh*100).toFixed(0):'—')+'<span style="font-size:12px">%</span>','mean health',true);
+  k+=kpi(`${su.passing??'—'}/${su.projects??'—'}`,`passing ≥${su.pass_threshold??''}`);
+  k+=kpi(su.synced??'—','synced');
+  k+=kpi(su.with_overlay??'—','with overlay');
+  k+=kpi(su.integrity_ok??'—','integrity ok');
+  k+='</div>';
+  box.insertAdjacentHTML('beforeend',k);
+  // history trend
+  const hist=p.history||[];
+  const trend=el('div','trend');
+  trend.innerHTML=`<div class="sparkbox"><h4>Mean health over scorecards (${hist.length})</h4>`+
+    lineSpark(hist.map(h=>h.mean_health),{min:0,max:1,color:'var(--good)',fmt:v=>(v*100).toFixed(0)+'%'})+`</div>`+
+    `<div class="sparkbox"><h4>Overlay coverage over time</h4>`+
+    lineSpark(hist.map(h=>h.with_overlay),{min:0,color:'var(--accent)'})+`</div>`;
+  box.appendChild(trend);
+  // per-project table
+  const rows=(p.current||[]).slice().sort((a,b)=>(a.health||0)-(b.health||0));
+  if(!rows.length){ box.appendChild(el('div','empty','no projects evaluated')); return; }
+  let t='<table><thead><tr><th>Project</th><th>Sync</th><th>Fresh</th><th>Overlay</th><th>Tokens</th><th>Cov</th><th>Grnd</th><th>Health</th><th>Flags</th></tr></thead><tbody>';
+  for(const r of rows){
+    const hc=healthColor(r.health);
+    const budgetPill = r.budget_ok? `<span class="pill ok">${r.tokens}</span>` : `<span class="pill warn" title="over budget">${r.tokens}!</span>`;
+    const flags=(r.flags||[]).map(f=>{const soft=/OVERLAY|MISSING/.test(f);return `<span class="flag${soft?' soft':''}">${esc(f)}</span>`;}).join('');
+    t+=`<tr>
+      <td><b>${esc(r.project)}</b></td>
+      <td>${r.synced?'<span class="pill ok">ok</span>':'<span class="pill no">no</span>'}</td>
+      <td>${r.fresh?'<span class="pill ok">fresh</span>':'<span class="pill warn">stale</span>'}</td>
+      <td>${r.has_overlay?'<span class="pill ok">yes</span>':'<span class="pill warn">base</span>'}</td>
+      <td>${budgetPill}</td>
+      <td>${(r.coverage!=null?r.coverage.toFixed(2):'—')}</td>
+      <td>${(r.groundedness!=null?r.groundedness.toFixed(2):'—')}</td>
+      <td><div style="display:flex;align-items:center"><div class="hbar"><i style="width:${((r.health||0)*100).toFixed(0)}%;background:${hc}"></i></div><span class="hnum" style="color:${hc}">${r.health!=null?(r.health*100).toFixed(0):'—'}</span></div></td>
+      <td>${flags||'<span class="muted">—</span>'}</td>
+    </tr>`;
+  }
+  t+='</tbody></table>';
+  box.insertAdjacentHTML('beforeend',t);
+}
+
+function renderTokens(p){
+  const box=$('#tokBody'); box.innerHTML='';
+  if(p.error){ box.appendChild(el('div','err','Usage read failed — '+esc(p.error))); return; }
+  const T=p.totals||{};
+  let k='<div class="kpis">';
+  k+=kpi(fmtK(T.total||0),'total tokens',true);
+  k+=kpi(fmtK(T.in||0),'input');
+  k+=kpi(fmtK(T.out||0),'output');
+  k+=kpi(T.calls||0,'model calls');
+  k+=kpi('$'+(T.est_cost!=null?T.est_cost.toFixed(2):'0.00'),'est. cost');
+  k+='</div>';
+  box.insertAdjacentHTML('beforeend',k);
+  const daily=p.daily||[], weekly=p.weekly||[];
+  const trend=el('div','trend');
+  trend.innerHTML=`<div class="sparkbox"><h4>Daily tokens (last ${daily.length}d)</h4>`+
+    barSpark(daily.map(d=>d.total),{color:'var(--accent)',label:'sum',fmt:fmtK})+`</div>`+
+    `<div class="sparkbox"><h4>Weekly tokens (last ${weekly.length}w)</h4>`+
+    barSpark(weekly.map(w=>w.total),{color:'var(--good)',label:'sum',fmt:fmtK})+`</div>`;
+  box.appendChild(trend);
+  // by-model breakdown
+  const bm=p.by_model||[];
+  if(bm.length){
+    let t='<table><thead><tr><th>Model</th><th>Calls</th><th>In</th><th>Out</th><th>Total</th><th></th></tr></thead><tbody>';
+    const max=Math.max(...bm.map(m=>m.total),1);
+    for(const m of bm){ t+=`<tr><td><b>${esc(m.key)}</b></td><td>${m.calls}</td><td>${fmtK(m.in)}</td><td>${fmtK(m.out)}</td><td>${fmtK(m.total)}</td>
+      <td style="width:34%"><div class="hbar"><i style="width:${(m.total/max*100).toFixed(0)}%;background:var(--accent)"></i></div></td></tr>`; }
+    t+='</tbody></table>';
+    box.insertAdjacentHTML('beforeend',t);
+  }
+}
+
+function renderModel(p){
+  const box=$('#modelBody'); box.innerHTML='';
+  if(!p || !p.available){
+    box.appendChild(el('div','bmark','Operating-model map lands in the next pass — it will chart the CLAUDE.md layers, DEV_PROGRESS and <code>.claude/</code> skills &amp; agents.'));
+    return;
+  }
+  const layers=p.layers||[];
+  let k='<div class="kpis">';
+  k+=kpi(fmtK(p.total_tokens||0),'session token rent',true);
+  k+=kpi(layers.length,'prose layers');
+  k+=kpi((p.timeline||[]).length,'tracked changes');
+  k+='</div>';
+  box.insertAdjacentHTML('beforeend',k);
+  const tmax=Math.max(...layers.map(l=>l.tokens||0),1);
+  let t='<table><thead><tr><th>Layer</th><th>File</th><th>~Tokens</th><th></th><th>Role</th></tr></thead><tbody>';
+  for(const l of layers){ t+=`<tr><td><span class="pill ok" style="background:#14243a;color:var(--accent)">${esc(l.layer)}</span></td><td class="muted">${esc(l.file)}</td><td>${esc(l.tokens)}</td>
+    <td style="width:22%"><div class="hbar"><i style="width:${((l.tokens||0)/tmax*100).toFixed(0)}%;background:var(--note)"></i></div></td>
+    <td>${esc(l.role)}</td></tr>`; }
+  t+='</tbody></table>';
+  box.insertAdjacentHTML('beforeend',t);
+  const tl=p.timeline||[];
+  if(tl.length){
+    let h='<h4 style="margin:14px 0 6px;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim)">Operating-model changes</h4><table><tbody>';
+    for(const c of tl){ h+=`<tr><td class="muted" style="width:120px">${esc(c.date||'')}</td><td>${esc(c.subject||'')}</td></tr>`; }
+    h+='</tbody></table>';
+    box.insertAdjacentHTML('beforeend',h);
+  }
+}
+
+async function load(){
+  for(const id of ['syncBody','tokBody','modelBody']) $('#'+id).innerHTML='<div class="empty">Loading…</div>';
+  try{
+    const r=await fetch('/api/context/cockpit'); const c=await r.json();
+    renderSync(c.sync||{}); renderTokens(c.tokens||{}); renderModel(c.operating_model);
+  }catch(e){
+    $('#syncBody').innerHTML='<div class="err">Failed to load cockpit — '+esc(e.message)+'</div>';
+  }
+}
+$('#refresh').addEventListener('click',e=>{e.preventDefault();load();});
+load();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+# Mind-map node icons — keyword → Tabler icon.
+#
+# AIMLi Primitive 1 (shared core + config packs): the icon selector in
+# omli/mindmap/icon.py is generic and names no concepts; every concept→icon
+# binding lives here as data. Extend freely — add a rule or a keyword; no code
+# change needed.
+#
+# Matching (deterministic, see icon.py::keyword_icon): a node's text is tokenized;
+# the FIRST rule with a keyword that matches wins, so ORDER = PRIORITY — put the
+# more specific / higher-priority concepts first. A single-word keyword matches a
+# whole word ("sql" hits "run sql", not "mysql"); a keyword with a space or hyphen
+# matches as a substring. When nothing matches, the node falls back to the
+# procedural generative seed — every node still gets an icon.
+#
+# All `icon` values are verified to exist in the vendored Tabler outline set
+# (warehouse/assets/icons/tabler/<icon>.svg, MIT). Maps by NAME only — never scans
+# the directory — so it works on a clean checkout without the (gitignored) bundle.
+version: 2
+rules:
+  # --- security / compliance ---
+  - icon: shield-lock
+    keywords: [security, secure, auth, authentication, encryption, guardrail, permission, vulnerability]
+  - icon: lock
+    keywords: [private, confidential, cui, secret, credential, password]
+  - icon: key
+    keywords: [apikey, token, access, oauth]
+  - icon: scale
+    keywords: [compliance, legal, license, policy, governance, audit, ethics]
+  - icon: alert-triangle
+    keywords: [risk, warning, danger, caution, incident]
+
+  # --- data / AI ---
+  - icon: database
+    keywords: [database, db, sql, postgres, sqlite, datastore, schema, dataset, warehouse]
+  - icon: brain
+    keywords: [ai, model, ml, neural, llm, sentiment, intelligence, learning, finbert, embedding, inference]
+  - icon: robot
+    keywords: [agent, bot, automation, automate, orchestrator, copilot]
+  - icon: search
+    keywords: [search, find, query, retrieval, rag, index, lookup]
+  - icon: filter
+    keywords: [filter, refine, sort, dedup]
+  - icon: chart-bar
+    keywords: [chart, metric, analytics, kpi, dashboard, report, backtest, statistics]
+  - icon: trending-up
+    keywords: [growth, trend, increase, momentum, forecast, projection]
+  - icon: activity
+    keywords: [monitoring, observability, uptime, telemetry, heartbeat]
+
+  # --- dev / infra ---
+  - icon: code
+    keywords: [code, coding, programming, function, script, refactor, syntax]
+  - icon: terminal
+    keywords: [cli, terminal, shell, command, bash]
+  - icon: git-pull-request
+    keywords: [pull request, pr, merge request, code review]
+  - icon: git-branch
+    keywords: [git, branch, merge, commit, repo, repository, version]
+  - icon: bug
+    keywords: [bug, defect, crash, failure, fix]
+  - icon: rocket
+    keywords: [launch, deploy, deployment, ship, release, rollout]
+  - icon: cloud
+    keywords: [cloud, aws, azure, gcp, hosting, bigquery, serverless, kubernetes]
+  - icon: server
+    keywords: [server, backend, host, infrastructure, cluster]
+  - icon: cpu
+    keywords: [hardware, cpu, gpu, compute, chip, processor]
+  - icon: world
+    keywords: [web, internet, network, api, http, scrape, crawl, wayback, domain]
+  - icon: link
+    keywords: [link, url, connection, integration, connector, webhook]
+  - icon: plug
+    keywords: [plugin, adapter, extension, driver]
+  - icon: package
+    keywords: [package, library, dependency, artifact, build, bundle]
+  - icon: puzzle
+    keywords: [component, module, piece, capability]
+  - icon: settings
+    keywords: [config, setting, setup, options, preferences, parameters]
+
+  # --- docs / comms ---
+  - icon: file-text
+    keywords: [doc, document, note, spec, readme, article, headline, news, page]
+  - icon: book
+    keywords: [guide, book, knowledge, reference, manual, wiki, tutorial]
+  - icon: clipboard
+    keywords: [clipboard, notes, summary]
+  - icon: mail
+    keywords: [email, mail, inbox, newsletter]
+  - icon: messages
+    keywords: [chat, message, conversation, comment, thread, discussion]
+  - icon: bell
+    keywords: [notification, alert, reminder, notify, ping]
+  - icon: phone
+    keywords: [phone, call, contact, sms]
+
+  # --- people / org ---
+  - icon: users
+    keywords: [team, group, council, crew, pod, squad, stakeholders]
+  - icon: user
+    keywords: [user, person, customer, account, profile, human, persona]
+  - icon: building
+    keywords: [company, org, organization, enterprise, office, business, venture]
+
+  # --- planning / goals ---
+  - icon: calendar
+    keywords: [calendar, event, meeting, schedule, deadline]
+  - icon: clock
+    keywords: [time, cron, timeline, temporal, duration, latency]
+  - icon: checklist
+    keywords: [task, todo, plan, backlog, sprint, milestone, roadmap, checklist]
+  - icon: flag
+    keywords: [priority, flag, blocker]
+  - icon: target
+    keywords: [goal, objective, target, aim, mission, okr]
+  - icon: award
+    keywords: [achievement, award, win, success, recognition, badge]
+  - icon: bulb
+    keywords: [idea, insight, concept, hypothesis, brainstorm, inspiration]
+  - icon: map
+    keywords: [map, journey, flow, mindmap, pipeline]
+  - icon: compass
+    keywords: [strategy, direction, navigate, explore, discovery, vision]
+
+  # --- finance / commerce ---
+  - icon: coin
+    keywords: [money, budget, finance, revenue, price, trading, market, stock, cost]
+  - icon: credit-card
+    keywords: [payment, billing, checkout, invoice, subscription]
+  - icon: wallet
+    keywords: [wallet, balance, funds, portfolio]
+  - icon: shopping-cart
+    keywords: [ecommerce, shopping, cart, order, purchase, retail]
+  - icon: truck
+    keywords: [logistics, shipping, delivery, supply, fulfillment]
+
+  # --- research / performance ---
+  - icon: flask
+    keywords: [experiment, lab, research, trial, study, test]
+  - icon: bolt
+    keywords: [speed, performance, realtime, trigger, event, stream]
+
+  # --- UI actions / misc ---
+  - icon: eye
+    keywords: [view, monitor, watch, observe, visibility, preview]
+  - icon: pencil
+    keywords: [edit, write, draft, author, compose]
+  - icon: trash
+    keywords: [delete, remove, cleanup, purge, discard]
+  - icon: download
+    keywords: [download, export, extract]
+  - icon: upload
+    keywords: [upload, import, ingest]
+  - icon: tag
+    keywords: [tag, label, category, classify, taxonomy]
+  - icon: star
+    keywords: [favorite, rating, highlight, featured]
+  - icon: heart
+    keywords: [health, wellness, wellbeing, care]
+  - icon: camera
+    keywords: [camera, photo, image, capture, screenshot, snapshot]
+  - icon: ruler
+    keywords: [measure, dimension, benchmark]
+  - icon: gift
+    keywords: [reward, gift, bonus, incentive]
+  - icon: folder
+    keywords: [project, folder, directory, workspace]
+  - icon: home
+    keywords: [home, start, landing, overview]
+  - icon: help
+    keywords: [question, help, faq, support, unclear]
+  - icon: check
+    keywords: [done, complete, approve, verify, validation, confirmed]

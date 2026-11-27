@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Negotiation Theater</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b;
+    --a:#46b1ff; --mind:#ffd166; --b:#c08bff;
+    /* typed-link colors mirror warehouse/mindmap.html */
+    --rel-association:#8aa0bd; --rel-context:#46b1ff; --rel-dependency:#46d39a;
+    --rel-elaboration:#c792ea; --rel-contradiction:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1400px;margin:0 auto;padding:18px 20px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:30px;line-height:1}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;margin-bottom:16px;display:grid;grid-template-columns:1fr;gap:12px 16px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+  select,input,textarea{background:#0c1320;border:1px solid var(--line);border-radius:9px;
+    color:var(--ink);padding:9px 11px;font:13px/1.4 inherit;width:100%}
+  textarea{resize:vertical;min-height:50px}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .row .field{flex:0 0 130px}
+  button{font:600 13px/1 inherit;padding:11px 18px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--accent);background:var(--accent);color:#04101c}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--dim);border-color:var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .status{color:var(--dim);font-size:11.5px;min-height:16px}
+  .status b{color:var(--ink)}
+  /* convergence meter */
+  .meter{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:11px;color:var(--dim)}
+  .bar{width:160px;height:8px;border-radius:6px;background:#0c1320;border:1px solid var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--warn),var(--good));transition:width .3s}
+  /* three columns */
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    display:flex;flex-direction:column;min-height:340px;overflow:hidden}
+  .col h2{font-size:12px;margin:0;padding:12px 15px;border-bottom:1px solid var(--line);
+    text-transform:uppercase;letter-spacing:.8px;color:var(--dim);
+    display:flex;align-items:center;gap:8px}
+  .col.a h2{color:var(--a)} .col.mind h2{color:var(--mind)} .col.b h2{color:var(--b)}
+  .dot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+  .feed{padding:13px 15px;display:flex;flex-direction:column;gap:11px;overflow-y:auto;flex:1}
+  .turn{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#0c1320;
+    white-space:pre-wrap;word-break:break-word;animation:rise .25s ease}
+  .col.a .turn{border-left:3px solid var(--a)}
+  .col.mind .turn{border-left:3px solid var(--mind)}
+  .col.b .turn{border-left:3px solid var(--b)}
+  .turn.verdict{border:1px solid var(--mind);box-shadow:0 0 0 1px rgba(255,209,102,.18)}
+  .turn .meta{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;
+    margin-bottom:6px;display:flex;justify-content:space-between}
+  .think{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px;padding:8px 2px}
+  .think i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:pulse 1s infinite}
+  .think i:nth-child(2){animation-delay:.2s} .think i:nth-child(3){animation-delay:.4s}
+  .empty{color:var(--dim);font-size:12px;padding:18px 4px;text-align:center}
+  /* context-routing graph */
+  .graph{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .graph h2{font-size:12px;margin:0;padding:12px 15px;border-bottom:1px solid var(--line);
+    text-transform:uppercase;letter-spacing:.8px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
+  .legend{display:flex;gap:12px;font-size:10px;color:var(--dim);text-transform:none;letter-spacing:0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:14px;height:2px;display:inline-block}
+  #board{width:100%;height:300px;display:block}
+  .gnode{font-size:10px}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Control Room</a>
+    <div class="pico">🎭</div>
+    <div>
+      <h1>Negotiation Theater</h1>
+      <div class="sub">Two LLM agents negotiate, the Mind mediates — every turn captured as embedding-ready training data.</div>
+    </div>
+    <div class="meter">
+      <span>agreement</span>
+      <div class="bar"><i id="meterFill"></i></div>
+      <b id="meterVal" style="color:var(--ink)">—</b>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="goal">Negotiation goal</label>
+      <textarea id="goal" placeholder="Leave blank to use the pack's default goal, or type one here."></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="seatA">Agent A — pick the stance</label>
+        <select id="seatA"></select>
+      </div>
+      <div class="field">
+        <label for="seatB">Agent B — pick the stance</label>
+        <select id="seatB"></select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="projA">Agent A — represents (project)</label>
+        <select id="projA"></select>
+      </div>
+      <div class="field">
+        <label for="projB">Agent B — represents (project)</label>
+        <select id="projB"></select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="backend">Backend</label>
+        <select id="backend">
+          <option value="echo">echo (offline)</option>
+          <option value="ollama">ollama (local)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rounds">Max rounds</label>
+        <input id="rounds" type="number" min="1" max="12" value="6"/>
+      </div>
+      <button id="start">Start negotiation</button>
+      <button id="stop" class="ghost" disabled>Stop</button>
+    </div>
+    <div class="status" id="status">Set a goal (optional), pick a backend, then start. The corpus is written whether or not this page is open.</div>
+  </div>
+
+  <div class="cols">
+    <div class="col a">
+      <h2><span class="dot" id="dotA"></span><span id="hdrA">Agent A · value</span></h2>
+      <div class="feed" id="feedA"><div class="empty">No turns yet.</div></div>
+    </div>
+    <div class="col mind">
+      <h2><span class="dot"></span>The Mind · mediator</h2>
+      <div class="feed" id="feedMind"><div class="empty">Mediation framing appears here.</div></div>
+    </div>
+    <div class="col b">
+      <h2><span class="dot" id="dotB"></span><span id="hdrB">Agent B · risk</span></h2>
+      <div class="feed" id="feedB"><div class="empty">No turns yet.</div></div>
+    </div>
+  </div>
+
+  <div class="graph">
+    <h2>Context-routing graph
+      <span class="legend">
+        <span><i style="background:var(--rel-dependency)"></i>dependency/flow</span>
+        <span><i style="background:var(--rel-association)"></i>association</span>
+        <span><i style="background:var(--rel-context)"></i>context</span>
+        <span><i style="background:var(--rel-elaboration)"></i>elaboration</span>
+        <span><i style="background:var(--rel-contradiction)"></i>contradiction</span>
+      </span>
+    </h2>
+    <svg id="board"></svg>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const REL_COLOR = {association:'#8aa0bd',context:'#46b1ff',dependency:'#46d39a',
+  elaboration:'#c792ea',contradiction:'#ff6b6b'};
+const LANE = {A:'feedA', mind:'feedMind', B:'feedB'};
+let es = null;
+let _boardNodes = {};
+let _boardEdges = {};
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js').then(m => { _cards = m.createMiniCard(); return _cards; });
+}
+
+function setStatus(html){ $('status').innerHTML = html; }
+function feedFor(speaker){ return $(LANE[speaker] || 'feedMind'); }
+
+function clearFeeds(){
+  for(const f of ['feedA','feedMind','feedB']) $(f).innerHTML = '';
+  $('board').innerHTML = '';
+  _boardNodes = {}; _boardEdges = {};
+  if (_cards) _cards.hide();
+  setMeter(null);
+}
+function clearThinking(){ document.querySelectorAll('.think').forEach(n=>n.remove()); }
+
+function showThinking(speaker){
+  const feed = feedFor(speaker);
+  const t = document.createElement('div');
+  t.className='think'; t.innerHTML='<i></i><i></i><i></i> thinking…';
+  feed.appendChild(t); feed.scrollTop = feed.scrollHeight;
+}
+
+function addTurn(ev, isVerdict){
+  const feed = feedFor(isVerdict ? 'mind' : ev.speaker);
+  const div = document.createElement('div');
+  div.className = 'turn' + (isVerdict ? ' verdict' : '');
+  const meta = document.createElement('div');
+  meta.className='meta';
+  const left = isVerdict ? 'verdict' : `${ev.speaker} · ${ev.role||''}`;
+  meta.innerHTML = `<span>${left}</span><span>${ev.round!=null?('round '+(ev.round+1)):''}</span>`;
+  const body = document.createElement('div');
+  body.textContent = ev.text || '';
+  div.appendChild(meta); div.appendChild(body);
+  feed.appendChild(div); feed.scrollTop = feed.scrollHeight;
+}
+
+function setMeter(score){
+  if(score==null){ $('meterFill').style.width='0'; $('meterVal').textContent='—'; return; }
+  $('meterFill').style.width = Math.round(score*100)+'%';
+  $('meterVal').textContent = score.toFixed(2);
+}
+
+// Render the derived context-routing board as a simple scaled SVG graph.
+function renderBoard(board){
+  const svg = $('board'); svg.innerHTML='';
+  const nodes = board.nodes||[], edges = board.edges||[];
+  _boardNodes = {}; _boardEdges = {};
+  nodes.forEach(n => { _boardNodes[n.id] = n; });
+  edges.forEach(e => { _boardEdges[e.source + '|' + e.target] = e; });
+  if(!nodes.length) return;
+  const W = svg.clientWidth || 1000, H = 300, pad = 30;
+  const xs = nodes.map(n=>n.x), ys = nodes.map(n=>n.y);
+  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+  const sx = v => pad + (maxX>minX ? (v-minX)/(maxX-minX) : 0.5) * (W-2*pad);
+  const sy = v => pad + (maxY>minY ? (v-minY)/(maxY-minY) : 0.5) * (H-2*pad);
+  const pos = {}; nodes.forEach(n => pos[n.id] = {x:sx(n.x), y:sy(n.y), n});
+  // edges first (behind nodes)
+  for(const e of edges){
+    const a = pos[e.source], b = pos[e.target]; if(!a||!b) continue;
+    const d = `M${a.x},${a.y} C${(a.x+b.x)/2},${a.y} ${(a.x+b.x)/2},${b.y} ${b.x},${b.y}`;
+    const path = document.createElementNS(SVGNS,'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', REL_COLOR[e.relation]||'#557');
+    path.setAttribute('stroke-width','1.6');
+    if(e.relation==='contradiction') path.setAttribute('stroke-dasharray','5 4');
+    path.setAttribute('opacity','0.8');
+    svg.appendChild(path);
+    const hit = document.createElementNS(SVGNS,'path');
+    hit.setAttribute('d', d);
+    hit.setAttribute('fill','none');
+    hit.setAttribute('stroke','transparent');
+    hit.setAttribute('stroke-width','14');
+    hit.style.pointerEvents = 'stroke';
+    hit.setAttribute('data-e', e.source + '|' + e.target);
+    svg.appendChild(hit);
+  }
+  // nodes
+  for(const id in pos){
+    const {x,y,n} = pos[id];
+    const c = document.createElementNS(SVGNS,'circle');
+    c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r', n.glyph==='mind'?7:6);
+    c.setAttribute('data-n', n.id);
+    const fill = n.glyph==='A'?'#46b1ff':(n.glyph==='B'?'#c08bff':'#ffd166');
+    c.setAttribute('fill', fill); c.setAttribute('stroke','#0c1320'); c.setAttribute('stroke-width','1.5');
+    svg.appendChild(c);
+    const label = document.createElementNS(SVGNS,'text');
+    label.setAttribute('x',x+9); label.setAttribute('y',y+3);
+    label.setAttribute('class','gnode'); label.setAttribute('fill','#8aa0bd');
+    label.setAttribute('data-n', n.id);
+    label.textContent = n.glyph;
+    svg.appendChild(label);
+  }
+}
+
+function setRunning(on){
+  $('start').disabled=on; $('stop').disabled=!on;
+  $('goal').disabled=on; $('backend').disabled=on; $('rounds').disabled=on;
+  $('seatA').disabled=on; $('seatB').disabled=on;
+  $('projA').disabled=on; $('projB').disabled=on;
+}
+
+// ---- persona roster: pick who argues each advocate seat -------------------
+let PERSONAS = {};   // id -> {label, color}
+function applySeatHeader(seat, id){
+  // A bound project wins the header ("Agent A · project-a"); else show the stance persona.
+  const proj = $('proj'+seat) && $('proj'+seat).value;
+  if(proj){ $('hdr'+seat).textContent = `Agent ${seat} · ${proj}`; return; }
+  const p = PERSONAS[id]; if(!p) return;
+  $('hdr'+seat).textContent = `Agent ${seat} · ${p.label.toLowerCase()}`;
+  $('dot'+seat).style.background = p.color;
+}
+async function loadProjects(){
+  let data;
+  try{ data = await (await fetch('/api/theater/projects')).json(); }
+  catch(_){ return; }                     // projects optional — seats fall back to stances
+  const selA=$('projA'), selB=$('projB');
+  selA.innerHTML=''; selB.innerHTML='';
+  for(const sel of [selA,selB]){
+    const none=document.createElement('option'); none.value=''; none.textContent='— none (use stance) —';
+    sel.appendChild(none);
+  }
+  for(const p of (data.projects||[])){
+    for(const sel of [selA,selB]){
+      const o=document.createElement('option'); o.value=p.id; o.textContent=p.label; sel.appendChild(o);
+    }
+  }
+  selA.addEventListener('change', ()=>applySeatHeader('A', $('seatA').value));
+  selB.addEventListener('change', ()=>applySeatHeader('B', $('seatB').value));
+}
+loadProjects();
+async function loadRoster(){
+  let data;
+  try{ data = await (await fetch('/api/theater/agents')).json(); }
+  catch(_){ return; }                     // roster optional — fall back to pack defaults
+  PERSONAS = {};
+  const selA=$('seatA'), selB=$('seatB');
+  selA.innerHTML=''; selB.innerHTML='';
+  for(const p of (data.personas||[])){
+    PERSONAS[p.id]=p;
+    for(const sel of [selA,selB]){
+      const o=document.createElement('option'); o.value=p.id; o.textContent=p.label; sel.appendChild(o);
+    }
+  }
+  // default to the pack's own pairing: Value vs Risk
+  if(PERSONAS['value']) selA.value='value';
+  if(PERSONAS['risk'])  selB.value='risk';
+  applySeatHeader('A', selA.value); applySeatHeader('B', selB.value);
+  selA.addEventListener('change', ()=>applySeatHeader('A', selA.value));
+  selB.addEventListener('change', ()=>applySeatHeader('B', selB.value));
+}
+loadRoster();
+
+function stop(){ if(es){ es.close(); es=null; } clearThinking(); setRunning(false); }
+
+function start(){
+  const goal = $('goal').value.trim();
+  const backend = $('backend').value;
+  const rounds = Math.max(1, Math.min(12, parseInt($('rounds').value)||6));
+  const agent_a = $('seatA').value||'', agent_b = $('seatB').value||'';
+  const project_a = ($('projA')&&$('projA').value)||'', project_b = ($('projB')&&$('projB').value)||'';
+  clearFeeds(); setRunning(true);
+  applySeatHeader('A', agent_a);
+  applySeatHeader('B', agent_b);
+  const mode = (project_a||project_b) ? ` — ${project_a||'?'} vs ${project_b||'?'}` : '';
+  setStatus(`Negotiating (${backend}, up to ${rounds} rounds)${mode}…`);
+  const qs = new URLSearchParams({goal, backend, rounds:String(rounds), session:'live',
+                                  agent_a, agent_b, project_a, project_b});
+  es = new EventSource('/api/theater/stream?' + qs.toString());
+
+  es.addEventListener('start', e => {
+    const d = JSON.parse(e.data);
+    setStatus(`Started — backend <b>${d.backend}</b>, goal: ${d.goal||'(pack default)'}`);
+  });
+  es.addEventListener('turn', e => {
+    const d = JSON.parse(e.data);
+    clearThinking(); addTurn(d, false);
+    // anticipate the next speaker's thinking indicator
+    const next = d.speaker==='mind'?'A':(d.speaker==='A'?'B':'mind');
+    showThinking(next);
+  });
+  es.addEventListener('convergence', e => {
+    const d = JSON.parse(e.data);
+    setMeter(typeof d.agreement==='number'?d.agreement:null);
+    setStatus(`Round ${d.round+1}: agreement <b>${d.agreement}</b>${d.converged?' — converged':''}`);
+  });
+  es.addEventListener('verdict', e => { clearThinking(); addTurn(JSON.parse(e.data), true); });
+  es.addEventListener('board', e => renderBoard(JSON.parse(e.data)));
+  es.addEventListener('complete', e => {
+    const d = JSON.parse(e.data);
+    setStatus(`Done — ${d.rounds} rounds, ${d.turns} turns captured` +
+      (d.converged?' (converged)':` (${d.reason})`) + '. Corpus written to var/theater/.');
+    stop();
+  });
+  es.addEventListener('error', e => {
+    if(e.data){ let m='stream error'; try{m=JSON.parse(e.data).text||m;}catch(_){}
+      setStatus(`<b style="color:var(--bad)">Stopped:</b> ${m}`); stop(); }
+  });
+}
+
+$('start').addEventListener('click', start);
+$('stop').addEventListener('click', ()=>{ stop(); setStatus('Stopped.'); });
+
+getCards().then(cards => {
+  const svg = $('board');
+  const seatTitle = glyph => {
+    if (glyph === 'A') return $('hdrA').textContent;
+    if (glyph === 'B') return $('hdrB').textContent;
+    return 'The Mind · mediator';
+  };
+  const resolveFromEvent = ev => {
+    const edgeEl = ev.target && ev.target.closest ? ev.target.closest('[data-e]') : null;
+    if (edgeEl && svg.contains(edgeEl)) {
+      const key = edgeEl.getAttribute('data-e');
+      const e = _boardEdges[key];
+      if (!e) return null;
+      const sn = _boardNodes[e.source], tn = _boardNodes[e.target];
+      return {
+        id: 'te:' + e.source + '|' + e.target,
+        title: e.relation || 'relation',
+        subtitle: (sn ? sn.glyph : e.source) + ' → ' + (tn ? tn.glyph : e.target),
+        facts: [],
+        expand: [],
+        sensitive: false,
+      };
+    }
+    const nodeEl = ev.target && ev.target.closest ? ev.target.closest('[data-n]') : null;
+    if (!nodeEl || !svg.contains(nodeEl)) return null;
+    const n = _boardNodes[nodeEl.getAttribute('data-n')];
+    if (!n) return null;
+    const text = String(n.text || '');
+    return {
+      id: 'tn:' + n.id,
+      title: seatTitle(n.glyph),
+      facts: [{ label: '', value: text.length > 120 ? text.slice(0, 120) + '…' : text }],
+      expand: [],
+      sensitive: false,
+    };
+  };
+  svg.addEventListener('pointermove', ev => cards.schedule(ev, () => resolveFromEvent(ev)));
+  svg.addEventListener('pointerdown', ev => cards.schedule(ev, () => resolveFromEvent(ev)));
+  svg.addEventListener('pointerleave', () => cards.hide());
+}).catch(()=>{});
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

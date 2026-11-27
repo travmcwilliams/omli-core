@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Project Conversation</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+    --a:#46b1ff; --b:#c08bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:30px;line-height:1}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .grow{flex:1}
+  /* control bar */
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;margin-bottom:16px;display:grid;
+    grid-template-columns:1fr 1fr;gap:12px 16px}
+  @media(max-width:760px){.controls{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1 / -1}
+  label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+  select,input,textarea{background:#0c1320;border:1px solid var(--line);border-radius:9px;
+    color:var(--ink);padding:9px 11px;font:13px/1.4 inherit;width:100%}
+  textarea{resize:vertical;min-height:54px}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:end;grid-column:1 / -1;flex-wrap:wrap}
+  .row .field{flex:0 0 110px}
+  button{font:600 13px/1 inherit;padding:11px 18px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--accent);background:var(--accent);color:#04101c}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--dim);border-color:var(--line)}
+  button.ghost:hover{color:var(--ink);border-color:var(--bad)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .status{grid-column:1 / -1;color:var(--dim);font-size:11.5px;min-height:16px}
+  .status b{color:var(--ink)}
+  /* transcript columns */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:0;display:flex;flex-direction:column;min-height:320px;overflow:hidden}
+  .col h2{font-size:12px;margin:0;padding:12px 15px;border-bottom:1px solid var(--line);
+    text-transform:uppercase;letter-spacing:.8px;color:var(--dim);
+    display:flex;align-items:center;gap:8px}
+  .col.a h2{color:var(--a)} .col.b h2{color:var(--b)}
+  .dot{width:9px;height:9px;border-radius:50%;background:currentColor;
+    box-shadow:0 0 8px currentColor}
+  .feed{padding:13px 15px;display:flex;flex-direction:column;gap:11px;overflow-y:auto;flex:1}
+  .turn{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#0c1320;
+    white-space:pre-wrap;word-break:break-word;animation:rise .25s ease}
+  .col.a .turn{border-left:3px solid var(--a)} .col.b .turn{border-left:3px solid var(--b)}
+  .turn .meta{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;
+    margin-bottom:6px;display:flex;justify-content:space-between}
+  .turn.err{border-color:var(--bad)} .turn.err .meta{color:var(--bad)}
+  .think{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px;
+    padding:8px 2px}
+  .think i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:pulse 1s infinite}
+  .think i:nth-child(2){animation-delay:.2s} .think i:nth-child(3){animation-delay:.4s}
+  .empty{color:var(--dim);font-size:12px;padding:18px 4px;text-align:center}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+  /* history panel */
+  .recent{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:11px 14px;margin-bottom:16px}
+  .recent-h{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px;
+    margin-bottom:9px;display:flex;justify-content:space-between;align-items:center}
+  .recent-h .refresh{cursor:pointer;color:var(--dim)} .recent-h .refresh:hover{color:var(--ink)}
+  .recent-list{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#0c1320;
+    cursor:pointer;max-width:340px;transition:border-color .15s}
+  .chip:hover{border-color:var(--accent)}
+  .chip .cln{font-size:11.5px}
+  .chip .ca{color:var(--a)} .chip .cb{color:var(--b)}
+  .chip .ct{color:var(--dim);font-size:10px}
+  .chip .cg{color:var(--dim);font-size:10.5px;display:block;margin-top:3px;max-width:320px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip.err{border-left:3px solid var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Control Room</a>
+    <div class="pico">🗣️</div>
+    <div>
+      <h1>Project Conversation</h1>
+      <div class="sub">Two projects open a headless grok session each and auto-plan toward your goal.</div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="selA">Project A</label>
+      <select id="selA"></select>
+    </div>
+    <div class="field">
+      <label for="selB">Project B</label>
+      <select id="selB"></select>
+    </div>
+    <div class="field full">
+      <label for="goal">Shared goal</label>
+      <textarea id="goal" placeholder="e.g. Design a shared event schema both projects can emit and consume."></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="rounds">Rounds</label>
+        <input id="rounds" type="number" min="1" max="12" value="6"/>
+      </div>
+      <button id="start">Start conversation</button>
+      <button id="stop" class="ghost" disabled>Stop</button>
+    </div>
+    <div class="status" id="status">Pick two projects and a goal, then start.</div>
+    <div class="field full" id="continueBox" style="display:none;border-top:1px solid var(--line);padding-top:12px;margin-top:2px">
+      <label for="guidance" id="continueLabel">Continue this conversation — optional guidance for the next turns</label>
+      <textarea id="guidance" placeholder="e.g. Focus on the shared event schema and name the concrete tables. (leave blank to just pick up where they left off)"></textarea>
+      <div class="row" style="margin-top:8px">
+        <div class="field">
+          <label for="crounds">More rounds</label>
+          <input id="crounds" type="number" min="1" max="12" value="3"/>
+        </div>
+        <button id="continueBtn">Continue conversation ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="recent" id="recent" style="display:none">
+    <div class="recent-h"><span>History — past conversations</span><span class="refresh" id="refreshRecent">↻ refresh</span></div>
+    <div class="recent-list" id="recentList"></div>
+  </div>
+
+  <div class="cols">
+    <div class="col a">
+      <h2><span class="dot"></span><span id="titleA">Project A</span></h2>
+      <div class="feed" id="feedA"><div class="empty">No messages yet.</div></div>
+    </div>
+    <div class="col b">
+      <h2><span class="dot"></span><span id="titleB">Project B</span></h2>
+      <div class="feed" id="feedB"><div class="empty">No messages yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let es = null, idA = null, idB = null, convId = null;
+
+async function loadProjects(){
+  try{
+    const r = await fetch('/api/converse/projects');
+    const {projects} = await r.json();
+    for(const sel of [$('selA'), $('selB')]){
+      sel.innerHTML = '';
+      for(const p of projects){
+        const o = document.createElement('option');
+        o.value = p.id; o.textContent = p.label;
+        sel.appendChild(o);
+      }
+    }
+    if(projects.length > 1) $('selB').selectedIndex = 1;
+    prefillFromUrl(projects);
+  }catch(e){ setStatus('Could not load project list — is the viz server running?'); }
+}
+
+// Allow another page (e.g. a project drill-down) to launch us prefilled:
+// /converse?a=<projectA>&b=<projectB>&goal=<text>
+function prefillFromUrl(projects){
+  const q = new URLSearchParams(location.search);
+  const have = new Set(projects.map(p=>p.id));
+  const setSel = (sel, val)=>{ if(val && have.has(val)) sel.value = val; };
+  setSel($('selA'), q.get('a'));
+  setSel($('selB'), q.get('b'));
+  const goal = q.get('goal'); if(goal) $('goal').value = goal;
+  if(q.get('a') || q.get('b')){
+    setStatus(`Prefilled <b>${$('selA').value}</b> ⇄ <b>${$('selB').value}</b> — add a goal and start.`);
+  }
+}
+
+function setStatus(html){ $('status').innerHTML = html; }
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => (
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- history: past conversations -----------------------------------------
+async function loadRecent(){
+  try{
+    const r = await fetch('/api/converse/list');
+    const {conversations} = await r.json();
+    const list = $('recentList');
+    if(!conversations || !conversations.length){ $('recent').style.display = 'none'; return; }
+    list.innerHTML = '';
+    for(const c of conversations){
+      const el = document.createElement('div');
+      el.className = 'chip' + (c.stopped_reason === 'error' ? ' err' : '');
+      const when = (c.created_at || '').replace('T',' ').slice(0,16);
+      el.innerHTML =
+        `<div class="cln"><span class="ca">${esc(c.project_a)}</span> ⇄ ` +
+        `<span class="cb">${esc(c.project_b)}</span> ` +
+        `<span class="ct">· ${c.message_count} turns · ${esc(when)}</span></div>` +
+        `<span class="cg">${esc(c.goal) || '(no goal)'}</span>`;
+      el.title = 'Review this conversation';
+      el.addEventListener('click', () => openConversation(c.id));
+      list.appendChild(el);
+    }
+    $('recent').style.display = '';
+  }catch(e){ /* history is best-effort */ }
+}
+
+async function openConversation(id){
+  stop();
+  try{
+    const r = await fetch('/api/converse/' + encodeURIComponent(id));
+    const j = await r.json();
+    if(!j.ok){ setStatus('Could not load that conversation.'); return; }
+    const c = j.conversation;
+    idA = c.project_a; idB = c.project_b; convId = id;
+    $('titleA').textContent = idA; $('titleB').textContent = idB;
+    clearFeeds();
+    for(const m of c.messages) addTurn(m);
+    const tag = c.stopped_reason === 'error'
+      ? '<b style="color:var(--bad)">ended on error</b>' : 'completed';
+    setStatus(`Reviewing: <b>${esc(idA)}</b> ⇄ <b>${esc(idB)}</b> · ${c.messages.length} turns · ${tag} · goal: ${esc(c.goal)}`);
+    showContinue();
+    window.scrollTo({top: document.querySelector('.cols').offsetTop - 20, behavior:'smooth'});
+  }catch(e){ setStatus('Could not load that conversation.'); }
+}
+
+function feedFor(speaker){ return speaker === idA ? $('feedA') : $('feedB'); }
+
+function clearFeeds(){
+  for(const f of [$('feedA'), $('feedB')]) f.innerHTML = '';
+}
+
+function clearThinking(){
+  document.querySelectorAll('.think').forEach(n => n.remove());
+}
+
+function showThinking(speaker){
+  clearThinking();
+  const feed = feedFor(speaker);
+  const t = document.createElement('div');
+  t.className = 'think';
+  t.innerHTML = '<i></i><i></i><i></i> thinking…';
+  feed.appendChild(t);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function addTurn(ev){
+  clearThinking();
+  const feed = feedFor(ev.speaker);
+  const div = document.createElement('div');
+  div.className = 'turn' + (ev.ok === false ? ' err' : '');
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.innerHTML = `<span>round ${ev.round} · to ${ev.to}</span><span>${ev.ok === false ? 'error' : ''}</span>`;
+  const body = document.createElement('div');
+  body.textContent = ev.text || '';
+  div.appendChild(meta); div.appendChild(body);
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function setRunning(on){
+  $('start').disabled = on; $('stop').disabled = !on;
+  $('selA').disabled = on; $('selB').disabled = on;
+  $('goal').disabled = on; $('rounds').disabled = on;
+  $('continueBtn').disabled = on; $('guidance').disabled = on; $('crounds').disabled = on;
+}
+
+// Reveal the continuation panel once there's a saved/loaded conversation to extend.
+function showContinue(){
+  if(!convId){ $('continueBox').style.display = 'none'; return; }
+  $('continueLabel').innerHTML =
+    `Continue <b>${esc(idA)}</b> ⇄ <b>${esc(idB)}</b> — optional guidance for the next turns`;
+  $('continueBox').style.display = '';
+}
+
+function stop(){
+  if(es){ es.close(); es = null; }
+  clearThinking();
+  setRunning(false);
+}
+
+// Shared SSE wiring for both a fresh run and a continuation. `onDone(id)` fires on the
+// terminal complete event with the saved conversation id (if any).
+function wireStream(source, onDone){
+  es.addEventListener('start', e => {
+    const d = JSON.parse(e.data);
+    setStatus(`Conversing: <b>${esc(d.a)}</b> ⇄ <b>${esc(d.b)}</b> · goal: ${esc(d.goal)}`);
+  });
+  es.addEventListener('turn_start', e => {
+    const d = JSON.parse(e.data);
+    setStatus(`<b>${esc(d.speaker)}</b> is responding (round ${d.round})…`);
+    showThinking(d.speaker);
+  });
+  es.addEventListener('turn', e => addTurn(JSON.parse(e.data)));
+  es.addEventListener('error', e => {
+    let msg = 'stream error';
+    try{ const d = JSON.parse(e.data); msg = d.error || d.text || msg; }catch(_){}
+    // EventSource fires a bare 'error' on disconnect too; only surface real payloads.
+    if(e.data){ setStatus(`<b style="color:var(--bad)">Stopped:</b> ${msg}`); stop(); loadRecent(); showContinue(); }
+  });
+  es.addEventListener('complete', e => {
+    const d = JSON.parse(e.data);
+    if(d.id) convId = d.id;                       // continue chains off the freshest saved id
+    const saved = d.id ? ' · saved to history' : '';
+    setStatus(`${source === 'continue' ? 'Continued' : 'Done'} — ${d.turns} turns between `
+      + `<b>${esc(idA)}</b> and <b>${esc(idB)}</b>.${saved}`);
+    stop();
+    loadRecent();
+    showContinue();
+    if(typeof onDone === 'function') onDone(d.id);
+  });
+}
+
+function start(){
+  idA = $('selA').value; idB = $('selB').value;
+  const goal = $('goal').value.trim();
+  const rounds = Math.max(1, Math.min(12, parseInt($('rounds').value) || 6));
+  if(idA === idB){ setStatus('Pick <b>two different</b> projects.'); return; }
+  if(!goal){ setStatus('Enter a <b>shared goal</b> first.'); return; }
+
+  clearFeeds();
+  convId = null; $('continueBox').style.display = 'none';   // no thread to extend until this run saves
+  $('titleA').textContent = idA; $('titleB').textContent = idB;
+  setRunning(true);
+  setStatus(`Starting — <b>${idA}</b> ⇄ <b>${idB}</b>, ${rounds} round(s). First turn can take ~20–40s.`);
+
+  const qs = new URLSearchParams({a:idA, b:idB, goal, rounds:String(rounds)});
+  es = new EventSource('/api/converse/stream?' + qs.toString());
+  wireStream('start');
+}
+
+// Resume the loaded/last conversation from where it left off, optionally steered.
+function continueConv(){
+  if(!convId){ setStatus('Load or run a conversation first, then continue it.'); return; }
+  if(idA === idB){ setStatus('This conversation is missing its two projects.'); return; }
+  const guidance = $('guidance').value.trim();
+  const rounds = Math.max(1, Math.min(12, parseInt($('crounds').value) || 3));
+  // Feeds already hold the prior turns (loaded or just-run) — do NOT clear them.
+  $('titleA').textContent = idA; $('titleB').textContent = idB;
+  setRunning(true);
+  setStatus(`Continuing <b>${esc(idA)}</b> ⇄ <b>${esc(idB)}</b>${guidance ? ' with your guidance' : ''} — ${rounds} more round(s)…`);
+
+  const qs = new URLSearchParams({source: convId, rounds: String(rounds)});
+  if(guidance) qs.set('guidance', guidance);
+  es = new EventSource('/api/converse/continue?' + qs.toString());
+  wireStream('continue', () => { $('guidance').value = ''; });
+}
+
+$('start').addEventListener('click', start);
+$('continueBtn').addEventListener('click', continueConv);
+$('stop').addEventListener('click', () => { stop(); setStatus('Stopped.'); });
+$('refreshRecent').addEventListener('click', loadRecent);
+loadProjects();
+loadRecent();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

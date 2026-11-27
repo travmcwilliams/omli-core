@@ -1,0 +1,96 @@
+# OMLi Connection Registry — EXAMPLE (validates against omli/connections/schema.py).
+#
+# The schematized successor to bridge_targets.yaml FOR EXTERNAL TARGETS. The ONLY place a
+# concrete external target + credential_ref is named. Local subprocess tools (e.g. a local ML tool) are
+# NOT connections — they stay in packs/bridge_targets.yaml (the local-tool dispatch table).
+#
+# Immutable per version; changing the selection / credential / blast radius / approval = a NEW
+# version + sign-off (draft -> staging -> production). The selection block is the "checklist":
+# each resource is a row the human ticks (selected: true) or leaves unticked.
+#
+# DEFAULT-DENY: unticked rows are NOT mirrored and NOT touchable. forbidden_paths and the
+# blast-radius caps override any ticked row. A change-class op (propose-pr / write-branch)
+# requires `read` on that same row — read never implies any write.
+
+metadata:
+  registry_id: "default_connection_registry"
+  registry_version: "1.0.0"
+  authored_at: "2026-11-26T00:00:00Z"
+  authored_by: "owner@local"
+  description: "External targets OMLi may mirror/act on. Default-deny; PR-only. Replace the example with your own."
+  status: "draft" # draft -> staging -> production (sign-off) -> deprecated
+
+connections:
+  - connection_id: "example_repo"
+    target:
+      kind: "git-repo"
+      identifier: "your-org/your-repo"
+      default_branch: "main"
+      credential_ref: "secret://connections/example_repo/github_app" # ref only, never inline
+      principal: "your-org" # the repo owner's GitHub App install — they grant, scope, and revoke
+      sensitivity_allowed: ["public"] # connection fails closed on anything not listed
+
+    # ── THE SELECTION CHECKLIST ────────────────────────────────────────────────
+    # Only ticked rows are mirrored / touchable. Editing this = a new registry version.
+    selection:
+      mode: "allowlist"
+      resources:
+        - id: "src/strategies/**"
+          kind: "path-glob"
+          label: "Strategy modules"
+          selected: true # ✓ mirror + may propose changes (read present, so change-class is allowed)
+          operations: ["read", "propose-pr"]
+
+        - id: "src/signals/**"
+          kind: "path-glob"
+          label: "Signal generators"
+          selected: true # ✓ read-only mirror
+          operations: ["read"]
+
+        - id: "src/risk/**"
+          kind: "path-glob"
+          label: "Risk / position sizing"
+          selected: false # ✗ present in the checklist but UNTICKED → fully denied
+          operations: []
+
+        - id: "configs/*.yaml"
+          kind: "path-glob"
+          label: "Run configs"
+          selected: true # ✓ may propose config changes
+          operations: ["read", "propose-pr"]
+
+        - id: "omli/*"
+          kind: "branch"
+          label: "OMLi-namespaced branches"
+          selected: true # ✓ OMLi may push only to its own branch namespace
+          operations: ["read", "write-branch", "propose-pr"]
+
+        - id: "main"
+          kind: "branch"
+          label: "Main branch"
+          selected: false # ✗ never touch main directly — PR + human merge only
+          operations: []
+
+    # ── Global ceilings (override any ticked row) ───────────────────────────────
+    blast_radius:
+      max_files_per_change: 15
+      max_lines_per_change: 600
+      forbidden_paths: # HARD DENY regardless of selection
+        - "**/secrets/**"
+        - "**/*.env"
+        - ".github/workflows/**" # never let OMLi edit the repo's CI
+        - "**/credentials*"
+      direct_push: false # PR-only, structurally
+      destructive_ops: false # no deletes / history rewrite
+
+    # ── Approval ────────────────────────────────────────────────────────────────
+    approval:
+      mode: "pr-only"
+      required_reviewers: ["owner"] # a human on the repo owner's side gates every merge
+      auto_merge: false
+      escalate_on:
+        - "out-of-selection"
+        - "blast-radius-exceeded"
+        - "forbidden-path"
+        - "sensitivity-mismatch"
+        - "change-class-op" # escalate on the first change-class op (opt-in; not hardcoded)

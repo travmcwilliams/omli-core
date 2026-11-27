@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLion</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;
+  --mane:#d98a2b;--mane2:#a35f14;--face:#e8b25c;--grid:#141d2b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#top{position:fixed;top:0;left:0;right:0;height:50px;z-index:20;display:flex;
+  align-items:center;gap:12px;padding:0 14px;background:#101820cc;backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:15px}#top h1 b{color:var(--mane)}
+#top .sp{flex:1}
+#top a{color:var(--dim);text-decoration:none;font-size:12px}
+#top a:hover{color:var(--accent)}
+#stateChip{font-size:11px;font-weight:700;padding:4px 12px;border-radius:14px;
+  border:1px solid var(--line);color:var(--dim)}
+#stateChip.working{border-color:var(--accent);color:var(--accent)}
+#stateChip.ready{border-color:var(--good);color:var(--good)}
+#stateChip.awaiting{border-color:var(--warn);color:var(--warn)}
+
+#grid{position:fixed;inset:0;top:50px;display:grid;
+  grid-template-columns:300px 1fr 280px;gap:12px;padding:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:12px;overflow:hidden}
+.card h3{margin:0 0 8px;font-size:10px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--dim)}
+.card.grow{flex:1;min-height:0;overflow-y:auto}
+
+/* ------- the lion ------- */
+#lionCard{display:flex;flex-direction:column;align-items:center;padding:16px 12px 10px}
+#lion{width:200px;height:200px}
+#lionCaption{font-size:12px;color:var(--dim);text-align:center;min-height:32px;margin-top:6px}
+#lionCaption b{color:var(--ink)}
+.mane{transform-origin:100px 100px;animation:breathe 5s ease-in-out infinite}
+.working .mane{animation:roarpulse 1.6s ease-in-out infinite}
+.dormant .mane{opacity:.45;animation:none}
+.awaiting .mane{animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes roarpulse{0%,100%{transform:scale(1);filter:none}
+  50%{transform:scale(1.07);filter:drop-shadow(0 0 14px #d98a2b88)}}
+.eye{transform-origin:center;animation:blink 6s infinite}
+.dormant .eye{transform:scaleY(.12)!important;animation:none}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%,98%{transform:scaleY(.1)}}
+.pupil{fill:#1a1006}.working .pupil{fill:#04121f}
+.working .eyeball{fill:var(--accent)}
+.awaiting .eyeball{fill:var(--warn)}
+#halo{opacity:0;transform-origin:100px 100px}
+.awaiting #halo{opacity:.7;animation:breathe 2.2s ease-in-out infinite}
+
+/* ------- what's running ------- */
+.runline{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #1a2432;font-size:12px}
+.runline:last-child{border-bottom:none}
+.runline .k{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.5px;flex:none;width:64px}
+.runline .v{word-break:break-word;min-width:0}
+.runline .v .sub{display:block;color:var(--dim);font-size:10.5px;margin-top:2px;line-height:1.35}
+.runline.click{cursor:pointer;border-radius:6px}
+.runline.click:hover{background:#0e1622}
+.runline.click:hover .v{color:var(--accent)}
+.empty{color:var(--dim);font-size:11px;font-style:italic}
+
+/* ------- transcript ------- */
+#middle{display:flex;flex-direction:column;min-height:0;gap:10px}
+#feed{flex:1;min-height:0;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;
+  flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 12px;border-radius:12px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.msg .who{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin-bottom:2px}
+.msg.you{align-self:flex-end;background:#0f2438;border:1px solid #1f4a6e}
+.msg.lion{align-self:flex-start;background:#241a0e;border:1px solid #4a3418}
+.msg.lion .who{color:var(--mane)}
+.msg.sys{align-self:center;background:transparent;border:none;color:var(--dim);
+  font-size:11px;padding:1px 6px;max-width:95%}
+.msg.sys b{color:var(--ink);font-weight:600}
+.msg .src{font-size:9px;color:var(--dim);margin-top:4px;text-align:right}
+.confirm{display:flex;gap:8px;margin-top:8px}
+.confirm button{border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.confirm .yes{background:var(--good);border:1px solid var(--good);color:#04150d}
+.confirm .no{background:transparent;border:1px solid var(--line);color:var(--dim)}
+#cmdRow{display:flex;gap:8px}
+#cmd{flex:1;background:#0e1622;border:1px solid var(--line);color:var(--ink);
+  border-radius:12px;padding:11px 14px;font-size:13px}
+#cmd:focus{outline:none;border-color:var(--mane)}
+#sendBtn{background:var(--mane);border:1px solid var(--mane);color:#1a1006;
+  border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer}
+#quick{display:flex;gap:6px;flex-wrap:wrap}
+#quick button{background:#0e1622;border:1px solid var(--line);color:var(--dim);
+  border-radius:12px;padding:4px 10px;font-size:11px;cursor:pointer}
+#quick button:hover{border-color:var(--mane);color:var(--ink)}
+
+/* ------- performance ------- */
+.meter{margin-bottom:10px}
+.meter .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:3px}
+.meter .lbl b{color:var(--ink)}
+.meter .bar{height:8px;border-radius:5px;background:#0e1622;overflow:hidden}
+.meter .fill{height:100%;border-radius:5px;background:var(--accent);width:0%;transition:width .6s}
+.meter.warn .fill{background:var(--warn)}.meter.hot .fill{background:var(--bad)}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid #1a2432}
+.kv:last-child{border-bottom:none}
+.kv span:first-child{color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1><b>OMLion</b> — the hub's companion</h1>
+  <span id="stateChip">connecting…</span>
+  <span class="sp"></span>
+  <a href="/">🧠 Mind</a><a href="/roadmap">⇉ Roadmap</a><a href="/mindmap">🗺 Mind map</a>
+  <a href="/performance">📈 Performance</a><a href="/processes">⚙ Processes</a>
+</div>
+<div id="grid">
+  <div class="col">
+    <div class="card" id="lionCard">
+      <svg id="lion" viewBox="0 0 200 200">
+        <circle id="halo" cx="100" cy="100" r="92" fill="none" stroke="#ffb454" stroke-width="3" stroke-dasharray="6 9"/>
+        <g class="mane" id="maneG"></g>
+        <ellipse cx="68" cy="52" rx="14" ry="16" fill="var(--mane2)"/>
+        <ellipse cx="132" cy="52" rx="14" ry="16" fill="var(--mane2)"/>
+        <ellipse cx="68" cy="54" rx="7" ry="9" fill="#5c3a12"/>
+        <ellipse cx="132" cy="54" rx="7" ry="9" fill="#5c3a12"/>
+        <circle cx="100" cy="102" r="52" fill="var(--face)"/>
+        <g class="eye"><ellipse class="eyeball" cx="82" cy="92" rx="8.5" ry="9.5" fill="#fff7ea"/>
+          <circle class="pupil" cx="82" cy="93" r="4.5"/></g>
+        <g class="eye"><ellipse class="eyeball" cx="118" cy="92" rx="8.5" ry="9.5" fill="#fff7ea"/>
+          <circle class="pupil" cx="118" cy="93" r="4.5"/></g>
+        <ellipse cx="100" cy="118" rx="16" ry="12" fill="#f5d9a8"/>
+        <path d="M93,113 Q100,108 107,113 L100,121 Z" fill="#8a5a1e"/>
+        <path d="M100,121 L100,127 M100,127 Q93,133 87,130 M100,127 Q107,133 113,130"
+              stroke="#8a5a1e" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <g stroke="#c99a58" stroke-width="1.4" stroke-linecap="round">
+          <path d="M78,116 H58 M79,121 Q66,124 56,122 M122,116 H142 M121,121 Q134,124 144,122"/>
+        </g>
+      </svg>
+      <div id="lionCaption">waking up…</div>
+    </div>
+    <div class="card grow">
+      <h3>What's running</h3>
+      <div id="running"><div class="empty">loading…</div></div>
+    </div>
+  </div>
+
+  <div class="col" id="middle">
+    <div id="feed"></div>
+    <div id="quick">
+      <button data-c="status">status</button><button data-c="running">running</button>
+      <button data-c="pool">pool</button><button data-c="runs">runs</button>
+      <button data-c="perf">perf</button><button data-c="usage">usage</button>
+      <button data-c="projects">projects</button><button data-c="help">help</button>
+    </div>
+    <div id="cmdRow">
+      <input id="cmd" placeholder="Ask OMLion anything, or type a command… (help)" autocomplete="off"/>
+      <button id="sendBtn">▶</button>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h3>Performance</h3>
+      <div class="meter" id="mCpu"><div class="lbl"><span>CPU</span><b>–</b></div><div class="bar"><div class="fill"></div></div></div>
+      <div class="meter" id="mMem"><div class="lbl"><span>RAM</span><b>–</b></div><div class="bar"><div class="fill"></div></div></div>
+      <div class="meter" id="mGpu"><div class="lbl"><span>GPU</span><b>–</b></div><div class="bar"><div class="fill"></div></div></div>
+      <div id="roles"></div>
+    </div>
+    <div class="card">
+      <h3>Tokens</h3>
+      <div class="kv"><span>All-time in</span><b id="tIn">–</b></div>
+      <div class="kv"><span>All-time out</span><b id="tOut">–</b></div>
+      <div class="kv"><span>Est. cost</span><b id="tCost">–</b></div>
+    </div>
+    <div class="card grow">
+      <h3>Recent runs</h3>
+      <div id="runsBox"><div class="empty">none yet</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ------- lion mane: procedural petals ------- */
+(function(){
+  const g = document.getElementById("maneG");
+  const N = 22;
+  for (let i = 0; i < N; i++){
+    const a = (i / N) * Math.PI * 2;
+    const x = 100 + Math.cos(a) * 74, y = 100 + Math.sin(a) * 74;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+    p.setAttribute("cx", x); p.setAttribute("cy", y);
+    p.setAttribute("rx", 20); p.setAttribute("ry", 13);
+    p.setAttribute("transform", `rotate(${a * 180 / Math.PI} ${x} ${y})`);
+    p.setAttribute("fill", i % 2 ? "var(--mane)" : "var(--mane2)");
+    g.appendChild(p);
+  }
+})();
+
+const lion = document.getElementById("lion");
+const chip = document.getElementById("stateChip");
+const caption = document.getElementById("lionCaption");
+function setLionState(st, reason){
+  lion.setAttribute("class", "");
+  lion.classList.add(st || "ready");
+  chip.textContent = st || "?"; chip.className = st || "";
+  const faces = {working: "🦁 On the hunt", ready: "🦁 Watching the plains",
+                 awaiting: "🦁 Waiting on your word", dormant: "🦁 Sleeping"};
+  caption.innerHTML = `<b>${faces[st] || "🦁"}</b><br>${reason || ""}`;
+}
+
+/* ------- transcript ------- */
+const feed = document.getElementById("feed");
+function say(kind, who, text){
+  const d = document.createElement("div");
+  d.className = "msg " + kind;
+  const w = document.createElement("div"); w.className = "who"; w.textContent = who;
+  const b = document.createElement("div"); b.textContent = text;
+  if (kind !== "sys") d.appendChild(w);
+  d.appendChild(b);
+  feed.appendChild(d);
+  while (feed.children.length > 300) feed.removeChild(feed.firstChild);
+  feed.scrollTop = feed.scrollHeight;
+  return d;
+}
+function sysLine(text){
+  const d = document.createElement("div");
+  d.className = "msg sys"; d.innerHTML = text;
+  feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
+  while (feed.children.length > 300) feed.removeChild(feed.firstChild);
+}
+
+/* ------- command box ------- */
+const cmd = document.getElementById("cmd");
+let pendingConfirm = null;
+async function send(text){
+  text = (text || cmd.value).trim();
+  if (!text) return;
+  cmd.value = "";
+  say("you", "you", text);
+  const thinking = say("lion", "omlion", "…");
+  try{
+    const r = await fetch("/api/omlion/command", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
+    const d = await r.json();
+    thinking.querySelector("div:last-child").textContent = d.ok ? d.reply : ("error: " + d.error);
+    if (d.ok && d.source){
+      const s = document.createElement("div"); s.className = "src";
+      s.textContent = d.source === "model" ? "local model" : d.source;
+      thinking.appendChild(s);
+    }
+    if (d.ok && Array.isArray(d.sources) && d.sources.length){
+      const c = document.createElement("div"); c.className = "src";
+      const names = d.sources.slice(0, 4)
+        .map(x => (x && x.title ? String(x.title) : "")).filter(Boolean);
+      if (names.length) c.textContent = "grounded in: " + names.join(" · ");
+      thinking.appendChild(c);
+    }
+    if (d.ok && d.action) offerConfirm(thinking, d.action);
+  } catch(err){
+    thinking.querySelector("div:last-child").textContent = "error: " + err.message;
+  }
+}
+function offerConfirm(msgEl, action){
+  if (pendingConfirm) pendingConfirm.remove();
+  const row = document.createElement("div"); row.className = "confirm";
+  const yes = document.createElement("button"); yes.className = "yes";
+  yes.textContent = "✔ " + action.label;
+  const no = document.createElement("button"); no.className = "no"; no.textContent = "cancel";
+  row.appendChild(yes); row.appendChild(no);
+  msgEl.appendChild(row); pendingConfirm = row;
+  feed.scrollTop = feed.scrollHeight;
+  no.onclick = () => { row.remove(); pendingConfirm = null; sysLine("action cancelled"); };
+  yes.onclick = async () => {
+    yes.disabled = true; yes.textContent = "running…";
+    try{
+      const r = await fetch("/api/omlion/act", {method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({id: action.id, args: action.args})});
+      const d = await r.json();
+      say("lion", "omlion", (d.ok ? "✅ " : "⚠️ ") + (d.detail || d.error || ""));
+    } catch(err){ say("lion", "omlion", "⚠️ action failed: " + err.message); }
+    row.remove(); pendingConfirm = null;
+    refresh();
+  };
+}
+document.getElementById("sendBtn").onclick = () => send();
+cmd.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+document.querySelectorAll("#quick button").forEach(b =>
+  b.onclick = () => send(b.dataset.c));
+
+/* ------- live feeds: what's being said ------- */
+function connectSSE(url, handler){
+  try{
+    const es = new EventSource(url);
+    es.onmessage = ev => { try{ handler(JSON.parse(ev.data)); }catch(_e){} };
+    ["activity", "event", "mindmap_edit"].forEach(t =>
+      es.addEventListener(t, ev => { try{ handler(JSON.parse(ev.data)); }catch(_e){} }));
+    es.onerror = () => { es.close(); setTimeout(() => connectSSE(url, handler), 6000); };
+  } catch(_e){ setTimeout(() => connectSSE(url, handler), 6000); }
+}
+connectSSE("/api/activity/stream", rec => {
+  if (!rec || !rec.project) return;
+  const icon = {start: "▶", progress: "…", done: "✅", error: "⚠️"}[rec.status] || "•";
+  sysLine(`${icon} <b>${rec.project}</b> ${rec.action || ""} — ${rec.detail || rec.status || ""}`);
+});
+connectSSE("/api/events/stream", ev => {
+  if (!ev || !ev.type) return;
+  const label = {pre_gate: "🚪 pre-gate", model_call: "🧠 model", post_gate: "🚪 post-gate",
+                 wrote: "✍ wrote", shipped: "📦 shipped"}[ev.type];
+  if (label) sysLine(`${label} <b>${ev.project || ev.to || ""}</b> ${ev.step || ""}`);
+});
+
+/* ------- state poll: panels + lion ------- */
+function pct(el, v){
+  const m = document.getElementById(el);
+  const val = (v === null || v === undefined) ? null : Math.round(v);
+  m.querySelector("b").textContent = val === null ? "–" : val + "%";
+  m.querySelector(".fill").style.width = (val || 0) + "%";
+  m.className = "meter" + (val > 85 ? " hot" : val > 60 ? " warn" : "");
+}
+function fmtTok(n){ n = n || 0;
+  return n >= 1e6 ? (n/1e6).toFixed(1) + "M" : n >= 1e3 ? (n/1e3).toFixed(1) + "k" : String(n); }
+
+async function refresh(){
+  try{
+    const r = await fetch("/api/omlion/state");
+    const s = await r.json();
+    const st = s.status || {};
+    setLionState(st.state, st.reason);
+    // running panel — each row carries its background and clicks through to `about`
+    const w = s.work || {}, run = document.getElementById("running");
+    const tasks = w.tasks || {};
+    const rows = [];   // [key, main, sub, clickCommand]
+    const bgFor = p => {
+      const t = tasks[p] || {};
+      const bits = [];
+      if (t.detail) bits.push((t.action ? t.action + " — " : "") + t.detail);
+      if (t.focus) bits.push(t.focus);
+      return bits.join("  ·  ");
+    };
+    (w.executing || []).forEach(p => rows.push(["executing", p, bgFor(p), "about " + p]));
+    (w.editing || []).forEach(p => rows.push(["editing", p, bgFor(p), "about " + p]));
+    (w.requests || []).forEach(q => rows.push(["bridge",
+      `${q.from || "?"} → ${q.to || "?"}`, q.intent ? "intent: " + q.intent : "", null]));
+    const pool = w.pool || {};
+    if (pool.count){
+      const first = (pool.items || []).slice(0, 3)
+        .map(i => `[${i.project || "?"}] ${i.title || ""}`).join("\n");
+      rows.push(["up next", `${pool.count} item(s)` + (pool.paused ? " (paused)" : ""),
+                 first, "pool"]);
+    }
+    run.innerHTML = rows.length ? "" : '<div class="empty">the floor is quiet</div>';
+    rows.slice(0, 14).forEach(([k, v, sub, click]) => {
+      const d = document.createElement("div");
+      d.className = "runline" + (click ? " click" : "");
+      const ks = document.createElement("span"); ks.className = "k"; ks.textContent = k;
+      const vs = document.createElement("span"); vs.className = "v"; vs.textContent = v;
+      if (sub){
+        const ss = document.createElement("span"); ss.className = "sub";
+        ss.textContent = sub; vs.appendChild(ss);
+      }
+      if (click){ d.title = "ask OMLion: " + click; d.onclick = () => send(click); }
+      d.appendChild(ks); d.appendChild(vs); run.appendChild(d);
+    });
+    // perf
+    const hw = s.hardware || {}, gpu = hw.gpu || {};
+    pct("mCpu", hw.cpu_percent); pct("mMem", hw.mem_percent); pct("mGpu", gpu.util_percent);
+    const roles = (s.perf || {}).roles || {}, rbox = document.getElementById("roles");
+    rbox.innerHTML = "";
+    Object.entries(roles).forEach(([role, obj]) => {
+      if (!obj || obj.cpu_percent === undefined) return;
+      const d = document.createElement("div"); d.className = "kv";
+      d.innerHTML = `<span>${role}</span><b>${Math.round(obj.cpu_percent)}% cpu</b>`;
+      rbox.appendChild(d);
+    });
+    // tokens
+    const u = s.usage || {};
+    document.getElementById("tIn").textContent = fmtTok(u.total_in);
+    document.getElementById("tOut").textContent = fmtTok(u.total_out);
+    document.getElementById("tCost").textContent = "$" + (u.est_cost || 0).toFixed(2);
+    // recent runs
+    const rb = document.getElementById("runsBox");
+    const runs = s.runs || [];
+    rb.innerHTML = runs.length ? "" : '<div class="empty">none yet</div>';
+    runs.forEach(x => {
+      const d = document.createElement("div");
+      d.className = "runline" + (x.project ? " click" : "");
+      const ks = document.createElement("span"); ks.className = "k";
+      ks.textContent = x.ok ? "✅" : "⚠️";
+      const vs = document.createElement("span"); vs.className = "v";
+      vs.textContent = x.title || "";
+      if (x.narrative && x.narrative !== x.title){
+        const ss = document.createElement("span"); ss.className = "sub";
+        ss.textContent = x.narrative; vs.appendChild(ss);
+      }
+      if (x.project){ d.title = "ask OMLion: about " + x.project;
+        d.onclick = () => send("about " + x.project); }
+      d.appendChild(ks); d.appendChild(vs); rb.appendChild(d);
+    });
+  } catch(_e){
+    chip.textContent = "server unreachable"; chip.className = "";
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+sysLine("🦁 OMLion is watching. Type <b>help</b> for what I can do.");
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

@@ -30,6 +30,13 @@ import pytest
 sys.dont_write_bytecode = True
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
+# The dashboard's background collectors stay off during tests.
+os.environ.setdefault("OMLI_RUNTIME_LOG_INTERVAL", "0")
+os.environ.setdefault("OMLI_LOG_COLLECT_INTERVAL", "0")
+# A shell exporting OMLI_NO_AUTH=1 would bypass the sign-in gate and fail the tests that expect
+# 401/403. The suite always runs with sign-in on; a test that wants the bypass sets it itself.
+os.environ.pop("OMLI_NO_AUTH", None)
+
 _REAL_OMLI = Path.home() / ".omli"
 _MESSAGE = "a test created, changed or removed something under the real home folder's .omli"
 

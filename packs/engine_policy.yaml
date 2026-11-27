@@ -1,0 +1,110 @@
+# Engine policy — which agent drives which SURFACE, as data (GFS-5).
+#
+# The only place a default engine is chosen. Core reads this by surface name and never names
+# an engine (Primitive 1), so switching substrate is a reviewed one-value edit here rather
+# than a code change — which is also what makes it reversible. Engine ids come from
+# `omli.engines.spec.ENGINES`; an unknown id fails loudly at load.
+#
+# WHY A `placement` PER SURFACE: an interactive engine cannot be held to an autonomy level the
+# way a headless one can. grok's `--tools` allowlist — the mechanism our `review` level relies
+# on — is HEADLESS-ONLY and is ignored in a TUI, and this host's ~/.grok/config.toml carries
+# `permission_mode = "always-approve"`. An interactive grok ON THE HOST therefore starts
+# ungated with the whole filesystem, which is why grok terminals were placed `lane`: for an
+# ungated agent the container IS the gate. Claude Code carries its own in-session permission
+# gate and a human is present at an interactive terminal, so `placement: host` is the correct
+# (and original) placement for it — the gate travels with the engine instead of the container.
+# `placement: lane` remains available and still FAILS CLOSED: if the lane's boundary is not
+# verified live, the terminal is refused rather than quietly opened on the host.
+#
+# DR-XAI-TRACE-001 (docs/design/grok-trace-egress-decision.md) approved grok as a substrate
+# with trace upload disabled per spawn. That record does NOT clear grok for CUI, so nothing
+# here may route CUI-classified work to it. It authorizes grok; it never required it.
+#
+# HISTORY (this row keeps moving, so the reason is written down):
+#   2026-08-01 (feat/grok-default-terminals, 0.2.0) — interactive terminals, sprints and
+#     headless turns were flipped to grok as Sol in `omli-sol`. Oversight stayed claude.
+#   2026-08-21 (0.3.0) — REVERTED by the owner: claude is the default substrate again for
+#     interactive terminals, headless turns and sprints. grok and codex are retained in the
+#     failover portfolio, so nothing is removed — only the lead changes.
+#     KNOWN COST of this revert, stated rather than hidden: with claude driving the work
+#     surfaces, `oversight: claude` is no longer an INDEPENDENT reviewer — it is same-engine
+#     self-audit, the thing the 0.2.0 note warned against. Independence now has to come from
+#     the human in the loop or from a deliberate reviewer-engine choice at the call site.
+
+metadata:
+  pack_id: engine_policy
+  pack_version: "0.3.0"
+  status: production
+  authored_by: aimli@local
+  authored_at: "2026-08-21"
+
+surfaces:
+  # New terminals opened from OMLi (embedded /api/term and pop-out /api/launch), including
+  # the mind map's "loop in" button and every warehouse "open terminal" button.
+  interactive_terminal:
+    engine: claude
+    placement: host
+    note: "Claude Code gates its own tool use and a human is at the keyboard; no lane needed."
+
+  # GFS-4 closed 2026-08-01: one-shot headless turns go through
+  # omli.engines.run.run_headless_turn → for_surface("headless_turn") → run_engine.
+  # Callers: cockpit critique, milestone review garnish, cobrowse conductor, /api ask.
+  headless_turn:
+    engine: claude
+    placement: host
+    note: "run_headless_turn honours this row; default claude on the host."
+
+  # Dedicated roadmap sprints (omli.sprints.run). Employee dossier still overrides — Sol's
+  # dossier still places her on grok in the lane when a sprint is handed to her by name.
+  sprint:
+    engine: claude
+    placement: host
+    note: "Default substrate is claude; a named employee's dossier still wins over this row."
+
+  # RESERVED. See the 0.3.0 history note above: while the work surfaces are also claude this
+  # is self-audit, not independent review. Do not treat a pass here as a second opinion.
+  oversight:
+    engine: claude
+    placement: host
+    note: "Same engine as the work surfaces right now — independence must come from elsewhere."
+
+# ---------------------------------------------------------------------------------------
+# FAILOVER — the engine PORTFOLIO per surface, in the order it is tried (`omli.engines.failover`).
+#
+# Added 2026-08-06 after the away-run postmortem (warehouse/away-postmortem-mindmap.html).
+# The 2026-08-01 run was configured `codex,grok`; grok was dropped by the autonomy gate before
+# the first sprint, codex ran out of credits 3h42m in, and the conductor then made 259,248
+# further attempts against a dead balance — because a private engine list in the conductor had
+# narrowed to one, and "no engine left" was recorded as an ordinary sprint failure.
+#
+# The rules this block encodes:
+#   * The chain is DATA and lives here, not in any conductor. A caller may not carry its own.
+#   * The surface's default engine above always leads, whatever order it appears in below;
+#     failover changes who else may run, never who runs first.
+#   * Cascading happens ONLY on engine unavailability (out of credits, logged out, rate
+#     limited, not installed). A task failure stops the cascade — handing identical failing
+#     work to a second engine burns the portfolio for nothing.
+#   * When every engine is unavailable the caller gets PortfolioExhausted and MUST halt.
+#     Catching it and continuing reintroduces the bug.
+#
+# NOT listed here, on purpose:
+#   * `interactive_terminal` — a human is present, and a `placement: lane` row (should one
+#     return) is a safety gate. Silently failing over could move an ungated agent onto the
+#     host. It refuses instead.
+#   * `oversight` — with no chain declared it resolves to claude alone, which is correct: if
+#     the reviewer is unavailable, oversight waits rather than being handed to a builder.
+#
+# SCOPE, stated honestly: these are the agentic coding CLIs — the ones that can edit a repo.
+# The local Ollama models are part of the wider portfolio and never run out of credit, but they
+# are not agentic CLIs and cannot drive a build sprint. Giving review-only surfaces a local
+# floor is a real and separate piece of work, not something to fake by listing a model here.
+failover:
+  sprint:
+    - engine: claude
+    - engine: codex
+    - engine: grok
+
+  headless_turn:
+    - engine: claude
+    - engine: codex
+    - engine: grok

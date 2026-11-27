@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Human-in-the-Loop</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:30px;line-height:1}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .grow{flex:1}
+  .who{font-size:11.5px;color:var(--dim)}
+  .who b{color:var(--ink)}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .count{font-size:12px;color:var(--dim)}
+  .count b{color:var(--ink);font-size:15px}
+  .refresh{font-size:11px;color:var(--dim);margin-left:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:15px 17px;margin-bottom:12px}
+  .card.gov{border-color:#3d2f5a;background:linear-gradient(180deg,#141026,var(--panel))}
+  .chead{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px}
+  .summary{font-size:14.5px;font-weight:650;color:var(--ink);line-height:1.35}
+  .badge{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim);
+    white-space:nowrap;align-self:flex-start}
+  .badge.gov{color:var(--gov);border-color:#4a3a6b}
+  .evalchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;
+    padding:4px 10px;border-radius:8px;border:1px solid var(--line);margin:0 0 10px;
+    background:#0c1320;color:var(--dim)}
+  .evalchip.pass{color:var(--good);border-color:#1f5a44}
+  .evalchip.fail{color:var(--bad);border-color:#5a2424}
+  .evalchip.na{color:var(--warn);border-color:#5a4420}
+  .evalchip .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .meta{font-size:11px;color:var(--dim);margin-bottom:10px}
+  .meta code{color:var(--accent);background:#0c1320;padding:1px 5px;border-radius:5px}
+  details{margin:8px 0 12px}
+  summary{cursor:pointer;font-size:11px;color:var(--dim);user-select:none}
+  summary:hover{color:var(--ink)}
+  pre{background:#0a1019;border:1px solid var(--line);border-radius:9px;margin:8px 0 0;
+    padding:10px 12px;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;
+    color:#b9c8dc;overflow:auto;max-height:280px}
+  .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  textarea{flex:1;min-width:220px;background:#0c1320;border:1px solid var(--line);
+    border-radius:9px;color:var(--ink);padding:9px 11px;font:12.5px/1.4 inherit;
+    resize:vertical;min-height:38px}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  button{font:650 12.5px/1 inherit;padding:10px 16px;border-radius:9px;cursor:pointer;border:1px solid}
+  button:hover{filter:brightness(1.1)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .approve{background:rgba(70,211,154,.14);color:var(--good);border-color:#1f5a44}
+  .reject{background:rgba(255,107,107,.12);color:var(--bad);border-color:#5a2424}
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;
+    padding:34px 20px;text-align:center;color:var(--dim);font-size:13px}
+  .empty b{color:var(--ink)}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);
+    margin:26px 0 12px;font-weight:700}
+  .hrow{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel);margin-bottom:7px;font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.approved{background:var(--good)} .dot.rejected{background:var(--bad)}
+  .hrow .htext{flex:1;color:var(--ink)}
+  .hrow .hmeta{color:var(--dim);font-size:11px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);
+    border:1px solid var(--line);border-radius:10px;padding:11px 18px;font-size:12.5px;
+    opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+  .toast.err{border-color:#5a2424;color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Warehouse</a>
+    <div class="pico">⚖</div>
+    <div>
+      <h1>Human-in-the-Loop</h1>
+      <div class="sub">Proposals deferred to a human — approve or reject. Each call is an append-only DecisionRecord.</div>
+    </div>
+    <div class="grow"></div>
+    <div class="who" id="who">…</div>
+  </header>
+
+  <div class="bar">
+    <div class="count"><b id="pcount">0</b> pending</div>
+    <div class="refresh" id="refresh">auto-refresh 6s</div>
+  </div>
+
+  <div id="queue"></div>
+
+  <h2>Recent decisions</h2>
+  <div id="history"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let busy = false;
+
+function toast(msg, err){
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err?' err':'');
+  setTimeout(()=>{ t.className = 'toast' + (err?' err':''); }, 2600);
+}
+
+async function me(){
+  try{
+    const r = await fetch('/api/auth/me'); const j = await r.json();
+    $('#who').innerHTML = j.ok ? 'deciding as <b>'+esc(j.user.username)+'</b>' : '<a href="/login">sign in</a>';
+  }catch(e){ $('#who').textContent = ''; }
+}
+
+function card(p){
+  const gov = p.proposal_kind === 'model_promotion';
+  const badge = p.proposal_kind
+    ? '<span class="badge'+(gov?' gov':'')+'">'+esc(p.proposal_kind.replace(/_/g,' '))+'</span>'
+    : '<span class="badge">proposal</span>';
+  const when = (p.created_at||'').replace('T',' ').slice(0,19);
+  const ev = (p.payload && p.payload.evidence && p.payload.evidence.eval) || null;
+  let evalChip = '';
+  if(ev && ev.status === 'ran'){
+    const ok = ev.passed;
+    evalChip = '<div class="evalchip '+(ok?'pass':'fail')+'">'+(ok?'✓':'✕')+' eval '
+      +'<span class="mono">'+Number(ev.mean_score).toFixed(2)+'</span> '
+      +(ok?'pass':'fail')+' · '+esc(ev.metric)+' · '+ev.n_cases+' cases · '
+      +'<span class="mono">'+esc((ev.served_model_id||'').slice(0,16))+'</span></div>';
+  } else if(ev && ev.status === 'unavailable'){
+    evalChip = '<div class="evalchip na">⚠ eval unavailable — '+esc((ev.error||'').slice(0,60))+'</div>';
+  } else if(ev && ev.status === 'skipped'){
+    evalChip = '<div class="evalchip na">eval not run</div>';
+  }
+  const sh = (p.payload && p.payload.evidence && p.payload.evidence.shadow) || null;
+  let shadowChip = '';
+  if(sh && sh.status === 'ran'){
+    const agree = Number(sh.agreement_rate);
+    const ok = agree >= Number(sh.agreement_threshold);
+    const kind = sh.self_consistency ? 'self-consistency' : 'vs ' + esc(sh.incumbent_model_id);
+    shadowChip = '<div class="evalchip '+(ok?'pass':'fail')+'">⟳ shadow '
+      +'<span class="mono">'+agree.toFixed(2)+'</span> agree · '+kind+' · n='+sh.sample_size
+      +' · gate-rej <span class="mono">'+Number(sh.gate_rejection_rate).toFixed(2)+'</span></div>';
+  } else if(sh && sh.status === 'no_history'){
+    shadowChip = '<div class="evalchip na">⟳ shadow — no history to replay</div>';
+  } else if(sh && sh.status === 'unavailable'){
+    shadowChip = '<div class="evalchip na">⟳ shadow unavailable — '+esc((sh.error||'').slice(0,50))+'</div>';
+  }
+  const inputs = (p.inputs||[]).length
+    ? '<details><summary>input · '+p.inputs.length+' predecessor'+(p.inputs.length>1?'s':'')+'</summary><pre>'+esc(JSON.stringify(p.inputs,null,2))+'</pre></details>' : '';
+  return `<div class="card${gov?' gov':''}" data-id="${esc(p.id)}">
+    <div class="chead">
+      <div class="summary">${esc(p.summary)}</div>
+      ${badge}
+    </div>
+    <div class="meta">from <code>${esc(p.agent)}</code> · pack ${esc(p.pack_name)} v${esc(p.pack_version)} · ${esc(when)} · <code>${esc(p.id.slice(0,8))}</code></div>
+    ${evalChip}
+    ${shadowChip}
+    <details><summary>proposal payload</summary><pre>${esc(JSON.stringify(p.payload,null,2))}</pre></details>
+    ${inputs}
+    <div class="act">
+      <textarea placeholder="rationale (optional) — recorded with your decision"></textarea>
+      <button class="approve" onclick="decide('${esc(p.id)}','approved',this)">✓ Approve</button>
+      <button class="reject" onclick="decide('${esc(p.id)}','rejected',this)">✕ Reject</button>
+    </div>
+  </div>`;
+}
+
+async function decide(id, decision, btn){
+  if(busy) return; busy = true;
+  const card = btn.closest('.card');
+  const rationale = card.querySelector('textarea').value.trim();
+  card.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const r = await fetch('/api/decisions/decide',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({spec_id:id, decision, rationale})});
+    const j = await r.json();
+    if(!j.ok){ toast(j.error||'failed', true); card.querySelectorAll('button').forEach(b=>b.disabled=false); }
+    else { toast(decision==='approved'?'Approved ✓':'Rejected ✕'); card.style.opacity=.35; await load(); }
+  }catch(e){ toast('network error', true); }
+  busy = false;
+}
+
+async function load(){
+  try{
+    const [pr, hr] = await Promise.all([
+      fetch('/api/decisions/pending').then(r=>r.json()),
+      fetch('/api/decisions/history').then(r=>r.json()),
+    ]);
+    const pend = pr.pending || [];
+    $('#pcount').textContent = pend.length;
+    $('#queue').innerHTML = pend.length
+      ? pend.map(card).join('')
+      : '<div class="empty"><b>Nothing awaiting a human.</b><br>Proposals appear here when a producer (governance, the Reflector, the planner) defers a decision.</div>';
+    const hist = hr.history || [];
+    $('#history').innerHTML = hist.length
+      ? hist.map(h=>`<div class="hrow"><span class="dot ${esc(h.decision)}"></span>
+          <span class="htext">${esc(h.summary||h.spec_id||'')}</span>
+          <span class="hmeta">${esc(h.decision)} · ${esc(h.decided_by)} · ${esc((h.decided_at||'').replace('T',' ').slice(0,19))}</span></div>`).join('')
+      : '<div class="empty" style="padding:18px">No decisions recorded yet.</div>';
+  }catch(e){ $('#refresh').textContent = 'refresh failed'; }
+}
+
+me(); load();
+setInterval(()=>{ if(!busy) load(); }, 6000);
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLi · Intake</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;--note:#ffd866;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:0 18px;height:52px;background:#101820ee;backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:16px;font-weight:700}#top h1 b{color:var(--accent)}
+#top .sp{flex:1}
+#top .nav a{color:var(--dim);font-size:12px;font-weight:600;padding:6px 10px;
+  border:1px solid var(--line);border-radius:8px;margin-left:6px}
+#top .nav a:hover{border-color:var(--accent);color:var(--ink);text-decoration:none}
+#wrap{max-width:1080px;margin:0 auto;padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0006}
+.card h2{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:9px}
+.card h2 .tag{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#04121f;
+  background:var(--accent);padding:2px 8px;border-radius:7px;font-weight:800}
+.card .sub{color:var(--dim);font-size:11px;margin:0 0 14px}
+.muted{color:var(--dim)}
+.err{color:var(--bad);font-size:12px;background:#2a1414;border:1px solid #5a2a2a;
+  border-radius:8px;padding:8px 10px;margin-top:8px}
+/* pills */
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.pill-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);
+  width:100%;margin:8px 0 2px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;
+  border:1px solid var(--line);color:var(--dim);cursor:pointer;user-select:none;background:#0e1622}
+.pill:hover{border-color:var(--accent);color:var(--ink)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#04121f}
+.pill.on.sens{background:var(--warn);border-color:var(--warn)}
+.pill.on.tag{background:var(--good);border-color:var(--good)}
+/* drop zone */
+#drop{border:2px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;
+  color:var(--dim);cursor:pointer;transition:.15s;background:#0e1622}
+#drop:hover,#drop.hot{border-color:var(--accent);color:var(--ink);background:#101d2e}
+#drop .big{font-size:30px;margin-bottom:6px}
+#drop b{color:var(--ink)}
+/* file cards */
+.filecard{background:#0e1622;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
+.filecard .fhd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.filecard .fhd .nm{font-weight:700;font-size:13px;word-break:break-all}
+.filecard .fhd .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld.wide{grid-column:1/-1}
+.fld label{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--dim)}
+.fld input,.fld select,.fld textarea{background:#0a0e14;border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:6px 8px;font:inherit;font-size:12px;width:100%}
+.fld textarea{resize:vertical;min-height:40px}
+.badge{font-size:9px;font-weight:700;padding:2px 8px;border-radius:7px;text-transform:uppercase;letter-spacing:.4px}
+.badge.sens{background:#3a3014;color:var(--warn)}
+.badge.hi{background:#3a1414;color:var(--bad)}
+.badge.meth{background:#14243a;color:var(--accent)}
+.btn{background:var(--accent);color:#04121f;border:none;border-radius:9px;padding:8px 16px;
+  font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+.saved{color:var(--good);font-size:12px;font-weight:600}
+.prev{font-size:11px;color:var(--dim);white-space:pre-wrap;max-height:96px;overflow:auto;
+  background:#0a0e14;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:4px}
+.spin{color:var(--accent);font-size:12px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>OMLi · <b>Intake</b></h1>
+  <span class="muted" style="font-size:11px">drop a file → OMLi reads, categorizes &amp; tags it → you review → save to context</span>
+  <span class="sp"></span>
+  <span class="nav">
+    <a href="/dump">📝 Dump</a>
+    <a href="/mindmap">✦ Mind Map</a>
+    <a href="/">Home</a>
+  </span>
+</div>
+
+<div id="wrap">
+  <!-- Pills: help OMLi get started -->
+  <div class="card">
+    <h2><span class="tag">1</span> Help OMLi get started <span class="muted" style="font-weight:400;font-size:11px">— optional pills that seed the classifier (you can still edit each result)</span></h2>
+    <p class="sub">These bias what OMLi assumes about the files you drop next. A tag must be one it already knows; a sensitivity pill can only <b>raise</b> the floor, never lower it.</p>
+    <div id="pills"><div class="muted">Loading vocabularies…</div></div>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="card">
+    <h2><span class="tag">2</span> Drop files <span class="muted" style="font-weight:400;font-size:11px">— PDF · DOCX · XLSX · CSV · JSON · TXT · images</span></h2>
+    <div id="drop">
+      <div class="big">📥</div>
+      <div><b>Drag files here</b> or click to browse</div>
+      <div class="muted" style="margin-top:4px">Each file is read locally, classified into a 20-field AIMLi stamp, then held for your review.</div>
+    </div>
+    <input id="file" type="file" multiple hidden/>
+    <div id="files"></div>
+  </div>
+</div>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const fmtSize = n => n>=1e6?(n/1e6).toFixed(1)+' MB':n>=1e3?(n/1e3).toFixed(0)+' KB':n+' B';
+
+// Selected pill hints applied to every subsequent drop.
+const hints = { entity_type:'', pod:'', sensitivity:'', tags:new Set() };
+let CFG = { entity_types:[], sensitivity:[], tags:[], projects:[], max_tags:5 };
+
+async function loadConfig(){
+  try{
+    const r = await fetch('/api/intake/config'); CFG = await r.json();
+  }catch(e){ CFG = {entity_types:['Document','Dataset','Image','Media'],sensitivity:['Public','Internal','Confidential','CUI','PII','Restricted'],tags:[],projects:[],max_tags:5}; }
+  renderPills();
+}
+
+function pill(text, on, cls, onclick){
+  const p = el('span','pill'+(on?' on':'')+(cls?' '+cls:''), esc(text));
+  p.onclick = onclick; return p;
+}
+
+function renderPills(){
+  const box = $('#pills'); box.innerHTML='';
+  // Entity type (single, '' = Auto)
+  box.appendChild(el('div','pill-lbl','Kind of thing'));
+  const etRow = el('div','pillrow');
+  etRow.appendChild(pill('Auto', hints.entity_type==='', '', ()=>{hints.entity_type='';renderPills();}));
+  for(const t of CFG.entity_types){ etRow.appendChild(pill(t, hints.entity_type===t, '', ()=>{hints.entity_type=t;renderPills();})); }
+  box.appendChild(etRow);
+  // Project / pod (single)
+  if((CFG.projects||[]).length){
+    box.appendChild(el('div','pill-lbl','File under project'));
+    const pRow = el('div','pillrow');
+    pRow.appendChild(pill('None', hints.pod==='', '', ()=>{hints.pod='';renderPills();}));
+    for(const p of CFG.projects){ pRow.appendChild(pill(p, hints.pod===p, '', ()=>{hints.pod=p;renderPills();})); }
+    box.appendChild(pRow);
+  }
+  // Sensitivity floor (single)
+  box.appendChild(el('div','pill-lbl','Sensitivity floor (raises only)'));
+  const sRow = el('div','pillrow');
+  sRow.appendChild(pill('Default', hints.sensitivity==='', 'sens', ()=>{hints.sensitivity='';renderPills();}));
+  for(const s of CFG.sensitivity){ sRow.appendChild(pill(s, hints.sensitivity===s, 'sens', ()=>{hints.sensitivity=s;renderPills();})); }
+  box.appendChild(sRow);
+  // Tags (multi, from the approved registry)
+  if((CFG.tags||[]).length){
+    box.appendChild(el('div','pill-lbl','Tags (approved vocabulary)'));
+    const tRow = el('div','pillrow');
+    for(const t of CFG.tags){
+      tRow.appendChild(pill(t, hints.tags.has(t), 'tag', ()=>{ hints.tags.has(t)?hints.tags.delete(t):hints.tags.add(t); renderPills(); }));
+    }
+    box.appendChild(tRow);
+  }
+}
+
+// --- drop zone wiring ---
+const drop = $('#drop'), fileInput = $('#file');
+drop.onclick = ()=>fileInput.click();
+fileInput.onchange = ()=>{ handleFiles([...fileInput.files]); fileInput.value=''; };
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hot');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hot');}));
+drop.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files) handleFiles([...e.dataTransfer.files]); });
+
+function readAsDataURL(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); }); }
+
+function handleFiles(list){ list.forEach(classifyFile); }
+
+async function classifyFile(file){
+  const card = el('div','filecard');
+  card.innerHTML = `<div class="fhd"><span class="nm">${esc(file.name)}</span><span class="muted">${fmtSize(file.size)}</span><span class="sp"></span><span class="spin">reading &amp; classifying…</span></div>`;
+  $('#files').prepend(card);
+  let dataUrl='';
+  try{ dataUrl = await readAsDataURL(file); }catch(e){ /* metadata-only */ }
+  let res;
+  try{
+    const r = await fetch('/api/intake/classify',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ filename:file.name, mime:file.type, size:file.size, data:dataUrl,
+        hints:{ entity_type:hints.entity_type, pod:hints.pod, sensitivity:hints.sensitivity, tags:[...hints.tags] } })});
+    res = await r.json();
+  }catch(e){ res = {ok:false,error:e.message}; }
+  if(!res || !res.ok){ card.innerHTML = `<div class="fhd"><span class="nm">${esc(file.name)}</span></div><div class="err">Classify failed — ${esc(res&&res.error||'unknown')}</div>`; return; }
+  renderCard(card, file, res);
+}
+
+function selField(label, key, options, stamp, wide){
+  const f = el('div','fld'+(wide?' wide':'')); f.appendChild(el('label',null,esc(label)));
+  const sel = el('select'); for(const o of options){ const op=el('option',null,esc(o)); op.value=o; if((stamp[key]||'')===o) op.selected=true; sel.appendChild(op); }
+  sel.onchange = ()=>{ stamp[key]=sel.value; };
+  f.appendChild(sel); return f;
+}
+function txtField(label, key, stamp, wide){
+  const f = el('div','fld'+(wide?' wide':'')); f.appendChild(el('label',null,esc(label)));
+  const ta = el('textarea'); ta.value = stamp[key]||''; ta.oninput=()=>{ stamp[key]=ta.value; };
+  f.appendChild(ta); return f;
+}
+
+function renderCard(card, file, res){
+  const stamp = res.stamp || {};
+  const sens = stamp.Sensitivity||'Internal';
+  const hi = ['CUI','PII','Restricted'].includes(sens);
+  card.innerHTML='';
+  const hd = el('div','fhd');
+  hd.innerHTML = `<span class="nm">${esc(file.name)}</span>
+    <span class="badge meth">${esc(res.method||'?')}</span>
+    <span class="badge sens ${hi?'hi':''}" data-sens>${esc(sens)}</span>
+    <span class="muted">${fmtSize(res.size||file.size)}</span><span class="sp"></span>`;
+  card.appendChild(hd);
+
+  const grid = el('div','grid');
+  grid.appendChild(selField('Entity type','Entity_Type', CFG.entity_types, stamp));
+  grid.appendChild(selField('Sensitivity','Sensitivity', CFG.sensitivity, stamp));
+  grid.appendChild(txtField('Purpose','Purpose', stamp, true));
+  grid.appendChild(txtField('What it contains','Process_Logic', stamp));
+  grid.appendChild(txtField('Output / represents','Output', stamp));
+  // Pod
+  const podF = el('div','fld'); podF.appendChild(el('label',null,'Project / pod'));
+  const podSel = el('select'); ['',...(CFG.projects||[])].forEach(p=>{const o=el('option',null,p||'—');o.value=p;if((stamp.Pod||'')===p)o.selected=true;podSel.appendChild(o);});
+  podSel.onchange=()=>{ stamp.Pod=podSel.value; }; podF.appendChild(podSel); grid.appendChild(podF);
+  // Owner (read-only)
+  const own = el('div','fld'); own.appendChild(el('label',null,'Owner'));
+  const oi=el('input'); oi.value=stamp.Owner||''; oi.disabled=true; own.appendChild(oi); grid.appendChild(own);
+  card.appendChild(grid);
+
+  // Tags (multi-toggle from registry, seeded from the stamp)
+  if((CFG.tags||[]).length){
+    const tl = el('div','pill-lbl','Tags'); tl.style.margin='12px 0 2px'; card.appendChild(tl);
+    const trow = el('div','pillrow'); const chosen=new Set(stamp.Tags_Terms||[]);
+    const paint=()=>{ trow.innerHTML=''; for(const t of CFG.tags){ trow.appendChild(pill(t, chosen.has(t), 'tag', ()=>{ chosen.has(t)?chosen.delete(t):chosen.add(t); stamp.Tags_Terms=[...chosen].slice(0,CFG.max_tags||5); paint(); })); } };
+    paint(); card.appendChild(trow);
+  }
+
+  // text preview
+  if(res.text_preview){ const pv=el('div','prev', esc(res.text_preview)); card.appendChild(pv); }
+
+  // sync the sensitivity badge when the select changes
+  card.querySelectorAll('select').forEach(sel=>{ sel.addEventListener('change',()=>{ const b=hd.querySelector('[data-sens]'); if(b){ b.textContent=stamp.Sensitivity||''; b.classList.toggle('hi',['CUI','PII','Restricted'].includes(stamp.Sensitivity)); } }); });
+
+  // actions
+  const bar = el('div'); bar.style.cssText='display:flex;align-items:center;gap:10px;margin-top:12px';
+  const save = el('button','btn','✓ Save to OMLi'); const status = el('span','muted');
+  save.onclick = async ()=>{
+    save.disabled=true; status.className='spin'; status.textContent='filing to the artifact chain…';
+    try{
+      const r=await fetch('/api/intake/commit',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ stamp, sha256:res.sha256, ref:res.ref })});
+      const c=await r.json();
+      if(c.ok){ status.className='saved'; status.textContent = c.deduped? '↺ already in the chain ('+(c.artifact_id||c.source_ref)+')' : '✓ filed as CanonicalInput '+c.artifact_id; save.textContent='✓ Saved'; }
+      else { status.className='err'; status.textContent='commit failed — '+(c.error||'unknown'); save.disabled=false; }
+    }catch(e){ status.className='err'; status.textContent='commit failed — '+e.message; save.disabled=false; }
+  };
+  const dismiss = el('button','btn ghost','Dismiss'); dismiss.onclick=()=>card.remove();
+  bar.appendChild(save); bar.appendChild(dismiss); bar.appendChild(status);
+  card.appendChild(bar);
+}
+
+loadConfig();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

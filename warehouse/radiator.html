@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMLi · Radiator</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff; --todo:#5a708f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+    font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    display:flex;flex-direction:column}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  header{background:linear-gradient(#0a0e16,#0a0e16f0);border-bottom:1px solid var(--line);
+    padding:12px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{color:var(--dim);font-size:12px}
+  .tag{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--brain);
+    border:1px solid #2a4a68;border-radius:999px;padding:2px 8px;background:#0c1622}
+  .ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:7px 13px;font-size:12.5px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent)}
+  .spacer{flex:1}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{background:var(--panel2);border:0;color:var(--dim);padding:7px 12px;
+    font-size:12px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#04121e;font-weight:600}
+  #wrap{flex:1;display:flex;min-height:0}
+  #main{flex:1;overflow:auto;padding:16px 20px 40px}
+  #side{width:340px;border-left:1px solid var(--line);background:var(--panel);
+    overflow:auto;padding:14px 16px;flex-shrink:0}
+  #side.empty .detail{display:none}
+  #side.empty .ph{display:block}
+  #side .ph{display:none;color:var(--dim);font-size:12.5px;padding:18px 6px}
+  .fleetbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .fstat{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:8px 14px;min-width:88px}
+  .fstat .k{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+  .fstat .v{font-size:20px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 16px;font-size:11.5px;color:var(--dim)}
+  .legend .l{display:flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:11px 12px 10px;cursor:pointer;text-align:left;color:inherit;
+    display:flex;flex-direction:column;gap:7px;min-height:148px;
+    transition:border-color .15s, box-shadow .15s}
+  .tile:hover,.tile:focus{border-color:var(--accent);outline:none}
+  .tile.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .tile.dim{opacity:.42}
+  .thead{display:flex;align-items:center;gap:8px}
+  .tico{font-size:18px;line-height:1}
+  .tnm{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tbadges{margin-left:auto;display:flex;gap:4px;font-size:12px}
+  .tmeta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
+  .tmeta b{color:var(--ink);font-weight:600}
+  .flow{width:100%;height:44px;display:block}
+  .flow.ci{height:28px;opacity:.9}
+  .filldot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .err{color:var(--bad);padding:24px;text-align:center}
+  .loading{color:var(--dim);padding:40px;text-align:center}
+  .dh{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--brain);
+    font-weight:700;margin:0 0 8px}
+  .dtitle{font-size:18px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .dsub{color:var(--dim);font-size:12px;margin:0 0 12px}
+  .drow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;
+    padding:4px 0;border-top:1px solid #1a2434}
+  .drow .k{color:var(--dim)}
+  .drow .v{font-weight:600;text-align:right}
+  .bigflow{width:100%;height:90px;display:block;margin:8px 0 4px}
+  .hint{color:var(--dim);font-size:11px;margin-top:14px;line-height:1.45}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  @media (max-width:820px){
+    #wrap{flex-direction:column}
+    #side{width:auto;border-left:0;border-top:1px solid var(--line);max-height:42vh}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Radiator</h1>
+  <span class="tag">prototype</span>
+  <span class="sub">compressed topology template · orbit stays the home floor</span>
+  <span class="spacer"></span>
+  <div class="seg" id="selSeg" title="Selection — working set is the default reduction">
+    <button data-sel="working" class="on">Working</button>
+    <button data-sel="waiting">Waiting</button>
+    <button data-sel="stale">Stale</button>
+    <button data-sel="all">All</button>
+  </div>
+  <div class="seg" id="tplSeg" title="Same flow template, different node set">
+    <button data-tpl="both" class="on">Chain + CI</button>
+    <button data-tpl="chain">Chain</button>
+    <button data-tpl="ci">CI</button>
+  </div>
+  <button class="ghost" onclick="load()">↻ Refresh</button>
+  <button class="ghost" onclick="location.href='/'">← Orbit</button>
+</header>
+<div id="wrap">
+  <div id="main">
+    <div class="fleetbar" id="fleetbar"></div>
+    <div class="legend" id="legend"></div>
+    <div class="grid" id="grid"><div class="loading">reading the fleet…</div></div>
+  </div>
+  <aside id="side" class="empty">
+    <div class="ph">Click a tile. The same flow template expands — nodes are the chain (or CI stages), edges are consecutive only, transitive links dropped.</div>
+    <div class="detail" id="detail"></div>
+  </aside>
+</div>
+
+<script type="module">
+const noopCards = {schedule(){},suppress(){},hide(){},destroy(){},attachFocus(){}};
+let cards = noopCards;
+try {
+  const m = await import('/assets/js/minicard.js');
+  cards = m.createMiniCard();
+} catch (_) { /* jsdom / missing module — page still paints */ }
+const $ = id => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
+}[c]));
+
+let view = null;
+let sel = 'working';
+let tpl = 'both';
+let openId = null;
+
+$('selSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sel]');
+  if (!b) return;
+  sel = b.dataset.sel;
+  $('selSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+$('tplSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tpl]');
+  if (!b) return;
+  tpl = b.dataset.tpl;
+  $('tplSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+
+function visible(t){
+  if (sel === 'all') return true;
+  if (sel === 'waiting') return !!(t.waiting || t.approvable);
+  if (sel === 'stale') return !!t.stale;
+  return (view.working_ids || []).includes(t.id);
+}
+
+function flowSvg(flow, {h=44, fill} = {}){
+  const nodes = (flow && flow.nodes) || [];
+  const edges = (flow && flow.edges) || [];
+  if (!nodes.length){
+    return `<svg class="flow" viewBox="0 0 200 ${h}" aria-hidden="true"></svg>`;
+  }
+  const w = 200, pad = 14, y = h / 2;
+  const n = nodes.length;
+  const xs = nodes.map((_, i) => pad + (n === 1 ? (w-2*pad)/2 : i * (w - 2*pad) / (n - 1)));
+  const byId = Object.fromEntries(nodes.map((nd, i) => [nd.id, i]));
+  const max = Math.max(1, ...nodes.map(nd => nd.count || 0));
+  const edgePaths = edges.map(e => {
+    const i = byId[e.from], j = byId[e.to];
+    if (i == null || j == null) return '';
+    return `<line x1="${xs[i]}" y1="${y}" x2="${xs[j]}" y2="${y}"
+      stroke="${esc(fill || '#3a4d66')}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }).join('');
+  const dots = nodes.map((nd, i) => {
+    const r = 3.2 + 4.2 * ((nd.count || 0) / max);
+    const short = String(nd.label || nd.id).replace(/Record$/, '').slice(0, 4);
+    return `<g>
+      <circle cx="${xs[i]}" cy="${y}" r="${r.toFixed(1)}" fill="${esc(fill || '#46b1ff')}"/>
+      <text x="${xs[i]}" y="${h - 4}" text-anchor="middle" fill="#8aa0bd"
+        font-size="7.5" font-family="system-ui">${esc(short)}</text>
+    </g>`;
+  }).join('');
+  return `<svg class="flow" viewBox="0 0 ${w} ${h}" role="img"
+    aria-label="${esc(nodes.map(n => n.id).join(' → '))}">${edgePaths}${dots}</svg>`;
+}
+
+function tileCard(t){
+  const fill = (t.fill && t.fill.hex) || '#5a708f';
+  const badges = (t.badges || []).map(b => `<span title="${esc(b.label)}">${esc(b.glyph)}</span>`).join('');
+  const chain = (tpl === 'ci') ? '' : flowSvg(t.chain, {h:44, fill});
+  const stages = (tpl === 'chain') ? '' : flowSvg(t.stages, {h:28, fill});
+  const cls = ['tile', openId === t.id ? 'on' : '', visible(t) ? '' : 'dim'].filter(Boolean).join(' ');
+  return `<button type="button" class="${cls}" data-id="${esc(t.id)}" tabindex="0">
+    <div class="thead">
+      <span class="filldot" style="background:${esc(fill)}"></span>
+      <span class="tico">${esc(t.icon)}</span>
+      <span class="tnm">${esc(t.label)}</span>
+      <span class="tbadges">${badges}</span>
+    </div>
+    ${chain}
+    ${stages}
+    <div class="tmeta">
+      <span>CI <b>${esc((t.ci && t.ci.status) || 'none')}</b></span>
+      ${t.completion != null ? `<span>roadmap <b>${esc(t.completion)}%</b></span>` : ''}
+      ${t.uses != null ? `<span>uses <b>${esc(t.uses)}</b></span>` : ''}
+    </div>
+  </button>`;
+}
+
+function cardPayload(t){
+  const fill = t.fill || {};
+  return {
+    id: 'tile:' + t.id,
+    title: t.label,
+    subtitle: fill.label + ' · ' + (fill.meaning || ''),
+    facts: [
+      {label: 'CI', value: (t.ci && t.ci.measured) ? (t.ci.last_result || t.ci.status) : 'unmeasured'},
+      {label: 'fill', value: fill.state},
+      {label: 'badges', value: (t.badges || []).map(b => b.glyph + ' ' + b.label).join(' · ') || '—'},
+    ],
+    expand: [
+      {label: 'waiting', value: t.waiting ? 'yes' : 'no'},
+      {label: 'approvable', value: t.approvable ? 'yes' : 'no'},
+      {label: 'stale', value: t.stale ? ((t.age_days != null ? t.age_days + 'd' : 'yes')) : 'no'},
+    ],
+  };
+}
+
+function bindCards(){
+  const host = $('grid');
+  host.onpointermove = (e) => {
+    cards.schedule(e, () => {
+      const btn = e.target.closest('.tile');
+      if (!btn) return null;
+      const t = (view.tiles || []).find(x => x.id === btn.dataset.id);
+      return t ? cardPayload(t) : null;
+    });
+  };
+  host.onpointerleave = () => cards.hide();
+  cards.attachFocus(host, () => {
+    const el = document.activeElement;
+    if (!el || !el.dataset || !el.dataset.id) return null;
+    const t = (view.tiles || []).find(x => x.id === el.dataset.id);
+    return t ? cardPayload(t) : null;
+  });
+}
+
+function renderLegend(){
+  const fills = (view.pack && view.pack.fills) || {};
+  $('legend').innerHTML = Object.values(fills).map(f =>
+    `<span class="l"><span class="sw" style="background:${esc(f.hex)}"></span>${esc(f.label)}</span>`
+  ).join('') +
+    `<span class="l">△ gate · – unmeasured · one color, one meaning</span>`;
+}
+
+function renderBar(){
+  const c = view.counts || {};
+  const cell = (k, v) => `<div class="fstat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $('fleetbar').innerHTML = [
+    cell('Fleet', c.fleet ?? '—'),
+    cell('Working', c.working ?? '—'),
+    cell('Waiting', c.waiting ?? '—'),
+    cell('Approvable', c.approvable ?? '—'),
+    cell('Stale', c.stale ?? '—'),
+    cell('Unknown', c.unknown ?? '—'),
+  ].join('');
+}
+
+function renderDetail(t){
+  const side = $('side');
+  if (!t){
+    side.classList.add('empty');
+    $('detail').innerHTML = '';
+    return;
+  }
+  side.classList.remove('empty');
+  const fill = t.fill || {};
+  const badges = (t.badges || []).map(b =>
+    `<div class="drow"><span class="k">${esc(b.glyph)} ${esc(b.label)}</span><span class="v">${esc(b.meaning)}</span></div>`
+  ).join('');
+  $('detail').innerHTML = `
+    <div class="dh">Tile</div>
+    <div class="dtitle"><span class="filldot" style="background:${esc(fill.hex)}"></span>${esc(t.icon)} ${esc(t.label)}</div>
+    <p class="dsub">${esc(fill.label)} — ${esc(fill.meaning)}</p>
+    ${flowSvg(t.chain, {h:90, fill: fill.hex}).replace('class="flow"', 'class="bigflow"')}
+    ${t.stages && t.stages.nodes && t.stages.nodes.length
+      ? flowSvg(t.stages, {h:56, fill: fill.hex}).replace('class="flow"', 'class="bigflow"')
+      : '<p class="dsub">No configured CI stages.</p>'}
+    <div class="drow"><span class="k">CI</span><span class="v">${esc(t.ci && t.ci.measured ? (t.ci.last_result || t.ci.status) : 'unmeasured')}</span></div>
+    <div class="drow"><span class="k">workflows</span><span class="v">${esc((t.ci && t.ci.workflows) || 0)}</span></div>
+    <div class="drow"><span class="k">roadmap</span><span class="v">${t.completion != null ? esc(t.completion)+'%' : '—'}</span></div>
+    <div class="drow"><span class="k">uses (30d)</span><span class="v">${esc(t.uses ?? '—')}</span></div>
+    <div class="drow"><span class="k">priority</span><span class="v">${t.priority_rank != null ? '#'+(t.priority_rank+1) : 'unpinned'}</span></div>
+    ${badges}
+    <div class="actions">
+      <button class="ghost" onclick="location.href='/project?id=${encodeURIComponent(t.id)}'">Open project</button>
+      <button class="ghost" onclick="location.href='/cicd'">CI/CD fleet</button>
+    </div>
+    <p class="hint">This is a visualization template, not a destination. Orbit is still the home floor. Selection is the feature — the default view is a working set, not the whole fleet.</p>
+  `;
+}
+
+function render(){
+  if (!view) return;
+  renderBar();
+  renderLegend();
+  const tiles = (view.tiles || []).slice();
+  const shown = tiles.filter(visible);
+  const rest = sel === 'all' ? [] : tiles.filter(t => !visible(t));
+  $('grid').innerHTML = shown.map(tileCard).concat(rest.map(tileCard)).join('')
+    || '<div class="loading">no tiles in this reduction</div>';
+  bindCards();
+  $('grid').onclick = (e) => {
+    const btn = e.target.closest('.tile');
+    if (!btn) return;
+    openId = btn.dataset.id;
+    const t = tiles.find(x => x.id === openId);
+    render();
+    renderDetail(t);
+  };
+  if (openId){
+    const t = tiles.find(x => x.id === openId);
+    renderDetail(t);
+  }
+}
+
+async function load(){
+  $('grid').innerHTML = '<div class="loading">reading the fleet…</div>';
+  try{
+    const r = await fetch('/api/radiator');
+    const d = await r.json();
+    if (!d.ok){
+      $('grid').innerHTML = `<div class="err">${esc(d.error || 'pack failed closed')}</div>`;
+      return;
+    }
+    view = d;
+    render();
+  }catch(err){
+    $('grid').innerHTML = `<div class="err">${esc(err.message || err)}</div>`;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

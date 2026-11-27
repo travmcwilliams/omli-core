@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>OMLi Roadmap — moved</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<script>
+// The roadmap creator is now a layout mode of the mind-map canvas.
+// Preserve a ?map=<id> deep link when forwarding.
+(function(){
+  var q = new URLSearchParams(location.search);
+  var dest = "/mindmap?mode=roadmap";
+  var map = q.get("map");
+  if (map) dest += "&map=" + encodeURIComponent(map);
+  location.replace(dest);
+})();
+</script>
+<meta http-equiv="refresh" content="0;url=/mindmap?mode=roadmap"/>
+<style>body{background:#0a0e14;color:#8aa0bd;font:13px "Segoe UI",system-ui,sans-serif;
+  display:grid;place-items:center;height:100vh;margin:0}a{color:#46b1ff}</style>
+</head>
+<body>
+<p>The roadmap moved into the mind-map canvas — <a href="/mindmap?mode=roadmap">continue to roadmap mode</a>.</p>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

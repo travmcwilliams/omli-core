@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Studio</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1200px;margin:0 auto;padding:18px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{width:32px;height:32px;flex:none;font-size:28px;line-height:1}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .grow{flex:1}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{font:650 12.5px/1 inherit;padding:9px 14px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel);color:var(--dim)}
+  .tab:hover{color:var(--ink);border-color:var(--accent)}
+  .tab.on{color:var(--ink);border-color:var(--accent);background:rgba(70,177,255,.1)}
+  .tab.soon{opacity:.55}
+  .pane{display:none}
+  .pane.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:15px 17px;margin-bottom:12px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);
+    margin:0 0 11px;font-weight:700}
+  select,input[type=text],input[type=number],textarea{
+    background:#0c1320;border:1px solid var(--line);border-radius:9px;color:var(--ink);
+    padding:8px 11px;font:12.5px/1.4 inherit}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{width:100%;resize:vertical;min-height:60px}
+  button{font:650 12.5px/1 inherit;padding:10px 16px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  button:hover{filter:brightness(1.15)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  button.go{background:rgba(70,211,154,.14);color:var(--good);border-color:#1f5a44}
+  button.warn{background:rgba(255,180,84,.13);color:var(--warn);border-color:#5a4420}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .lbl{font-size:11px;color:var(--dim)}
+  .models,.recipes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  @media(max-width:1100px){.models,.recipes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:700px){.models,.recipes{grid-template-columns:1fr}}
+  .catalog-section{margin-bottom:16px}
+  .catalog-section h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;
+    color:var(--dim);margin:0 0 8px;font-weight:700}
+  .model,.recipe{border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:var(--panel2);
+    cursor:pointer;transition:border-color .12s}
+  .model:hover,.recipe:hover{border-color:var(--accent)}
+  .model.sel,.recipe.sel{border-color:var(--accent);background:rgba(70,177,255,.09)}
+  .model .mname,.recipe .mname{font-weight:650;font-size:12.5px}
+  .model .mmeta,.recipe .mmeta{color:var(--dim);font-size:11px;margin-top:3px}
+  .badge{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .badge.free{color:var(--good);border-color:#1f5a44}
+  .badge.draft{color:var(--dim)}
+  .badge.role{color:var(--gov);border-color:#4a3a6a}
+  .status{font-size:12px;color:var(--dim);margin-top:9px;min-height:16px}
+  .status.err{color:var(--bad)}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);
+    border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media(max-width:1100px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:700px){.gallery{grid-template-columns:1fr}}
+  figure{margin:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#0c1320;cursor:pointer}
+  figure.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  figure img{width:100%;display:block;aspect-ratio:1;object-fit:cover;background:#0c1320}
+  figcaption{padding:7px 9px;font-size:10.5px;color:var(--dim)}
+  figcaption .fp{color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  figcaption .fm{margin-top:3px;display:flex;justify-content:space-between;gap:6px}
+  .empty{color:var(--dim);font-size:12px;padding:14px 4px}
+  .note{border:1px solid #5a4420;background:rgba(255,180,84,.08);border-radius:10px;
+    padding:10px 13px;font-size:11.5px;color:#ffd9a0;margin-bottom:12px}
+  .hint{border:1px solid #1f5a44;background:rgba(70,211,154,.06);border-radius:10px;
+    padding:10px 13px;font-size:11.5px;color:#b6f0d4;margin-bottom:12px}
+  code{background:#0c1320;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:11.5px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:860px){.split{grid-template-columns:1fr}}
+  .preview-box{background:#0c1320;border:1px solid var(--line);border-radius:11px;min-height:220px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .preview-box img{max-width:100%;max-height:360px;display:block}
+  .prompt-out{font-size:11.5px;color:var(--dim);background:#0c1320;border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto}
+  label.field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim);min-width:140px;flex:1}
+  label.field input,label.field select{width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Mind</a>
+    <div class="pico">🎨</div>
+    <div>
+      <h1>Studio</h1>
+      <div class="sub">Local GPU generation + Cut Lab + Texture Lab + Mesh Lab (image→3D GLB for Blender/Unreal).</div>
+    </div>
+    <div class="grow"></div>
+    <a class="back" href="/studio/voice">Voice Lab →</a>
+    <a class="back" href="/studio/cut">Cut Lab →</a>
+    <a class="back" href="/studio/reel">Reel Lab →</a>
+    <a class="back" href="/studio/edit">Edit Lab →</a>
+    <a class="back" href="/studio/mesh">Mesh Lab →</a>
+    <a class="back" href="/images">Business →</a>
+    <button id="refresh" title="Reload galleries">↻ Refresh</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="generate" type="button">Generate</button>
+    <button class="tab" data-tab="texture" type="button">Texture Lab</button>
+    <a class="tab" href="/studio/voice" style="text-decoration:none;display:inline-flex;align-items:center">Voice Lab</a>
+    <a class="tab" href="/studio/cut" style="text-decoration:none;display:inline-flex;align-items:center">Cut Lab</a>
+    <a class="tab" href="/studio/reel" style="text-decoration:none;display:inline-flex;align-items:center">Reel Lab</a>
+    <a class="tab" href="/studio/edit" style="text-decoration:none;display:inline-flex;align-items:center">Edit Lab</a>
+    <a class="tab" href="/studio/mesh" style="text-decoration:none;display:inline-flex;align-items:center">Mesh Lab</a>
+    <button class="tab soon" data-tab="creature" type="button">Creature Lab · soon</button>
+  </div>
+
+  <!-- ── Generate (existing local studio) ─────────────────────────── -->
+  <div id="pane-generate" class="pane on">
+    <div class="note">
+      Text-to-image only. SDXL / Flux checkpoints are large downloads the operator places on disk —
+      a missing file returns a clean <code>load failed</code>. Spend ledger still records $0 local runs.
+    </div>
+    <div class="card">
+      <h2>Model</h2>
+      <div id="models" class="models"><div class="empty">loading models…</div></div>
+    </div>
+    <div class="card">
+      <h2>Prompt</h2>
+      <textarea id="prompt" placeholder="a gold trend arrow rising over a deep navy background, minimalist logo icon, flat vector"></textarea>
+      <div class="row" style="margin-top:10px">
+        <span class="lbl">images</span>
+        <input id="n" type="number" min="1" value="1" style="width:64px"/>
+        <span class="lbl">resolution</span>
+        <select id="res"></select>
+        <span class="lbl">seed</span>
+        <input id="seed" type="number" min="0" value="0" style="width:84px" title="fixed seed for reproducible tests"/>
+        <div class="grow"></div>
+        <button id="generate" class="go">Generate (free)</button>
+      </div>
+      <div class="sub" style="margin-top:8px">Steps, CFG, sampler, and negative prompt come from per-model defaults in <code>packs/imagegen.yaml</code>.</div>
+      <div id="status" class="status"></div>
+    </div>
+    <div class="card">
+      <h2>Gallery <span class="lbl" id="galcount"></span></h2>
+      <div id="gallery" class="gallery"><div class="empty">no images yet — generate one above.</div></div>
+    </div>
+  </div>
+
+  <!-- ── Texture Lab (S1) ─────────────────────────────────────────── -->
+  <div id="pane-texture" class="pane">
+    <div class="hint">
+      Recipes and style locks are pack data (<code>packs/assetlab.yaml</code>).
+      A tileable surface is a <b>set of patches</b> (pack <code>tile_patterns</code>),
+      not one stamp. Generate the set → <b>organic tile QC</b> (hash-placed mosaic)
+      or the old 2×2 seam check → promote.
+    </div>
+    <div class="card">
+      <h2>Recipe</h2>
+      <div id="recipes" class="recipes"><div class="empty">loading recipes…</div></div>
+    </div>
+    <div class="card">
+      <h2>Subject + style</h2>
+      <div class="row" style="margin-bottom:10px">
+        <label class="field">Style lock
+          <select id="styleLock"></select>
+        </label>
+        <label class="field">Model (local)
+          <select id="texModel"></select>
+        </label>
+        <label class="field" style="max-width:100px">Resolution
+          <select id="texRes"></select>
+        </label>
+        <label class="field" style="max-width:80px">Seed
+          <input id="texSeed" type="number" min="0" value="0"/>
+        </label>
+      </div>
+      <label class="field" style="margin-bottom:8px">Subject (what the material is)
+        <input id="subject" type="text" placeholder="dark basalt with thin gold veins and flush metallic flakes"/>
+      </label>
+      <div class="row" style="margin-bottom:8px">
+        <button id="compose" type="button">Compose prompt</button>
+        <button id="texGenerate" class="go" type="button">Generate from recipe</button>
+        <button id="texGenerateSet" class="go" type="button" title="One image per pack pattern offset, different seeds">Generate pattern set</button>
+        <div class="grow"></div>
+      </div>
+      <div class="lbl" style="margin-bottom:4px">Composed prompt</div>
+      <div id="composed" class="prompt-out">compose a recipe + subject first</div>
+      <div id="patternSet" class="gallery" style="margin-top:10px"><div class="empty">pattern set empty — generate the set for a tileable recipe</div></div>
+      <div id="texStatus" class="status"></div>
+    </div>
+    <div class="card">
+      <h2>Selected image · tile QC · promote</h2>
+      <div class="split">
+        <div>
+          <div class="lbl" style="margin-bottom:6px">Single</div>
+          <div class="preview-box" id="prevSingle"><span class="empty">select a gallery or library image</span></div>
+        </div>
+        <div>
+          <div class="lbl" style="margin-bottom:6px">Tile QC</div>
+          <div class="preview-box" id="prevTile"><span class="empty">run tile QC</span></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="field">Project
+          <input id="proj" type="text" value="" placeholder="project"/>
+        </label>
+        <label class="field">Material
+          <input id="mat" type="text" value="gold-ore"/>
+        </label>
+        <label class="field">Name (optional)
+          <input id="assetName" type="text" placeholder="gold_ore_veins_flush_v2"/>
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="runQc" class="warn" type="button">2×2 seam QC</button>
+        <button id="runOrganicQc" class="warn" type="button">Organic tile QC</button>
+        <button id="promote" class="go" type="button">Promote to library</button>
+        <div class="grow"></div>
+        <span class="lbl" id="selPath" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      </div>
+      <div id="labStatus" class="status"></div>
+    </div>
+    <div class="card">
+      <h2>Ledger gallery (click to select) <span class="lbl" id="texGalcount"></span></h2>
+      <div id="texGallery" class="gallery"><div class="empty">no ledger images yet</div></div>
+    </div>
+    <div class="card">
+      <h2>Overflow library <span class="lbl" id="libcount"></span></h2>
+      <div id="library" class="gallery"><div class="empty">empty or roots missing — promote something first</div></div>
+    </div>
+  </div>
+
+  <!-- ── Creature Lab placeholder (S2) ────────────────────────────── -->
+  <div id="pane-creature" class="pane">
+    <div class="card">
+      <h2>Creature Lab</h2>
+      <p class="empty">S2 — <code>creature_isolated</code> recipe is already in <code>packs/assetlab.yaml</code>.
+      Texture Lab ships first; creature isolation stage lands next.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+let MODELS = [], SEL = null, POLL = null;
+let RECIPES = [], STYLE_LOCKS = [], RECIPE_SEL = null;
+let COMPOSED = '', SEL_PATH = null, SEL_ROLE = 'surface';
+let LAST_QC = null;
+let PATTERN_PATHS = [];
+let PATTERN_META = [];
+
+async function jget(u){ const r = await fetch(u); return r.json(); }
+async function jpost(u, body){ const r = await fetch(u,{method:'POST',
+  headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); return r.json(); }
+
+function esc(s){ return String(s||'').replace(/</g,'&lt;'); }
+
+/* ── tabs ─────────────────────────────────────────────────────────── */
+$$('.tab').forEach(btn => {
+  btn.onclick = () => {
+    $$('.tab').forEach(b => b.classList.toggle('on', b === btn));
+    $$('.pane').forEach(p => p.classList.remove('on'));
+    const pane = document.getElementById('pane-' + btn.dataset.tab);
+    if(pane) pane.classList.add('on');
+  };
+});
+
+/* ── Generate tab ─────────────────────────────────────────────────── */
+function modelById(id){ return MODELS.find(m => m.id === id); }
+
+function renderModels(){
+  const host = $('#models'); host.innerHTML = '';
+  if(!MODELS.length){ host.innerHTML = '<div class="empty">no local models in the registry.</div>'; return; }
+  for(const m of MODELS){
+    const el = document.createElement('div');
+    el.className = 'model' + (m.id === SEL ? ' sel' : '');
+    el.innerHTML = `<div class="mname">${esc(m.display)}</div>`
+      + `<div class="mmeta"><span class="badge free">free · local</span> <span class="badge draft">${esc(m.status)}</span></div>`;
+    el.onclick = () => { SEL = m.id; renderModels(); syncTexModels(); };
+    host.appendChild(el);
+  }
+}
+
+function finishGen(kind, msg, statusEl){
+  if(POLL){ clearTimeout(POLL); POLL = null; }
+  $('#generate').disabled = false;
+  $('#texGenerate').disabled = false;
+  if($('#texGenerateSet')) $('#texGenerateSet').disabled = false;
+  const el = statusEl || $('#status');
+  el.className = 'status' + (kind === 'err' ? ' err' : '');
+  el.textContent = (kind === 'err' ? '✗ ' : '✓ ') + msg;
+}
+
+function pollJob(id, statusEl, onDone){
+  const started = Date.now();
+  const tick = async () => {
+    const r = await jget('/api/images/job/' + id);
+    if(!r.ok){ finishGen('err', 'lost the job', statusEl); return; }
+    const secs = Math.round((Date.now()-started)/1000);
+    if(r.status === 'running'){
+      statusEl.className = 'status';
+      statusEl.innerHTML = `<span class="spin"></span>generating… ${secs}s (cold load can take minutes)`;
+      POLL = setTimeout(tick, 1800); return;
+    }
+    if(r.status === 'error'){ finishGen('err', (r.error||'generation failed').slice(0,300), statusEl); return; }
+    const res = r.result || {};
+    const files = res.files || [];
+    finishGen(files.length ? 'ok' : 'err',
+      files.length ? `generated ${files.length} image(s) · ${secs}s` : 'no image produced', statusEl);
+    if(files.length){
+      selectPath(files[0], SEL_ROLE);
+    }
+    loadGallery();
+    loadTexGallery();
+    if(onDone) onDone(files);
+  };
+  tick();
+}
+
+async function doGenerate(){
+  if(!SEL){ $('#status').textContent = 'pick a model first.'; return; }
+  const prompt = $('#prompt').value.trim();
+  if(!prompt){ $('#status').textContent = 'enter a prompt.'; return; }
+  const n = +$('#n').value || 1;
+  $('#generate').disabled = true;
+  $('#status').className = 'status';
+  $('#status').innerHTML = '<span class="spin"></span>starting…';
+  const r = await jpost('/api/images/generate', {
+    model: SEL, prompt, n, resolution: $('#res').value, seed: +$('#seed').value || 0 });
+  if(!r.ok){ finishGen('err', r.error || 'failed to start'); return; }
+  pollJob(r.job_id, $('#status'));
+}
+
+function renderGallery(host, imgs, countEl, useAssetlabFile){
+  countEl.textContent = imgs.length ? `(${imgs.length})` : '';
+  if(!imgs.length){ host.innerHTML = '<div class="empty">no images yet</div>'; return; }
+  host.innerHTML = '';
+  for(const im of imgs){
+    const fig = document.createElement('figure');
+    if(SEL_PATH && im.path === SEL_PATH) fig.classList.add('sel');
+    const src = useAssetlabFile
+      ? '/api/assetlab/file?p=' + encodeURIComponent(im.path)
+      : '/api/images/file?p=' + encodeURIComponent(im.path);
+    const caption = im.prompt || im.rel || im.name || '';
+    const meta = im.model || (im.is_qc ? 'tile QC' : '') || '';
+    fig.innerHTML = `<img loading="lazy" src="${src}" alt=""/>`
+      + `<figcaption><div class="fp">${esc(caption)}</div>`
+      + `<div class="fm"><span>${esc(meta || im.name || '')}</span><span>${im.is_qc ? 'qc' : ''}</span></div></figcaption>`;
+    fig.onclick = () => selectPath(im.path, SEL_ROLE);
+    host.appendChild(fig);
+  }
+}
+
+async function loadGallery(){
+  const r = await jget('/api/images/gallery');
+  renderGallery($('#gallery'), r.images || [], $('#galcount'), false);
+}
+
+async function loadTexGallery(){
+  const r = await jget('/api/images/gallery');
+  renderGallery($('#texGallery'), r.images || [], $('#texGalcount'), false);
+}
+
+/* ── Texture Lab ──────────────────────────────────────────────────── */
+function selectPath(path, role){
+  SEL_PATH = path;
+  if(role) SEL_ROLE = role;
+  LAST_QC = null;
+  $('#selPath').textContent = path || '';
+  $('#prevSingle').innerHTML = path
+    ? `<img src="/api/assetlab/file?p=${encodeURIComponent(path)}" alt="selected"/>`
+    : '<span class="empty">select a gallery or library image</span>';
+  $('#prevTile').innerHTML = '<span class="empty">run tile QC</span>';
+  loadGallery();
+  loadTexGallery();
+  loadLibrary();
+}
+
+function renderRecipes(){
+  const host = $('#recipes'); host.innerHTML = '';
+  if(!RECIPES.length){ host.innerHTML = '<div class="empty">no texture recipes in pack.</div>'; return; }
+  for(const r of RECIPES){
+    const el = document.createElement('div');
+    el.className = 'recipe' + (r.id === RECIPE_SEL ? ' sel' : '');
+    el.innerHTML = `<div class="mname">${esc(r.label || r.id)}</div>`
+      + `<div class="mmeta"><span class="badge role">${esc(r.role||'')}</span> <span class="badge draft">${esc(r.id)}</span></div>`
+      + `<div class="mmeta">${esc((r.tags||[]).join(' · '))}</div>`;
+    el.onclick = () => {
+      RECIPE_SEL = r.id;
+      SEL_ROLE = r.role || 'surface';
+      if(r.prompt_placeholder) $('#subject').placeholder = r.prompt_placeholder;
+      renderRecipes();
+      COMPOSED = '';
+      $('#composed').textContent = 'compose a recipe + subject first';
+    };
+    host.appendChild(el);
+  }
+}
+
+function syncTexModels(){
+  const sel = $('#texModel');
+  const cur = sel.value;
+  sel.innerHTML = '';
+  for(const m of MODELS){
+    const o = document.createElement('option');
+    o.value = m.id; o.textContent = m.display || m.id;
+    sel.appendChild(o);
+  }
+  if(cur && MODELS.some(m => m.id === cur)) sel.value = cur;
+  else if(SEL) sel.value = SEL;
+  else if(MODELS[0]) sel.value = MODELS[0].id;
+}
+
+async function doCompose(){
+  if(!RECIPE_SEL){ $('#texStatus').textContent = 'pick a recipe.'; return; }
+  const subject = $('#subject').value.trim();
+  if(!subject){ $('#texStatus').textContent = 'enter a subject.'; return; }
+  $('#texStatus').className = 'status';
+  $('#texStatus').innerHTML = '<span class="spin"></span>composing…';
+  const r = await jpost('/api/assetlab/compose', {
+    recipe_id: RECIPE_SEL,
+    subject,
+    style_lock_id: $('#styleLock').value
+  });
+  if(!r.ok){ $('#texStatus').className = 'status err'; $('#texStatus').textContent = '✗ ' + (r.error||'compose failed'); return; }
+  COMPOSED = r.prompt || '';
+  SEL_ROLE = r.role || SEL_ROLE;
+  $('#composed').textContent = COMPOSED;
+  $('#texStatus').textContent = '✓ composed · role ' + (r.role || '');
+}
+
+async function doTexGenerate(){
+  if(!COMPOSED){ await doCompose(); if(!COMPOSED) return; }
+  const model = $('#texModel').value;
+  if(!model){ $('#texStatus').textContent = 'pick a local model.'; return; }
+  $('#texGenerate').disabled = true;
+  $('#texStatus').className = 'status';
+  $('#texStatus').innerHTML = '<span class="spin"></span>starting…';
+  const r = await jpost('/api/images/generate', {
+    model,
+    prompt: COMPOSED,
+    n: 1,
+    resolution: $('#texRes').value,
+    seed: +$('#texSeed').value || 0
+  });
+  if(!r.ok){ finishGen('err', r.error || 'failed to start', $('#texStatus')); return; }
+  pollJob(r.job_id, $('#texStatus'));
+}
+
+function renderPatternSet(){
+  const host = $('#patternSet');
+  if(!host) return;
+  if(!PATTERN_PATHS.length){
+    host.innerHTML = '<div class="empty">pattern set empty — generate the set for a tileable recipe</div>';
+    return;
+  }
+  host.innerHTML = '';
+  PATTERN_PATHS.forEach((path, i) => {
+    const fig = document.createElement('figure');
+    if(SEL_PATH === path) fig.classList.add('sel');
+    const label = (PATTERN_META[i] && PATTERN_META[i].label) || ('patch ' + (i+1));
+    fig.innerHTML = `<img loading="lazy" src="/api/assetlab/file?p=${encodeURIComponent(path)}" alt=""/>`
+      + `<figcaption><div class="fp">${esc(label)}</div></figcaption>`;
+    fig.onclick = () => selectPath(path, SEL_ROLE);
+    host.appendChild(fig);
+  });
+}
+
+async function doGenerateSet(){
+  if(!RECIPE_SEL){ $('#texStatus').textContent = 'pick a recipe.'; return; }
+  const subject = $('#subject').value.trim();
+  if(!subject){ $('#texStatus').textContent = 'enter a subject.'; return; }
+  const model = $('#texModel').value;
+  if(!model){ $('#texStatus').textContent = 'pick a local model.'; return; }
+  const set = await jpost('/api/assetlab/compose-set', {
+    recipe_id: RECIPE_SEL,
+    subject,
+    style_lock_id: $('#styleLock').value
+  });
+  if(!set.ok){ $('#texStatus').className = 'status err'; $('#texStatus').textContent = '✗ ' + (set.error||'compose-set failed'); return; }
+  PATTERN_META = set.patterns || [];
+  $('#composed').textContent = (PATTERN_META[0] && PATTERN_META[0].prompt) || '';
+  COMPOSED = $('#composed').textContent;
+  const baseSeed = +$('#texSeed').value || 0;
+  $('#texGenerate').disabled = true;
+  if($('#texGenerateSet')) $('#texGenerateSet').disabled = true;
+  $('#texStatus').className = 'status';
+  $('#texStatus').innerHTML = '<span class="spin"></span>starting ' + PATTERN_META.length + ' pattern(s)…';
+
+  const jobs = [];
+  for(const p of PATTERN_META){
+    const r = await jpost('/api/images/generate', {
+      model,
+      prompt: p.prompt,
+      n: 1,
+      resolution: $('#texRes').value,
+      seed: baseSeed + (p.seed_offset || 0)
+    });
+    if(!r.ok){
+      finishGen('err', r.error || ('failed to start ' + p.id), $('#texStatus'));
+      if($('#texGenerateSet')) $('#texGenerateSet').disabled = false;
+      return;
+    }
+    jobs.push({id: r.job_id, meta: p});
+  }
+
+  const files = [];
+  const waitOne = (jobId) => new Promise((resolve, reject) => {
+    const started = Date.now();
+    const tick = async () => {
+      const r = await jget('/api/images/job/' + jobId);
+      if(!r.ok){ reject(new Error('lost the job')); return; }
+      if(r.status === 'running'){
+        const secs = Math.round((Date.now()-started)/1000);
+        $('#texStatus').innerHTML = `<span class="spin"></span>pattern set… ${files.length}/${jobs.length} · ${secs}s`;
+        setTimeout(tick, 1800); return;
+      }
+      if(r.status === 'error'){ reject(new Error(r.error || 'generation failed')); return; }
+      resolve((r.result && r.result.files) || []);
+    };
+    tick();
+  });
+
+  try{
+    for(const job of jobs){
+      const got = await waitOne(job.id);
+      if(got[0]) files.push(got[0]);
+    }
+  }catch(err){
+    finishGen('err', String(err.message || err).slice(0,300), $('#texStatus'));
+    if($('#texGenerateSet')) $('#texGenerateSet').disabled = false;
+    return;
+  }
+  PATTERN_PATHS = files.slice();
+  if(files[0]) selectPath(files[0], SEL_ROLE);
+  renderPatternSet();
+  loadGallery();
+  loadTexGallery();
+  finishGen(files.length ? 'ok' : 'err',
+    files.length ? `pattern set ${files.length} · organic QC next` : 'no images',
+    $('#texStatus'));
+  if($('#texGenerateSet')) $('#texGenerateSet').disabled = false;
+}
+
+async function doTileQc(){
+  if(!SEL_PATH){ $('#labStatus').textContent = 'select an image first.'; return; }
+  $('#labStatus').className = 'status';
+  $('#labStatus').innerHTML = '<span class="spin"></span>building 2×2…';
+  const r = await jpost('/api/assetlab/tile-qc', { path: SEL_PATH, layout: 'repeat' });
+  if(!r.ok){ $('#labStatus').className = 'status err'; $('#labStatus').textContent = '✗ ' + (r.error||'QC failed'); return; }
+  LAST_QC = r.qc_path;
+  $('#prevTile').innerHTML = `<img src="/api/assetlab/file?p=${encodeURIComponent(r.qc_path)}" alt="tile qc"/>`;
+  $('#labStatus').textContent = '✓ 2×2 seam · ' + (r.size||[]).join('×');
+  loadLibrary();
+}
+
+async function doOrganicQc(){
+  const paths = PATTERN_PATHS.length ? PATTERN_PATHS : (SEL_PATH ? [SEL_PATH] : []);
+  if(!paths.length){ $('#labStatus').textContent = 'generate a pattern set, or select one image.'; return; }
+  $('#labStatus').className = 'status';
+  $('#labStatus').innerHTML = '<span class="spin"></span>organic mosaic…';
+  const r = await jpost('/api/assetlab/tile-qc', {
+    paths,
+    path: paths[0],
+    layout: 'organic'
+  });
+  if(!r.ok){ $('#labStatus').className = 'status err'; $('#labStatus').textContent = '✗ ' + (r.error||'QC failed'); return; }
+  LAST_QC = r.qc_path;
+  $('#prevTile').innerHTML = `<img src="/api/assetlab/file?p=${encodeURIComponent(r.qc_path)}" alt="organic tile qc"/>`;
+  $('#labStatus').textContent = '✓ organic ' + r.variants + ' patch(es) · ' + (r.size||[]).join('×');
+  loadLibrary();
+}
+
+async function doPromote(){
+  if(!SEL_PATH){ $('#labStatus').textContent = 'select an image first.'; return; }
+  $('#labStatus').className = 'status';
+  $('#labStatus').innerHTML = '<span class="spin"></span>promoting…';
+  const r = await jpost('/api/assetlab/promote', {
+    path: SEL_PATH,
+    project: $('#proj').value.trim() || 'project',
+    material: $('#mat').value.trim() || 'material',
+    name: $('#assetName').value.trim(),
+    role: SEL_ROLE,
+    recipe_id: RECIPE_SEL || ''
+  });
+  if(!r.ok){ $('#labStatus').className = 'status err'; $('#labStatus').textContent = '✗ ' + (r.error||'promote failed'); return; }
+  $('#labStatus').textContent = '✓ promoted → ' + r.dest;
+  selectPath(r.dest, SEL_ROLE);
+  loadLibrary();
+}
+
+async function loadLibrary(){
+  const r = await jget('/api/assetlab/library');
+  const host = $('#library');
+  const imgs = r.images || [];
+  $('#libcount').textContent = imgs.length ? `(${imgs.length})` : '';
+  if(!r.ok){ host.innerHTML = `<div class="empty">${esc(r.error||'library failed')}</div>`; return; }
+  if(!imgs.length){ host.innerHTML = '<div class="empty">empty or roots missing — promote something first</div>'; return; }
+  host.innerHTML = '';
+  for(const im of imgs){
+    const fig = document.createElement('figure');
+    if(SEL_PATH && im.path === SEL_PATH) fig.classList.add('sel');
+    const src = '/api/assetlab/file?p=' + encodeURIComponent(im.path);
+    fig.innerHTML = `<img loading="lazy" src="${src}" alt=""/>`
+      + `<figcaption><div class="fp">${esc(im.rel || im.name)}</div>`
+      + `<div class="fm"><span>${im.is_qc ? 'qc' : ''}</span><span>${Math.round((im.bytes||0)/1024)} KB</span></div></figcaption>`;
+    fig.onclick = () => selectPath(im.path, SEL_ROLE);
+    host.appendChild(fig);
+  }
+}
+
+async function initLab(){
+  const r = await jget('/api/assetlab/recipes?kind=texture');
+  RECIPES = r.recipes || [];
+  STYLE_LOCKS = r.style_locks || [];
+  RECIPE_SEL = (RECIPES[0] && RECIPES[0].id) || null;
+  if(RECIPES[0]){
+    SEL_ROLE = RECIPES[0].role || 'surface';
+    if(RECIPES[0].prompt_placeholder) $('#subject').placeholder = RECIPES[0].prompt_placeholder;
+  }
+  const ss = $('#styleLock'); ss.innerHTML = '';
+  for(const s of STYLE_LOCKS){
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.label || s.id;
+    if(s.id === 'semi_real_high') o.selected = true;
+    ss.appendChild(o);
+  }
+  renderRecipes();
+  loadTexGallery();
+  loadLibrary();
+}
+
+async function init(){
+  const r = await jget('/api/images/models?kind=local');
+  MODELS = r.models || [];
+  SEL = (MODELS[0] && MODELS[0].id) || null;
+  const fillRes = (sel) => {
+    sel.innerHTML = '';
+    for(const rv of (r.resolutions || ['1K'])){
+      const o = document.createElement('option'); o.value = rv; o.textContent = rv;
+      if(rv === r.default_resolution) o.selected = true; sel.appendChild(o);
+    }
+  };
+  fillRes($('#res'));
+  fillRes($('#texRes'));
+  if(r.max_images_per_run) $('#n').max = r.max_images_per_run;
+  renderModels();
+  syncTexModels();
+  loadGallery();
+  await initLab();
+}
+
+$('#generate').onclick = doGenerate;
+$('#compose').onclick = doCompose;
+$('#texGenerate').onclick = doTexGenerate;
+if($('#texGenerateSet')) $('#texGenerateSet').onclick = doGenerateSet;
+$('#runQc').onclick = doTileQc;
+if($('#runOrganicQc')) $('#runOrganicQc').onclick = doOrganicQc;
+$('#promote').onclick = doPromote;
+$('#refresh').onclick = () => { loadGallery(); loadTexGallery(); loadLibrary(); };
+init();
+</script>
+</body>
+</html>

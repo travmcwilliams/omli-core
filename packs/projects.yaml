@@ -1,0 +1,29 @@
+# OMLi project registry — DATA, not code (Primitive 1).
+#
+# This file is the ONLY place project names and paths live. The core ingestor
+# (omli/ingest/) contains zero project strings; it walks whatever this file lists.
+# To add / remove / re-scope a project, edit this file — never touch omli/.
+#
+# Each entry becomes one CanonicalInput artifact (the root of an artifact chain),
+# keyed for dedup by its file:// source ref. Entries with `skip: true` are recorded
+# here for completeness but NOT ingested.
+#
+# `notify:` (optional) selects a level from packs/notify_levels.yaml (mute | low | med | high).
+#
+# Example entry:
+#   - name: my-project
+#     path: "D:/projects/my-project"
+#     skip: false
+#     notify: med
+
+name: projects
+version: "0.1.0"
+
+projects:
+  # The hub itself. skip:true keeps it OUT of ingestion (the hub does not ingest itself);
+  # "." is the checkout folder, which is where the dashboard runs from.
+  - name: omli
+    icon: "/assets/icons/omli.svg"
+    path: "."
+    skip: true
+    reason: "the hub; not an ingestion source"

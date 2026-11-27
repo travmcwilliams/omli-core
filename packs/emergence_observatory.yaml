@@ -1,0 +1,116 @@
+# Emergence observatory policy — HOW a system-level pattern is counted, and WHEN it counts
+# as stable.
+#
+# OMLi has no orchestrator: agents react to events and to the append-only artifact chain,
+# and whatever macro-behaviour the platform shows is emergent, not designed in one place.
+# This policy is the measuring stick for that behaviour. It is the ONLY place a threshold,
+# a window size, or a stability cutoff is named; omli/emergence/ is the generic reducer and
+# hardcodes none of them (Primitive 1).
+#
+# Read-only by construction: nothing in this file can cause the platform to change its own
+# behaviour. A detected pattern is reported, and (only when a human passes --reflect) filed
+# as an UNAPPROVED lesson. Reinforcing a pattern automatically would be the auto-tuning
+# anti-pattern Primitive 5 forbids — see docs/design/complexity-emergence-clarification.md
+# (reading R3) for why the strong "self-organizing" form is deliberately NOT built.
+#
+# Immutable per `policy_version` (draft -> staging -> production -> deprecated). Retuning a
+# threshold is a NEW version + PR review — never an edit to a published one, because every
+# past report's classifications are only interpretable against the policy that produced them
+# (each report stamps the policy id + version it ran under).
+
+metadata:
+  policy_id: "emergence-observatory"
+  policy_version: "0.2.0"
+  authored_at: "2026-07-23"
+  authored_by: "trav"
+  status: "draft" # -> staging once a report has been read and acted on at least once
+  # 0.2.0 — the first read of a 0.1.0 report found two things the measuring stick got wrong,
+  # both of which changed what the numbers meant rather than just how they were tuned:
+  #   * handoff endpoints were named by `provenance.agent` alone, a CLASS name. Half this
+  #     hub's artifacts (934/1849) are produced by the shared base class and stamp the
+  #     literal string "Agent", so the interaction graph collapsed four distinct
+  #     pack-configured roles into one self-edge. Now resolved by agent + pack.
+  #   * chain motifs showed that only ~36% of root -> leaf paths carry both a DecisionRecord
+  #     and an OutcomeRecord, but nothing attributed that to a producer, so it was an alarming
+  #     number with no owner. `requires` below states what complete means; the reducer
+  #     cross-tabs it by producer.
+  # 0.1.0's recorded reports stay interpretable — each stamps the version it ran under.
+
+# The observation window. Motif counts are bucketed per window; stability is variance of a
+# motif's share ACROSS windows, so the window is the unit of "does this keep happening?".
+window:
+  # Daily: the durable event sink already rotates var/events/YYYY-MM-DD.jsonl daily, so a
+  # day is the one bucket boundary that needs no re-derivation from timestamps.
+  granularity: "day"
+  # How many windows back to analyse. 14 days of platform activity is enough for a
+  # first-half/second-half trend split while keeping a full pass cheap (the event log runs
+  # tens of thousands of rows per active day).
+  lookback: 14
+  # Defensive bound: stop reading a single window's event file after this many rows rather
+  # than growing the per-window grouping without limit. Reports say when it bites.
+  max_rows_per_window: 250000
+
+# Which structural motif families to extract. The families themselves are architecture (the
+# core implements them — see MOTIF_FAMILIES in omli/emergence/schema.py); this pack chooses
+# which ones to run and with what parameters.
+motifs:
+  # Chain shape: the ordered artifact kinds along one root -> leaf path of the artifact
+  # chain. The macro pattern of "what a unit of work looks like when it completes".
+  - family: "chain"
+    enabled: true
+    # Guards on the walk: a fan-out root would otherwise enumerate combinatorially.
+    max_depth: 12
+    max_paths_per_root: 64
+    # Attribute each path to the producer of its root, at the same resolution as handoffs.
+    identity: "agent_pack"
+    # What a COMPLETE chain must contain. These two are the audit spine: DecisionRecord is
+    # the "why" and OutcomeRecord is the "what actually happened" — a chain missing either
+    # cannot be signed off by an auditor, which is the platform's whole claim. Deliberately
+    # NOT the full five kinds: CanonicalInput and Spec are structural (a path starts at a
+    # root and any work has a spec), so requiring them would measure nothing.
+    #
+    # This is a claim about what SHOULD be there, so it belongs in a reviewed pack, not in
+    # the reducer. Producers that legitimately make no decision (a pure ingest batch) will
+    # show as incomplete — that is the report doing its job, and triaging the list is a
+    # human act. Empty this list and the observatory reports no completeness at all.
+    requires: ["DecisionRecord", "OutcomeRecord"]
+
+  # Handoff: an edge of the agent interaction graph (producer of the predecessor -> producer
+  # of the successor). Nothing assigns these handoffs; they are what choreography produced.
+  - family: "handoff"
+    enabled: true
+    # Name each endpoint by agent CLASS + pack, not class alone. Under Primitive 1 the
+    # platform is one shared core configured by packs, so the class name is the machinery
+    # and the pack is the role — see the 0.2.0 note above for the measurement this fixed.
+    identity: "agent_pack"
+
+  # Event motif: an n-gram over one artifact's ordered event sequence — the gate/model/
+  # escalation micro-dynamics ("pre_gate -> model_call -> post_gate", retry loops, …).
+  - family: "event"
+    enabled: true
+    # 3 is the shortest n-gram that can show a *cycle* (X -> Y -> X) rather than a pair.
+    ngram: 3
+
+thresholds:
+  # Below this many total occurrences a motif is noise, not a pattern -> "rare".
+  min_support: 5
+  # ... and it must recur in at least this many distinct windows (5 occurrences on one day
+  # is a burst, not a stable pattern).
+  min_windows: 3
+  # Fraction of analysed windows the motif must appear in to be an attractor.
+  min_coverage: 0.5
+  # Coefficient of variation (stdev / mean) of the motif's per-window share within its
+  # family. Low variation = the system keeps reproducing this shape at the same rate.
+  max_variation: 0.5
+  # Relative change in mean share, first half of the windows vs second half. Beyond this the
+  # motif is moving (emerging / decaying) rather than stable, even if its variance is low.
+  trend_delta: 0.25
+
+reflection:
+  # Caps how many UNAPPROVED lessons a --reflect run may file, so an observatory pass can
+  # never flood the Reflector's memory log. Lessons are written in report order (stable
+  # first), and the report records how many were suppressed by this cap.
+  max_lessons: 8
+  # Evidence pointers carried onto each lesson (real artifact ids from the motif's
+  # occurrences), so a human reviewing the suggestion can walk back to the chain itself.
+  max_refs_per_lesson: 6

@@ -1,0 +1,18 @@
+# Topology map (data, not code) — names the platforms/services and the data sources to
+# probe for the Warehouse Control Room's TOPOLOGY view. Keeps omli/viz/ domain-free
+# (Primitive 1): the only place a vertical/project/db path is named is here.
+#
+# Example platform:
+#   my-service:
+#     label: "my service"
+#     icon: "🧪"
+#     role: service          # hub | product | requester | service
+#     db: "D:/data/my-service.db"
+#     sources:
+#       - { label: "events", table: "events" }
+
+platforms:
+  omli:
+    label: "OMLi hub"
+    icon: "🏛️"
+    role: hub

@@ -209,6 +209,30 @@ omli-ui login     # in another terminal: sign the browser in
 - Retrieval reads only folders on your project list. Inside them it never reads hidden folders or files, `.git`, files whose names look like keys, certificates, environment files or credential and secret stores (the patterns are in the `mindmap` pack), files over 200,000 bytes, or the data folder. It reads only regular files, and visits each real folder once in a request, so a junction or link loop ends and sources that overlap are read once. In one request it examines no more than 5,000 folders and looks at no more than 2,000 files across all sources, and enters a folder only when its real path is no more than 24 folders below the source; all three limits are in the pack.
 - A model call goes to whatever endpoint your registry names, which may be a hosted service.
 
+## The full dashboard
+
+The repository also ships the full OMLi dashboard (`python -m omli.viz`): the Mind page and the tools in its top toolbar (planning boards, intake, backlog, decisions, theater, recall, Studio, operations and comms). It needs the `dashboard` extra and runs from the repository root, which is where it keeps its data (`var/`, not committed).
+
+### Windows desktop install
+
+`setup\Install-OMLi.cmd` sets everything up for one Windows user and puts an OMLi icon on the desktop. You can also download just `setup/Install-OMLi.ps1` and run `powershell -NoProfile -ExecutionPolicy Bypass -File Install-OMLi.ps1`; it then clones this repository itself. It asks for:
+
+1. **An install folder.** The default is `D:\OMLi-user`, or `OMLi` in your home folder when there is no D: drive. It needs about 6 GB free. The code, a private Python, the model and all temporary files go there.
+2. **An admin username and password** for the dashboard sign-in. The password is typed twice and not shown.
+3. **An icon name**, only if a different OMLi icon is already on the desktop.
+
+What it downloads, each from its official source and checked against a pinned SHA256 before use:
+
+| What | From |
+|---|---|
+| uv 0.13.10 (installs Python 3.12 for this install only) | GitHub, astral-sh/uv |
+| KoboldCpp 1.125.1, CPU build (runs the model) | GitHub, LostRuins/koboldcpp |
+| Qwen 3.5 2B, Q4_K_M (about 1.3 GB, Apache-2.0) | Hugging Face, unsloth/Qwen3.5-2B-GGUF at commit f6d5376 |
+
+The icon runs `setup\Start-OMLi.ps1`. It checks both files' checksums again, starts the model on 127.0.0.1:5011 and the dashboard on 127.0.0.1:8087, and opens the browser. Keep its window open while you use OMLi; closing it stops both. The model only accepts calls carrying a key that setup generated for this install, which is stored encrypted for your Windows user (DPAPI) and never written to the repository. The dashboard finds the model through the `local-qwen35-2b` entry in `packs/backlog/registry.yaml`.
+
+Re-running setup is safe: it skips the steps that are already done. Your own projects go in `packs/projects.yaml`, which ships with only the hub itself.
+
 ## Configuration
 
 | Variable | Purpose |

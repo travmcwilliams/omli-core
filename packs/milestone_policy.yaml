@@ -1,0 +1,86 @@
+# Milestone announcement policy — WHERE an announcement goes (Primitive 1).
+#
+# The core detector/announcer contains no project name, no channel, no message text and
+# no threshold. Everything that makes an announcement concrete lives here.
+#
+# THIS PACK NO LONGER DECIDES WHETHER A PROJECT ANNOUNCES (changed 2026-07-29). That is the
+# project's notification level — `notify:` in packs/projects.yaml, over the ladder in
+# packs/notify_levels.yaml, which admits the `milestone` event class or does not. Setting a
+# project to `mute` silences its milestone posts without touching this file, and nothing here
+# can contradict it.
+#
+# It used to carry a per-project `enabled` tick as its own allowlist, and two opt-ins for one
+# question is one too many: a project set to `mute` would have kept announcing because a
+# different file said it could. `enabled` is now REFUSED at load time rather than ignored —
+# an ignored one would leave a project reading `enabled: false` here while announcing anyway,
+# which is the worst of the three outcomes because nobody would think to look. One
+# vocabulary, one place (design record §"Sign-off 2. Noise").
+#
+# Default-deny still applies where it belongs — reachability:
+#   * `connection_id` + `channel` have to pass the Connection Registry scope gate
+#     (packs/connection_registry.example.yaml, notes_slack) — this pack SELECTS a target,
+#     it cannot grant one. A channel not ticked there is unreachable no matter what is
+#     written below, and no notify level can grant it either.
+#
+# auto_post is the bounded Primitive-5 carve-out: milestone notices skip the per-message
+# pending queue. It is safe only because of what surrounds it — see omli/milestones/
+# announce.py for the full argument. Keep the sensitivity floor at/below Internal; the
+# redact gate blocks Confidential+ regardless.
+
+policy_version: "1.0.0"
+
+defaults:
+  connection_id: "notes_slack"
+  # #all-omli, addressed by ID. A "#name" needs the channels:read scope to resolve and the
+  # bot has only chat:write, so a name-addressed post fails channel_not_found. The ID must
+  # match a ticked row in the Connection Registry or the scope gate denies it.
+  channel: "C0BD85T76JF"
+  sensitivity: "Internal"
+  owner: "trav"
+  auto_post: true
+  # Hard ceiling on posts per run. A roadmap edit that flips many sprints at once, or a
+  # first run against a project with years of history, must not empty itself into a
+  # channel. Anything over the cap is REPORTED, never silently dropped, and stays
+  # un-announced so the next run picks it up.
+  max_per_run: 5
+
+# Optional advisory review turn. The deterministic template is ALWAYS the message; when
+# this is on, a headless Claude may add ONE short line of colour that must survive the
+# post-gate (omli/milestones/review.py). Offline, missing CLI, timeout, or any post-gate
+# failure -> the addendum is dropped and the template ships unchanged. The review can
+# never block, rewrite, or veto an announcement.
+#
+# Measured 2026-07-25: 3.6s per turn. It was 59-240s until the review was moved out of the
+# repo working directory — launching `claude` inside OMLi fires this repo's SessionStart
+# hooks (context sync + a 1143-file snapshot) before the model sees anything. See
+# omli/milestones/review.py::review_cwd.
+review:
+  enabled: true
+  model: ""            # "" = the CLI default; e.g. "fable" for a cheap fast turn
+  timeout_s: 60        # one strike per run: a regression costs 60s once, not 60s each
+  max_chars: 220       # hard clamp on the addendum
+
+kinds:
+  # A sprint reached its end: lifecycle phase 'done' in var/sprints.jsonl, OR every one
+  # of its roadmap requirements is done. Either alone is enough — a sprint finished by
+  # hand-editing the roadmap counts exactly like one finished through the sprint runner.
+  sprint_done:
+    enabled: true
+    template: "*{project}* finished sprint *{sprint}* — {sprint_done}/{sprint_total} requirements. Roadmap now {pct}% ({done}/{total})."
+
+  # Overall roadmap completion crossed a band. Announced once per band, ever.
+  roadmap_threshold:
+    enabled: true
+    bands: [25, 50, 75, 90, 100]
+    template: "*{project}* crossed *{band}%* of its roadmap — {done}/{total} requirements done."
+
+# Per-project OVERRIDES of the defaults above — a different channel, owner or floor for one
+# project. Presence here grants nothing and absence denies nothing; who announces is the
+# notify level. A project needing no override needs no entry, which is why this list is now
+# empty: every announcing project takes `defaults` as-is.
+#
+#   projects:
+#     - id: "some-project"
+#       channel: "C0ABCDEF123"      # its own channel, still Connection-Registry-ticked
+#       owner: "someone"
+projects: []

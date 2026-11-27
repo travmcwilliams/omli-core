@@ -1,0 +1,58 @@
+# Screen-watcher pack — the ONLY place screenwatch domain/config values are named
+# (Primitive 1). The core (omli/screenwatch/) reads this and holds zero of these
+# strings itself. Immutable per pack_version (draft -> staging -> production ->
+# deprecated); changing a marker, weight, combo, or template is a NEW version.
+#
+# Fit report of record: docs/design/screen-watcher-claude-terminal.md
+# Program proposal: context/projects/proposals/omli.program-screenwatch.proposed.yaml
+
+pack_id: screenwatch
+pack_version: 0.1.0
+authored_at: 2026-07-21
+authored_by: backlog-sweep-session
+status: draft
+
+# Consent is OFF by default and capture happens ONLY on an explicit hotkey — no timer
+# mode in v1 (fit-report R1: the screen contains secrets by definition, so nothing is
+# grabbed until a human turns it on and presses the key).
+consent_default: "off"
+
+# The global hotkey combo the process-scoped listener registers while the viz server
+# runs. Emitted to the GUI; the listener never outlives the server process (R3).
+hotkey: "ctrl+alt+s"
+
+# Extra fail-closed sensitivity markers, layered ON TOP of the notes-watcher's built-in
+# _SENSITIVE regex (SSN / CUI / ITAR / credentials / card numbers). These are the
+# domain-specific terms a screen might expose; they live here, never in code. Any match
+# drops the capture entirely — it reaches neither the queue, the clipboard, nor a keep.
+sensitivity_markers:
+  - "attorney[- ]client"
+  - "privileged & confidential"
+  - "trade secret"
+  - "proprietary and confidential"
+
+# Deterministic session-ranking weights (Primitive 2 — no model decides the target).
+# The live Claude session whose terminal window is the OS foreground wins big; cwd and
+# project-name matches break ties; a busy session is nudged down because an idle one can
+# be handed a --resume continuation cleanly.
+ranking:
+  foreground_pid: 100
+  cwd_exact: 40
+  project_name: 20
+  busy_penalty: 5
+
+# The context block placed on the clipboard / prepared for a resumed session. The human's
+# paste is the actuation act (Primitive 5); this is only the text made ready.
+context_template: |
+  [screen-watch context — captured over your shoulder]
+  {distill}
+
+  Source: {source}
+  Captured: {captured_at}
+
+# Vision model selected by id from the model registry (never named in code, Primitive 1).
+# Empty => no vision seam wired; the extractor yields nothing and captures read "empty"
+# rather than fabricating text. Set to a registry model_id advertising vision to enable.
+# "llava" resolves in packs/backlog/registry.yaml -> serving_tag llava:latest (vision:true),
+# a local Ollama model already pulled (no cloud, no metered key — local-first).
+vision_model_id: "llava"

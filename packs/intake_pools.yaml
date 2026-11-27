@@ -1,0 +1,60 @@
+# Intake routing taxonomy — the pools a dumped note/file can be sorted into.
+#
+# Primitive 1: this is DATA. The dump-sort classifier (omli/dump/sort.py) consumes it
+# READ-ONLY to PROPOSE a pool for each item; a human confirms/adjusts before anything is
+# staged. To add or rename a pool, edit this file — never hardcode a pool id in core code.
+#
+# `destination` is where a later *promote* step would write a confirmed item. In the current
+# slice items stage to the review queue (a durable intake artifact), not their destination —
+# so destination is informational until promote lands.
+
+# Registry form (Loop 2, 2026-07-07): the taxonomy follows the registry lifecycle —
+# immutable per taxonomy_version (draft -> staging -> production -> deprecated); adding,
+# renaming, or retiring a pool is a NEW version + sign-off, never an in-place edit to a
+# published one. Learned routing improvements arrive as staging drafts (the same
+# propose-then-promote shape as the Tag Registry), never as auto-tuning.
+metadata:
+  taxonomy_version: "0.2.0"   # 0.2.0: mark the backlog-destined pools (`backlog: true`)
+  status: draft            # draft -> staging -> production -> deprecated
+  authored_at: "2026-07-09T00:00:00Z"
+  authored_by: "omli"
+  description: "Intake routing taxonomy: pools + phi-split labels for the dump inbox."
+
+# Cross-cutting allocation label stamped on every item (the phi-split 61.8/38.2). A human
+# adjusts it; the classifier only ever proposes. Not a pool — every item in any pool has one.
+phi:
+  - core
+  - explore
+
+default_pool: idea          # fail-safe when nothing matches or the model is silent
+default_phi: explore        # new, unpromoted material is exploratory until a human elevates it
+max_tags: 5
+
+pools:
+  - id: project-context
+    label: Project context
+    description: Durable, current facts about a project OMLi should treat as ground truth.
+    destination: "context/projects/<project>.md overlay + context library"
+    match_hints: [context, ground truth, convention, config, invariant, guardrail, always, never]
+  - id: project-background
+    label: Project background
+    description: Narrative and history — how a project got here, prior decisions and rationale.
+    destination: "context library document"
+    match_hints: [background, history, previously, rationale, origin, story, was, used to]
+  - id: proposed-change
+    label: Proposed change
+    description: A concrete change to make — a fix, feature, or refactor with a clear action.
+    destination: "roadmap item / decision candidate"
+    backlog: true            # promote step routes confirmed items into the project backlog
+    match_hints: [need to, should, add, build, fix, refactor, change, implement, wire, have]
+  - id: idea
+    label: Idea
+    description: An exploratory bet or feature idea, not yet a committed change.
+    destination: "roadmap ideas backlog"
+    backlog: true            # promote step routes confirmed items into the project backlog
+    match_hints: [idea, maybe, might, could, what if, explore, someday, brainstorm, i'd like]
+  - id: first-principles-result
+    label: First-principles result
+    description: Output of the first-principles engine — objective, atomic truths, constraints.
+    destination: "dossier / artifact"
+    match_hints: [first principle, root cause, objective, atomic truth, constraint, assumption]

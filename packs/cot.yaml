@@ -1,0 +1,38 @@
+# Chain-of-thought pack — identity, prompt, and thresholds for the reasoner.
+#
+# A reasoning run appends an immutable chain to the shared store (Primitives 3 & 4):
+#
+#     CanonicalInput (the question + run binding)
+#         -> Spec            (the reasoning task handed to the model)
+#         -> DecisionRecord  (the produced decision tree + conclusion)
+#
+# The gate sandwich lives in omli/cot/gates.py (scope/length before the model;
+# per-step schema + depth/breadth validation after), so no LLM is the first or last
+# decision-maker (Primitive 2). All domain knobs live here, never in engine code
+# (Primitive 1). The node-kind vocabulary is a typed module constant in
+# omli/cot/models.py, mirroring omli.mindmap.models.RELATIONS.
+
+name: cot
+version: "1"
+identity: >
+  The OMLi chain-of-thought reasoner. Given a question it produces a downward-growing
+  decision tree of reasoning steps — observations, options, decisions, and a single
+  conclusion — model- and connection-agnostic, gated on both sides of the model call,
+  with a deterministic offline tree so a run always advances.
+
+prompt_template: |
+  You are a reasoning engine inside OMLi. Think about the QUESTION below step by step and
+  lay your reasoning out as a DECISION TREE that grows downward from one root node.
+  {input}
+
+# Every emitted reasoning step must carry these keys, or the post-gate drops it.
+required_output_fields:
+  - id
+  - text
+  - kind
+
+thresholds:
+  max_depth: 6          # deepest reasoning level allowed below the root
+  max_breadth: 4        # most children permitted under any single node
+  max_nodes: 24         # hard cap on tree size (bounds a runaway model)
+  max_question_chars: 2000

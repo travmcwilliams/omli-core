@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMLi · Logs</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff; --todo:#5a708f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(#0a0e16,#0a0e16f0);
+    border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;
+    gap:14px;flex-wrap:wrap;backdrop-filter:blur(4px)}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{color:var(--dim);font-size:12px}
+  .ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:7px 13px;font-size:12.5px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent)}
+  .spacer{flex:1}
+  .live{font-size:11px;color:var(--good)}
+  .live .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);
+    margin-right:5px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  main{padding:18px 22px 60px;max-width:1500px;margin:0 auto}
+  .seclabel{display:flex;align-items:baseline;gap:12px;margin:26px 2px 12px}
+  .seclabel:first-child{margin-top:6px}
+  .seclabel h2{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    margin:0;color:var(--brain)}
+  .seclabel .note{color:var(--dim);font-size:11.5px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .tile .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .tile .v{font-size:24px;font-weight:800;margin-top:2px;line-height:1.1}
+  .tile .v small{font-size:12px;font-weight:600;color:var(--dim)}
+  .tile .s{font-size:11px;color:var(--dim);margin-top:3px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;margin-bottom:14px}
+  .chead{font-weight:700;font-size:14px;margin-bottom:8px;display:flex;gap:10px;
+    align-items:baseline}
+  .chead .note{color:var(--dim);font-size:11px;font-weight:400}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;
+    text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+  td{padding:4px 8px;border-top:1px solid #1a2434;font-variant-numeric:tabular-nums}
+  td.num,th.num{text-align:right}
+  .chip{display:inline-block;border-radius:999px;padding:0 8px;font-size:10.5px;
+    font-weight:700;border:1px solid var(--line)}
+  .chip.ok{color:var(--good);border-color:#1e4a39}
+  .chip.pend{color:var(--warn);border-color:#5b3f1d}
+  .chip.bad{color:var(--bad);border-color:#5b2626}
+  .banner{border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;
+    border:1px solid}
+  .banner.good{background:#0b2018;border-color:#1e4a39;color:var(--good)}
+  .banner.bad{background:#251010;border-color:#5b2626;color:var(--bad)}
+  .banner.warn{background:#231607;border-color:#5b3f1d;color:var(--warn)}
+  .hbar-row{display:grid;grid-template-columns:220px 1fr 74px;gap:10px;align-items:center;
+    padding:3px 0;font-size:12.5px;cursor:pointer;border-radius:6px}
+  .hbar-row:hover{background:var(--panel2)}
+  .hbar-row .lbl{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar-row .lbl .caret{color:var(--dim);display:inline-block;width:14px}
+  .src-detail{margin:4px 0 12px 14px;padding:10px 14px;border-left:2px solid var(--line);
+    background:#0c1320;border-radius:0 10px 10px 0;font-size:12px}
+  .src-detail .meta{color:var(--dim);margin-bottom:8px}
+  .src-detail h4{margin:10px 0 5px;font-size:11px;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--brain)}
+  .src-detail .kindrow{display:grid;grid-template-columns:190px 1fr 66px;gap:8px;
+    align-items:center;padding:2px 0}
+  .src-detail .kindrow .hbar{height:10px}
+  .src-detail table{font-size:11.5px}
+  .src-detail .sample{color:var(--dim);padding:2px 0;border-top:1px solid #16202f}
+  .src-detail .sample b{color:var(--ink);font-weight:600}
+  .src-detail .minichart svg{height:60px;width:100%;display:block}
+  .src-detail .err{color:var(--warn)}
+  .src-detail .kindrow.click, .src-detail tr.click{cursor:pointer}
+  .src-detail .kindrow.click:hover, .src-detail tr.click:hover td{background:var(--panel2)}
+  .sub-detail{margin:6px 0 10px 12px;padding:8px 12px;border-left:2px solid #2b4a6b;
+    background:#0a111c;border-radius:0 8px 8px 0}
+  .sub-detail h5{margin:8px 0 4px;font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--accent)}
+  .sub-detail .sess{display:flex;gap:12px;font-size:11.5px;padding:2px 0;
+    font-variant-numeric:tabular-nums;color:var(--dim)}
+  .sub-detail .sess b{color:var(--ink);font-weight:600}
+  .uptime-strip{width:100%;height:18px;display:block;margin:4px 0 2px}
+  .uptime-strip rect.sess-r{fill:#46b1ff;opacity:.85}
+  .uptime-strip rect.bg{fill:#0c1320}
+  .hbar{height:14px;border-radius:4px;background:#0c1320;overflow:hidden}
+  .hbar > i{display:block;height:100%;border-radius:4px 4px 4px 4px;background:var(--accent)}
+  .hbar-row .val{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+  .chart{position:relative;width:100%}
+  .chart svg{display:block;width:100%;height:170px}
+  details{margin-top:8px} summary{color:var(--dim);font-size:11.5px;cursor:pointer}
+  .foot{color:var(--dim);font-size:11px;text-align:center;margin-top:30px;line-height:1.6}
+  .loading{color:var(--dim);padding:40px;text-align:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:980px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📜 Logs</h1>
+  <span class="sub">live &amp; historical logging health — heartbeat, collection, volumes</span>
+  <span class="spacer"></span>
+  <span class="live"><span class="dot"></span><span id="clock">live</span></span>
+  <button class="ghost" onclick="location.href='/performance'">📈 Performance</button>
+  <button class="ghost" onclick="location.href='/'">← Mind</button>
+</header>
+<main>
+  <div id="liveBody"><div class="loading">reading the log fabric…</div></div>
+  <div id="histBody"></div>
+  <div class="foot">
+    Live = polled every 2s from the runtime heartbeat (1 row/second while the server is up),
+    the collector, and a coverage audit of every file under <b>var/</b>. Historical = the
+    unified log database (<b>var/logdb.sqlite</b>), re-ingested continuously by the
+    background collector. Charts show record counts (one measure, one hue); hover any bar
+    for exact values.
+  </div>
+</main>
+<script>
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtN = n => n==null ? '—' : Number(n).toLocaleString('en-US');
+const fmtB = b => b==null ? '—' : b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB';
+const fmtAge = s => s==null ? '—' : s < 60 ? s.toFixed(0)+'s' : s < 3600 ? (s/60).toFixed(0)+'m' : s < 86400 ? (s/3600).toFixed(1)+'h' : (s/86400).toFixed(1)+'d';
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js').then(m => { _cards = m.createMiniCard(); return _cards; });
+}
+
+// heartbeat state: icon + label + status color, never color alone
+const HB = {
+  beating:{ico:'💓', lbl:'beating', color:'var(--good)', s:'writing every second'},
+  stale:  {ico:'⚠️', lbl:'stale',   color:'var(--warn)', s:'heartbeat is late'},
+  down:   {ico:'⛔', lbl:'down',    color:'var(--bad)',  s:'server not writing'},
+  never:  {ico:'▫️', lbl:'no data', color:'var(--todo)', s:'no runtime log yet'},
+};
+
+function tile(k, v, unit, sub, color){
+  return `<div class="tile"><div class="k">${esc(k)}</div>
+    <div class="v" ${color?`style="color:${color}"`:''}>${v}<small>${unit?' '+esc(unit):''}</small></div>
+    ${sub?`<div class="s">${sub}</div>`:''}</div>`;
+}
+
+function renderLive(d){
+  const hb = d.heartbeat || {}, meta = HB[hb.state] || HB.never;
+  const beat = hb.beat || {};
+  let h = '';
+
+  // coverage banner: collected-or-flagged, checked every poll
+  const unc = (d.coverage && d.coverage.uncollected) || [];
+  if(unc.length){
+    h += `<div class="banner bad">⛔ <b>${unc.length} log file(s) under var/ are NOT collected:</b> `
+      + unc.map(u=>esc(u.path)).join(', ')
+      + ' — extend the source registry or move them into scan reach.</div>';
+  } else {
+    h += `<div class="banner good">✅ Every log-shaped file under var/ is collected `
+      + `(${d.coverage.collected} logs · ${d.coverage.state} state files · `
+      + `${d.coverage.projection} derived projections, of ${d.coverage.files_total} files audited).</div>`;
+  }
+
+  h += '<div class="seclabel"><h2>Live</h2><span class="note">polled every 2s</span></div>';
+  h += '<div class="tiles">';
+  h += tile('Heartbeat', `${meta.ico} ${meta.lbl}`, '',
+            hb.age_s!=null ? `last beat ${fmtAge(hb.age_s)} ago — ${meta.s}` : meta.s, meta.color);
+  h += tile('Requests / s', fmtN(beat.requests_1s ?? null), '',
+            beat.requests_total!=null ? fmtN(beat.requests_total)+' total this run' : '');
+  h += tile('Server uptime', beat.uptime_s!=null ? fmtAge(beat.uptime_s) : '—', '',
+            beat.pid ? 'pid '+beat.pid : '');
+  h += tile('DB records', fmtN(d.db.records), '', fmtB(d.db.bytes)+' on disk');
+  h += tile('Sources behind', fmtN(d.db.sources_behind), '',
+            d.db.sources_behind ? 'awaiting next collector pass' : 'database is current',
+            d.db.sources_behind ? 'var(--warn)' : 'var(--good)');
+  const col = d.collector;
+  h += tile('Collector', col ? fmtN(col.passes) : 'off', col ? 'passes' : '',
+            col ? (col.last_error ? '⚠️ '+esc(col.last_error)
+                                  : `+${fmtN(col.records_added)} records · every ${col.interval_s}s`)
+                : 'not running in this process',
+            col && col.last_error ? 'var(--warn)' : undefined);
+  if(col && col.embedder){
+    h += tile('Embedding', fmtN(col.chunks_embedded), 'chunks',
+              col.embed_error ? '⚠️ '+esc(col.embed_error)
+                              : `${esc(col.embedder)} · backlog ${fmtN(col.backlog)}`,
+              col.embed_error ? 'var(--warn)' : (col.backlog ? undefined : 'var(--good)'));
+  }
+  h += '</div>';
+
+  // per-source freshness
+  h += '<div class="seclabel"><h2>Sources</h2><span class="note">every collected log, freshest first</span></div>';
+  h += '<div class="card"><table><tr><th>source</th><th class="num">records</th>'
+     + '<th class="num">bad lines</th><th class="num">size</th><th class="num">file age</th>'
+     + '<th>ingest</th></tr>';
+  const rows = (d.sources||[]).slice().sort((a,b)=>a.file_age_s-b.file_age_s);
+  for(const s of rows){
+    const chip = s.pending ? '<span class="chip pend">⏳ pending</span>'
+                           : '<span class="chip ok">✓ current</span>';
+    const bad = s.bad_lines ? `<span style="color:var(--warn)">${fmtN(s.bad_lines)}</span>` : '0';
+    h += `<tr><td>${esc(s.source)}</td><td class="num">${fmtN(s.records)}</td>`
+       + `<td class="num">${bad}</td><td class="num">${fmtB(s.bytes)}</td>`
+       + `<td class="num">${fmtAge(s.file_age_s)}</td><td>${chip}</td></tr>`;
+  }
+  h += '</table></div>';
+  document.getElementById('liveBody').innerHTML = h;
+}
+
+// single-hue bar chart (one measure => one color; hover minicard; 2px gaps; rounded ends)
+function barChart(el, data, labelOf, valueOf, hue, unit='records'){
+  const W = el.clientWidth || 600, H = 170, padB = 18, padT = 8;
+  const vals = data.map(valueOf), max = Math.max(1, ...vals);
+  const n = data.length, bw = Math.max(1, (W - n*2) / n);
+  let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  // recessive baseline
+  s += `<line x1="0" y1="${H-padB}" x2="${W}" y2="${H-padB}" stroke="#243245" stroke-width="1"/>`;
+  data.forEach((d,i)=>{
+    const v = valueOf(d), bh = Math.max(v>0?2:0, (H-padB-padT) * v / max);
+    const x = i*(bw+2), y = H-padB-bh;
+    s += `<rect data-i="${i}" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2"
+           fill="${hue}" opacity="0.9"/>`;
+    // wider invisible hit target than the mark
+    s += `<rect data-i="${i}" class="hit" x="${x-1}" y="0" width="${bw+2}" height="${H-padB}"
+           fill="transparent"/>`;
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  const svg = el.querySelector('svg');
+  if (!svg) return;
+  const chartKey = el.id || 'chart';
+  getCards().then(cards => {
+    const resolveFromEvent = ev => {
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-i]') : null;
+      if (!t || !svg.contains(t)) return null;
+      const i = +t.dataset.i;
+      const d = data[i];
+      if (!d) return null;
+      const label = labelOf(d);
+      return {
+        id: chartKey + ':' + i,
+        title: label,
+        facts: [{ label: '', value: fmtN(valueOf(d)) + ' ' + unit }],
+        expand: [],
+        sensitive: false,
+      };
+    };
+    svg.addEventListener('pointermove', ev => {
+      cards.schedule(ev, () => resolveFromEvent(ev));
+    });
+    svg.addEventListener('pointerdown', ev => {
+      cards.schedule(ev, () => resolveFromEvent(ev));
+    });
+    svg.addEventListener('pointerleave', () => { cards.hide(); });
+  });
+}
+
+function fillDays(days){
+  // include zero days so gaps are visible as absences, not hidden
+  if(!days.length) return [];
+  const out = [], have = new Map(days.map(d=>[d.day,d.records]));
+  let cur = new Date(days[0].day+'T00:00:00Z');
+  const last = new Date(days[days.length-1].day+'T00:00:00Z');
+  while(cur <= last){
+    const key = cur.toISOString().slice(0,10);
+    out.push({day:key, records: have.get(key)||0});
+    cur.setUTCDate(cur.getUTCDate()+1);
+  }
+  return out;
+}
+
+function renderHist(d){
+  if(!d.available){
+    document.getElementById('histBody').innerHTML =
+      '<div class="banner warn">⚠️ No log database yet — the collector builds it on first pass.</div>';
+    return;
+  }
+  let h = '<div class="seclabel"><h2>Historical</h2><span class="note">from var/logdb.sqlite · refreshed each minute</span></div>';
+
+  h += '<div class="tiles">';
+  h += tile('Total records', fmtN(d.total_records), '', (d.sources||[]).length+' sources');
+  h += tile('Untimestamped', fmtN(d.no_ts_records), '',
+            d.no_ts_records ? '⚠️ rows with no ts field (beacon gap)' : 'all rows carry a timestamp',
+            d.no_ts_records ? 'var(--warn)' : 'var(--good)');
+  h += tile('Gap days', fmtN((d.gap_days||[]).length), '',
+            (d.gap_days||[]).length ? 'days with zero records' : 'no silent days',
+            (d.gap_days||[]).length ? 'var(--warn)' : 'var(--good)');
+  const vdb = d.vector_db || {};
+  h += tile('Vector DB', fmtN(vdb.vectors), '',
+            vdb.active_embedder ? esc(vdb.active_embedder)+' · in logdb.sqlite' : '');
+  h += tile('Embed backlog', fmtN(vdb.backlog_records), '',
+            vdb.backlog_records ? 'records awaiting interpret+embed' : 'vector db is current',
+            vdb.backlog_records ? 'var(--warn)' : 'var(--good)');
+  h += '</div>';
+
+  h += '<div class="grid2">';
+  h += `<div class="card"><div class="chead">Records per day
+          <span class="note">all sources · empty slots are gap days</span></div>
+        <div class="chart" id="dayChart"></div>
+        <details><summary>table view</summary><table id="dayTable"></table></details></div>`;
+  h += `<div class="card"><div class="chead">Records per hour
+          <span class="note">most recent ${ (d.by_hour||[]).length } active hours</span></div>
+        <div class="chart" id="hourChart"></div></div>`;
+  h += '</div>';
+
+  h += `<div class="card"><div class="chead">Records by source
+        <span class="note">totals with first/last activity</span></div><div id="srcBars"></div></div>`;
+
+  document.getElementById('histBody').innerHTML = h;
+
+  const days = fillDays(d.days||[]);
+  barChart(document.getElementById('dayChart'), days, x=>x.day, x=>x.records, '#46b1ff');
+  document.getElementById('dayTable').innerHTML =
+    '<tr><th>day</th><th class="num">records</th></tr>' +
+    days.map(x=>`<tr><td>${x.day}</td><td class="num">${fmtN(x.records)}</td></tr>`).join('');
+
+  const hours = (d.by_hour||[]).map(x=>({label:x.hour.replace('T',' ')+':00', records:x.records}));
+  barChart(document.getElementById('hourChart'), hours, x=>x.label, x=>x.records, '#46b1ff');
+
+  // per-source horizontal magnitude bars — click a row to expand its drill-down
+  const srcs = (d.sources||[]).slice().sort((a,b)=>b.records-a.records);
+  const maxR = Math.max(1, ...srcs.map(s=>s.records));
+  document.getElementById('srcBars').innerHTML = srcs.map((s,i)=>{
+    const span = (s.first_ts||'—').slice(0,10)+' → '+(s.last_ts||'—').slice(0,10);
+    return `<div class="hbar-row" data-src="${esc(s.source)}" data-i="${i}"
+        title="${esc(s.source)} · ${span} — click for details">
+      <span class="lbl"><span class="caret" id="caret-${i}">▸</span>${esc(s.source)}</span>
+      <div class="hbar"><i style="width:${(100*s.records/maxR).toFixed(2)}%"></i></div>
+      <span class="val">${fmtN(s.records)}</span></div>
+    <div class="src-detail" id="srcd-${i}" hidden></div>`;
+  }).join('');
+  document.querySelectorAll('#srcBars .hbar-row').forEach(row=>{
+    row.addEventListener('click', ()=>toggleSource(row.dataset.src, +row.dataset.i));
+  });
+}
+
+async function toggleSource(name, i){
+  const panel = document.getElementById('srcd-'+i);
+  const caret = document.getElementById('caret-'+i);
+  if(!panel.hidden){ panel.hidden = true; caret.textContent = '▸'; return; }
+  panel.hidden = false; caret.textContent = '▾';
+  if(panel.dataset.loaded) return;
+  panel.innerHTML = '<span class="meta">loading…</span>';
+  let d;
+  try{
+    const r = await fetch('/api/logs/source?name='+encodeURIComponent(name));
+    if(!r.ok){ panel.innerHTML = `<span class="err">no detail (${r.status})</span>`; return; }
+    d = await r.json();
+  }catch(e){ panel.innerHTML = '<span class="err">fetch failed</span>'; return; }
+  panel.dataset.loaded = '1';
+
+  let h = `<div class="meta">${fmtN(d.records)} records · ${d.files} file(s) · `
+        + `${(d.first_ts||'—').slice(0,16).replace('T',' ')} → `
+        + `${(d.last_ts||'—').slice(0,16).replace('T',' ')}</div>`;
+
+  const maxK = Math.max(1, ...d.kinds.map(k=>k.records));
+  h += '<h4>Kinds</h4>' + d.kinds.map(k=>{
+    const drill = k.kind === 'heartbeat';
+    return `
+    <div class="kindrow${drill?' click':''}" ${drill?`data-hb="1"`:''}
+        title="${drill?'click for sessions / uptime / load':'avg '+fmtN(k.avg_chars)+' chars'}">
+      <span class="lbl">${drill?'<span class="caret">▸</span>':''}${esc(k.kind)}</span>
+      <div class="hbar"><i style="width:${(100*k.records/maxK).toFixed(2)}%"></i></div>
+      <span class="val">${fmtN(k.records)}</span></div>`;
+  }).join('') + `<div class="sub-detail" id="hbd-${i}" hidden></div>`;
+
+  if((d.by_hour||[]).length > 1)
+    h += `<h4>Volume per hour (last ${d.by_hour.length} active)</h4>
+          <div class="minichart" id="srcchart-${i}"></div>`;
+
+  if(d.requests && d.requests.paths.length){
+    h += `<h4>Requests — ${fmtN(d.requests.total)} · statuses `
+       + Object.entries(d.requests.statuses).map(([s,n])=>`${s}:${fmtN(n)}`).join(' · ')
+       + '</h4><table><tr><th>path</th><th class="num">n</th><th class="num">median</th>'
+       + '<th class="num">p95</th><th class="num">total s</th></tr>'
+       + d.requests.paths.map(p=>`<tr class="click" data-path="${esc(p.path)}"
+             title="click for hourly trend + slowest calls"><td>▸ ${esc(p.path)}</td>
+           <td class="num">${fmtN(p.n)}</td><td class="num">${p.median_ms}ms</td>
+           <td class="num">${p.p95_ms}ms</td><td class="num">${p.total_s}</td></tr>`).join('')
+       + '</table>' + `<div class="sub-detail" id="pathd-${i}" hidden></div>`;
+  }
+
+  if((d.projects||[]).length > 1)
+    h += '<h4>Projects</h4><div class="meta">'
+       + d.projects.map(p=>`${esc(p.project)} (${fmtN(p.records)})`).join(' · ') + '</div>';
+
+  if((d.samples||[]).length){
+    h += '<h4>Latest</h4>' + d.samples.map(s=>`
+      <div class="sample"><b>${(s.ts||'').slice(5,16).replace('T',' ')}</b>
+        ${esc(s.kind||'')} — ${esc(s.preview||'')}</div>`).join('');
+  }
+  panel.innerHTML = h;
+  const cEl = document.getElementById('srcchart-'+i);
+  if(cEl){
+    const hrs = d.by_hour.map(x=>({label:x.hour.replace('T',' ')+':00', records:x.records}));
+    barChart(cEl, hrs, x=>x.label, x=>x.records, '#7cc4ff');
+  }
+  // third level: heartbeat sessions + per-path request trends
+  const hbRow = panel.querySelector('.kindrow[data-hb]');
+  if(hbRow) hbRow.addEventListener('click', ()=>toggleHeartbeats(name, i));
+  panel.querySelectorAll('tr.click').forEach(tr=>{
+    tr.addEventListener('click', ()=>togglePath(name, i, tr.dataset.path));
+  });
+}
+
+function fmtDur(s){
+  return s==null ? '—' : s < 90 ? s+'s' : s < 5400 ? (s/60).toFixed(0)+'m'
+       : (s/3600).toFixed(1)+'h';
+}
+const hhmm = ts => (ts||'').slice(5,16).replace('T',' ');
+
+async function toggleHeartbeats(name, i){
+  const panel = document.getElementById('hbd-'+i);
+  if(!panel.hidden){ panel.hidden = true; return; }
+  panel.hidden = false;
+  if(panel.dataset.loaded) return;
+  panel.innerHTML = '<span class="meta">reading heartbeats…</span>';
+  let d;
+  try{
+    const r = await fetch('/api/logs/source/heartbeats?name='+encodeURIComponent(name));
+    if(!r.ok){ panel.innerHTML = `<span class="err">no heartbeat detail (${r.status})</span>`; return; }
+    d = await r.json();
+  }catch(e){ panel.innerHTML = '<span class="err">fetch failed</span>'; return; }
+  panel.dataset.loaded = '1';
+
+  const L = d.load;
+  let h = `<div class="meta">${fmtN(d.beats)} beats · ${d.up_hours}h server-up · `
+        + `load p50 ${L.p50}/s · p95 ${L.p95}/s · max ${L.max}/s · `
+        + `${L.idle_pct}% idle seconds · busiest minute ${esc(L.busiest_minute.at)} `
+        + `(${fmtN(L.busiest_minute.requests)} reqs)</div>`;
+
+  // uptime strip: sessions as blocks across the source's time span
+  const t0 = Date.parse(d.sessions[0].start), t1 = Date.parse(d.sessions[d.sessions.length-1].end);
+  const span = Math.max(1, t1 - t0);
+  h += '<h5>Uptime</h5><svg class="uptime-strip" viewBox="0 0 1000 18" preserveAspectRatio="none">'
+     + '<rect class="bg" x="0" y="3" width="1000" height="12" rx="3"/>'
+     + d.sessions.map(s=>{
+         const x = 1000*(Date.parse(s.start)-t0)/span;
+         const w = Math.max(2, 1000*(Date.parse(s.end)-Date.parse(s.start))/span);
+         return `<rect class="sess-r" x="${x.toFixed(1)}" y="3" width="${w.toFixed(1)}"
+                  height="12" rx="3"><title>pid ${s.pid} · ${hhmm(s.start)} → ${hhmm(s.end)}
+ · ${fmtDur(s.dur_s)} · ${fmtN(s.requests)} reqs</title></rect>`;
+       }).join('') + '</svg>';
+
+  h += '<h5>Sessions</h5>' + d.sessions.slice().reverse().map(s=>`
+    <div class="sess"><b>pid ${s.pid}</b>
+      <span>${hhmm(s.start)} → ${hhmm(s.end)}</span><span>${fmtDur(s.dur_s)}</span>
+      <span>${fmtN(s.requests)} reqs</span><span>${s.errors||0} err5xx</span>
+      <span>threads ${s.threads_min}–${s.threads_max}</span></div>`).join('');
+
+  if((d.gaps||[]).length)
+    h += '<h5>Coverage gaps (&gt;30s silent)</h5>' + d.gaps.map(g=>`
+      <div class="sess err"><span>${hhmm(g.from)} → ${hhmm(g.to)}</span>
+      <span>${fmtDur(g.dur_s)} down</span></div>`).join('');
+  else
+    h += '<div class="meta" style="color:var(--good)">no coverage gaps — heartbeat unbroken</div>';
+
+  h += `<h5>Requests per hour (from beats)</h5><div class="minichart" id="hbchart-${i}"></div>`;
+  panel.innerHTML = h;
+  const hrs = (d.req_per_hour||[]).map(x=>({label:x.hour.replace('T',' ')+':00', v:x.requests}));
+  barChart(document.getElementById('hbchart-'+i), hrs, x=>x.label, x=>x.v, '#46d39a', 'requests');
+}
+
+async function togglePath(name, i, pathFam){
+  const panel = document.getElementById('pathd-'+i);
+  if(!panel.hidden && panel.dataset.path === pathFam){ panel.hidden = true; return; }
+  panel.hidden = false;
+  panel.dataset.path = pathFam;
+  panel.innerHTML = '<span class="meta">loading '+esc(pathFam)+'…</span>';
+  let d;
+  try{
+    const r = await fetch('/api/logs/source/path?name='+encodeURIComponent(name)
+                          +'&path='+encodeURIComponent(pathFam));
+    if(!r.ok){ panel.innerHTML = `<span class="err">no path detail (${r.status})</span>`; return; }
+    d = await r.json();
+  }catch(e){ panel.innerHTML = '<span class="err">fetch failed</span>'; return; }
+
+  let h = `<div class="meta"><b>${esc(d.path)}</b> — ${fmtN(d.n)} requests · statuses `
+        + Object.entries(d.statuses).map(([s,n])=>`${s}:${fmtN(n)}`).join(' · ') + '</div>';
+  h += `<h5>Median latency per hour (hover for n / p95)</h5>
+        <div class="minichart" id="pathchart-${i}"></div>`;
+  h += '<h5>Slowest individual calls</h5>' + d.slowest.map(s=>`
+    <div class="sess"><b>${s.ms}ms</b><span>${hhmm(s.ts)}</span>
+      <span>${esc(s.path)}</span><span>${s.status}</span></div>`).join('');
+  panel.innerHTML = h;
+  const hrs = (d.by_hour||[]).map(x=>({
+    label:`${x.hour.replace('T',' ')}:00 — n=${x.n}, p95 ${x.p95_ms}ms`, v:x.median_ms}));
+  barChart(document.getElementById('pathchart-'+i), hrs, x=>x.label, x=>x.v, '#ffb454', 'ms median');
+}
+
+async function pollLive(){
+  try{
+    const r = await fetch('/api/logs/status');
+    if(r.ok) renderLive(await r.json());
+  }catch(e){}
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+async function pollHist(){
+  try{
+    const r = await fetch('/api/logs/history?hours=48');
+    if(r.ok) renderHist(await r.json());
+  }catch(e){}
+}
+pollLive(); pollHist();
+setInterval(pollLive, 2000);
+setInterval(pollHist, 60000);
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

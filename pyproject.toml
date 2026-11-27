@@ -24,6 +24,14 @@ ui = ["fastapi>=0.110", "starlette>=1.2", "uvicorn>=0.29", "websockets>=12", "cr
 # Reading dropped PDF, Word and Excel files in the Mind-map dump zone. Optional: without it
 # the dump refuses those types with a message naming the missing library.
 files = ["pypdf>=4", "python-docx>=1.1", "openpyxl>=3.1"]
+# The full dashboard (`python -m omli.viz`, the desktop icon's target). Its server registers
+# the Studio labs at import, so Pillow, numpy and OpenCV are requirements of the server, not
+# extras of it. pywinpty backs the in-page terminal on Windows; psutil backs Processes and
+# Performance. The sign-in uses ed25519 keys, hence cryptography.
+dashboard = ["fastapi>=0.110", "starlette>=1.2", "uvicorn>=0.29", "websockets>=12",
+             "cryptography>=41", "psutil>=5.9", "pywinpty; sys_platform == 'win32'",
+             "pillow>=10", "numpy>=1.24", "opencv-python-headless>=4.8",
+             "pypdf>=4", "python-docx>=1.1", "openpyxl>=3.1", "claude-agent-sdk>=0.2"]
 
 # The UI's start command: `omli-ui serve`. It needs the ui extra; without it the command says
 # which package is missing. (`python -m omli.ui` also works, with the limit SECURITY.md states.)

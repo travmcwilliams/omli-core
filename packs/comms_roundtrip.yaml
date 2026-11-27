@@ -1,0 +1,101 @@
+# Wait policy for the terminal -> Slack -> terminal round trip.
+#
+# Plan of record: docs/design/terminal-slack-roundtrip.proposed.md, §"1. Timeout — keyed on
+# WHAT the session is blocked on" (signed off 2026-07-26, refined twice). Verbatim rule:
+# "10 minutes if it is waiting on my response to proceed with an end to end run, 2 minutes
+# waiting for next prompt, 5 minutes if user was asked a question and it is waiting for any
+# git actions or permissions."
+#
+# WHY THIS IS A PACK (Primitive 1). The durations are domain judgement about how long a human
+# takes to answer; the ENUM is structure. Core owns the enum, the floor rule and the matching;
+# this file owns every number and every word. Changing how long the hub waits must never be a
+# code change.
+#
+# WHY CORROBORATION EXISTS (Primitive 2). The wait_reason arrives alongside a model-written
+# summary, and a summarizer that can nominate `run_approval` can hold a terminal for ten
+# minutes by asserting it. So a reason worth more than the floor must be EARNED against the
+# options the session actually proposed: at least one option must name the kind of work the
+# reason claims. An unverifiable claim shortens the wait, never lengthens it — a too-short
+# wait costs latency and the Spec still stands, while a too-long wait blocks a terminal, and
+# across parallel sessions that compounds into real dead time.
+#
+# Terms are matched WHOLE-WORD and case-insensitively against each option's text. Being a
+# little generous here is safe by construction: the worst case is a longer wait on a question
+# that mentions running something, and the floor is always available as the answer.
+
+policy_id: comms_roundtrip
+policy_version: "1.1.0"
+
+# WHO MAY ANSWER. One id, checked deterministically; an empty value means "not configured"
+# and fails closed to nobody — never to anyone (omli.comms.reply.NO_OWNER). This lived as a
+# constant in scripts/comms_drain.py until 2026-07-29, which meant the answer to "whose
+# decisions does the chain record?" was a code edit in one caller, invisible to the other.
+#
+# Deliberately NOT a Slack user-id allowlist. The design record flags that as an inference
+# from R1 that "needs explicit confirmation before it is wired" (§"Two gaps"), and the value
+# below is a different namespace anyway: it is the identity a SURFACE presents (the drain's
+# configured owner, the viz session's username), not a Slack account. Keep it that way until
+# the allowlist question is answered on its own terms.
+answer:
+  owner: "trav"
+
+wait:
+  # The reason everything falls back to: unset, unrecognized, or claimed-but-uncorroborated.
+  # It is the floor because nothing is blocked on it — the session is merely idle.
+  floor_reason: next_prompt
+
+  # How long the poller sleeps between reads. Small enough that an interrupt is felt
+  # promptly, large enough not to spend the whole window on API calls.
+  poll_interval_seconds: 5
+
+  reasons:
+    next_prompt:
+      seconds: 120
+      description: finished; nothing is blocked, it is just idle
+      corroboration: []          # the floor is never claimed, so nothing needs proving
+
+    permission:
+      seconds: 300
+      description: asking about a git action or a permission grant
+      corroboration:
+        - git
+        - commit
+        - push
+        - pull
+        - merge
+        - rebase
+        - branch
+        - checkout
+        - cherry-pick
+        - revert
+        - tag
+        - pr
+        - permission
+        - permissions
+        - approve
+        - approval
+        - grant
+        - credential
+        - credentials
+        - token
+        - access
+
+    run_approval:
+      seconds: 600
+      description: holding a go/no-go before starting an end-to-end run
+      corroboration:
+        - run
+        - rerun
+        - re-run
+        - running
+        - pipeline
+        - end-to-end
+        - e2e
+        - suite
+        - execute
+        - launch
+        - deploy
+        - backfill
+        - sweep
+        - batch
+        - job

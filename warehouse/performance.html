@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMLi · Performance</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff; --todo:#5a708f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(#0a0e16,#0a0e16f0);
+    border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;
+    gap:14px;flex-wrap:wrap;backdrop-filter:blur(4px)}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{color:var(--dim);font-size:12px}
+  .ghost{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:7px 13px;font-size:12.5px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent)}
+  .spacer{flex:1}
+  .live{font-size:11px;color:var(--good)}
+  .live .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);
+    margin-right:5px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  main{padding:18px 22px 60px;max-width:1500px;margin:0 auto}
+  .seclabel{display:flex;align-items:baseline;gap:12px;margin:26px 2px 12px}
+  .seclabel:first-child{margin-top:6px}
+  .seclabel h2{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    margin:0;color:var(--brain)}
+  .seclabel .note{color:var(--dim);font-size:11.5px}
+  /* host tiles */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .tile .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .tile .v{font-size:24px;font-weight:800;margin-top:2px;line-height:1.1}
+  .tile .v small{font-size:12px;font-weight:600;color:var(--dim)}
+  .bar{height:6px;border-radius:4px;background:#0c1320;margin-top:9px;overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:4px;background:var(--accent);
+    transition:width .5s ease}
+  /* cards grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+  .chead{display:flex;align-items:center;gap:10px}
+  .cico{font-size:19px}
+  .cname{font-weight:700;font-size:14.5px}
+  .crole{color:var(--dim);font-size:11px;border:1px solid var(--line);border-radius:999px;
+    padding:1px 8px;margin-left:auto}
+  .cdesc{color:var(--dim);font-size:11.5px;margin-top:-3px}
+  .big{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 2px}
+  .big .m{min-width:74px}
+  .big .m .mv{font-size:21px;font-weight:800}
+  .big .m .mk{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px}
+  .rows{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;
+    border-top:1px solid #1a2434}
+  .row:first-child{border-top:none}
+  .row .rk{color:var(--dim)}
+  .row .rv{font-weight:700;font-variant-numeric:tabular-nums}
+  .row .rv.b{color:var(--brain)} .row .rv.g{color:var(--good)}
+  .row .rv.w{color:var(--warn)} .row .rv.r{color:var(--bad)}
+  .proc{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);
+    font-variant-numeric:tabular-nums;padding:1px 0}
+  .proc b{color:var(--ink);font-weight:600}
+  .empty{color:var(--todo);font-size:12px;font-style:italic}
+  .spark{width:100%;height:34px;display:block}
+  .tag{background:#0c1320;border:1px solid var(--line);border-radius:6px;padding:1px 7px;
+    font-size:11px;color:var(--brain);font-variant-numeric:tabular-nums}
+  .warnnote{background:#231607;border:1px solid #5b3f1d;color:var(--warn);border-radius:10px;
+    padding:9px 13px;font-size:12px;margin-top:10px;display:none}
+  .warnnote.on{display:block}
+  .foot{color:var(--dim);font-size:11px;text-align:center;margin-top:30px;line-height:1.6}
+  .loading{color:var(--dim);padding:40px;text-align:center}
+  /* workload orchestration panel */
+  .ocard{display:flex;flex-direction:column;gap:7px}
+  .ohostclass{border-color:var(--gov);background:linear-gradient(180deg,rgba(192,139,255,.07),var(--panel))}
+  .ohead{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .ohead b{font-size:13px}
+  .ofam{color:var(--dim);font-size:11px}
+  .omeas{margin-left:auto;color:var(--good);font-size:11px;font-weight:700;white-space:nowrap}
+  .ochips{display:flex;flex-wrap:wrap;gap:5px}
+  .ochip{font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);
+    color:var(--dim);background:#0c1320;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ochip.hot{color:var(--gov);border-color:#4a3a66;background:rgba(192,139,255,.1);font-weight:700}
+  .oreasons{margin:2px 0 0;padding-left:16px;color:var(--dim);font-size:11px;line-height:1.5}
+  .oreasons li{margin:1px 0}
+  .onote{color:var(--dim);font-size:11px}
+  .owarn{color:var(--warn);font-size:11px;border-top:1px dashed var(--line);padding-top:5px}
+  .obadge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+  .obadge.good{color:var(--good);border-color:#1f5a44;background:rgba(70,211,154,.1)}
+  .obadge.warn{color:var(--warn);border-color:#5a4420;background:rgba(255,180,84,.1)}
+  .obadge.bad{color:var(--bad);border-color:#5a2424;background:rgba(255,107,107,.1)}
+  .odown{color:var(--accent);font-size:11px;border-top:1px dashed var(--line);padding-top:5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 Performance</h1>
+  <span class="sub">resource &amp; throughput, broken out by OMLi's architecture</span>
+  <span class="spacer"></span>
+  <span class="live"><span class="dot"></span><span id="clock">live</span></span>
+  <button class="ghost" onclick="location.href='/'">← Mind</button>
+</header>
+<main>
+  <div id="body"><div class="loading">sampling the machine…</div></div>
+  <div class="foot">
+    Host = the whole box. Processes = host load attributed to OMLi's OS processes by role
+    (<b>inference</b> = the model runtime / Ollama, which owns the GPU; <b>serving</b> = this
+    uvicorn process; <b>orchestration</b> = watchers &amp; spawned tooling). Subsystems = the
+    in-process metrics registry, fed by the EventBus tap and the serving middleware.<br>
+    Polled every 2s over one request — this page adds no long-lived stream.
+  </div>
+</main>
+<script>
+const API = location.origin;
+const HOST = location.hostname;
+const fmt = (v,d=1)=> (v==null||isNaN(v)) ? '—' : Number(v).toFixed(d);
+const esc = (s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ROLE_META = {
+  inference:{ico:'🧠',color:'var(--gov)'},
+  serving:{ico:'🛰️',color:'var(--accent)'},
+  orchestration:{ico:'⚙️',color:'var(--warn)'},
+};
+
+let hist = [];  // compact rows for sparklines
+let orch = null;  // workload orchestration snapshot (host class + per-model plans)
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js').then(m => { _cards = m.createMiniCard(); return _cards; });
+}
+
+function bar(pct,color){
+  const w = Math.max(0,Math.min(100,pct||0));
+  return `<div class="bar"><i style="width:${w}%;background:${color||'var(--accent)'}"></i></div>`;
+}
+
+function tile(k,val,unit,pct,color){
+  const barAttrs = pct!=null
+    ? ` data-bar-label="${esc(k)}" data-bar-val="${esc(val+(unit?' '+unit:''))}"`
+    : '';
+  return `<div class="tile"${barAttrs}><div class="k">${esc(k)}</div>
+    <div class="v">${val}<small>${unit?(' '+unit):''}</small></div>
+    ${pct==null?'':bar(pct,color)}</div>`;
+}
+
+function hostTiles(h){
+  if(!h||!h.cpu) return '<div class="empty">host sample unavailable</div>';
+  const cpu=h.cpu, mem=h.mem, gpu=h.gpu, net=h.net||{}, disk=h.disk||{};
+  let t='';
+  t+=tile('CPU', fmt(cpu.percent), '%', cpu.percent, 'var(--accent)');
+  t+=tile('Memory', fmt(mem.percent), '%', mem.percent, 'var(--brain)');
+  if(gpu){
+    t+=tile('GPU', fmt(gpu.percent), '%', gpu.percent, 'var(--gov)');
+    t+=tile('GPU memory', fmt(gpu.used_gb), 'GB', gpu.total_gb?100*gpu.used_gb/gpu.total_gb:0, 'var(--gov)');
+    if(gpu.temp_c!=null) t+=tile('GPU temp', fmt(gpu.temp_c,0), '°C', null);
+  } else {
+    t+=tile('GPU', 'none', '', null);
+  }
+  t+=tile('CPU clock', fmt(cpu.freq_mhz,0), 'MHz', null);
+  t+=tile('Net ↓ / ↑', fmt(net.down_mbps)+' / '+fmt(net.up_mbps), 'Mbps', null);
+  t+=tile('Disk R / W', fmt(disk.read_mbs)+' / '+fmt(disk.write_mbs), 'MB/s', null);
+  t+=tile('Processes', h.procs!=null?h.procs:'—', '', null);
+  return t;
+}
+
+function roleCard(role, d){
+  const m = ROLE_META[role] || {ico:'▪',color:'var(--dim)'};
+  const gpu = d.gpu;
+  let procs = (d.procs||[]).slice(0,5).map(p=>
+    `<div class="proc"><span><b>${esc(p.name)}</b> · ${p.pid}</span>
+     <span>${fmt(p.cpu_pct)}% · ${fmt(p.rss_mb,0)} MB</span></div>`).join('');
+  let gpuBlock='';
+  if(gpu){
+    gpuBlock = `<div class="rows"><div class="row"><span class="rk">GPU util</span>
+      <span class="rv" style="color:var(--gov)">${fmt(gpu.percent)}%</span></div>
+      <div class="row"><span class="rk">GPU memory</span>
+      <span class="rv" style="color:var(--gov)">${fmt(gpu.used_gb)} / ${fmt(gpu.total_gb)} GB</span></div>
+      ${gpu.temp_c!=null?`<div class="row"><span class="rk">GPU temp</span>
+      <span class="rv">${fmt(gpu.temp_c,0)}°C</span></div>`:''}</div>`;
+  }
+  const cpuPct = fmt(d.cpu_pct);
+  return `<div class="card" data-bar-label="${esc(role)} CPU" data-bar-val="${esc(cpuPct+'%')}">
+    <div class="chead"><span class="cico">${m.ico}</span>
+      <span class="cname">${esc(role)}</span>
+      <span class="crole">${d.count||0} proc${d.count===1?'':'s'}</span></div>
+    <div class="big">
+      <div class="m"><div class="mv" style="color:${m.color}">${cpuPct}<small style="font-size:12px">%</small></div><div class="mk">CPU</div></div>
+      <div class="m"><div class="mv">${fmt(d.rss_mb,0)}<small style="font-size:12px"> MB</small></div><div class="mk">Memory</div></div>
+      <div class="m"><div class="mv">${d.threads||0}</div><div class="mk">Threads</div></div>
+    </div>
+    ${bar(d.cpu_pct, m.color)}
+    ${gpuBlock}
+    ${procs?`<div class="rows" style="margin-top:2px">${procs}</div>`:'<div class="empty">no processes</div>'}
+  </div>`;
+}
+
+function counterRows(counters){
+  const keys = Object.keys(counters||{}).sort();
+  if(!keys.length) return '';
+  return `<div class="rows">`+keys.map(k=>{
+    const short = k.split('.').slice(1).join('.') || k;
+    let cls = ''; if(k.includes('blocked')||k.includes('rejected')||k.includes('error')) cls='w';
+    else if(k.includes('passed')||k.includes('written')) cls='g';
+    return `<div class="row"><span class="rk">${esc(short)}</span>
+      <span class="rv ${cls}">${fmt(counters[k],0)}</span></div>`;
+  }).join('')+`</div>`;
+}
+
+function timerRows(timers){
+  const keys = Object.keys(timers||{}).sort();
+  if(!keys.length) return '';
+  return `<div class="rows">`+keys.map(k=>{
+    const t = timers[k]; const short = k.split(':').pop().split('.').slice(-2).join('.') || k;
+    return `<div class="row"><span class="rk">${esc(short)} <span style="color:var(--todo)">·${t.count}</span></span>
+      <span class="rv b">${fmt(t.p50,0)} / ${fmt(t.p95,0)} ms<span style="color:var(--todo);font-weight:400"> p50/p95</span></span></div>`;
+  }).join('')+`</div>`;
+}
+
+function subsystemCard(name, d){
+  const ICONS={'Artifact chain':'🧾','Gates & integrity':'🛡️','Model & inference':'🧠',
+    'Bridge & orchestration':'🌉','Serving & viz':'🛰️','Events':'📡'};
+  const cRows=counterRows(d.counters), tRows=timerRows(d.timers);
+  let gauges='';
+  if(d.gauges && Object.keys(d.gauges).length){
+    gauges=`<div class="rows">`+Object.keys(d.gauges).sort().map(k=>
+      `<div class="row"><span class="rk">${esc(k.split('.').slice(1).join('.'))}</span>
+       <span class="rv">${fmt(d.gauges[k],0)}</span></div>`).join('')+`</div>`;
+  }
+  const empty = !cRows && !tRows && !gauges;
+  return `<div class="card">
+    <div class="chead"><span class="cico">${ICONS[name]||'▪'}</span>
+      <span class="cname">${esc(name)}</span></div>
+    <div class="cdesc">${esc(d.description||'')}</div>
+    ${empty?'<div class="empty">no activity yet — run a pipeline to populate</div>':''}
+    ${gauges}${cRows}${tRows}
+  </div>`;
+}
+
+function sparkline(vals, color, attrs){
+  const attrStr = attrs || '';
+  const clean = vals.filter(v=>v!=null && !isNaN(v));
+  if(clean.length<2) return `<svg class="spark"${attrStr}></svg>`;
+  const W=100,H=34,pad=2;
+  const max=Math.max(...clean,0.0001), min=Math.min(...clean,0);
+  const rng=(max-min)||1;
+  const pts=vals.map((v,i)=>{
+    if(v==null||isNaN(v)) return null;
+    const x=pad+(W-2*pad)*(i/(vals.length-1));
+    const y=H-pad-(H-2*pad)*((v-min)/rng);
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).filter(Boolean).join(' ');
+  return `<svg class="spark"${attrStr} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5"/></svg>`;
+}
+
+function trendCard(label, field, color, unit){
+  const vals = hist.map(r=>r[field]);
+  const last = vals.length?vals[vals.length-1]:null;
+  const sparkAttrs = ` data-trend="${esc(field)}" data-label="${esc(label)}" data-unit="${esc(unit||'')}"`;
+  return `<div class="card">
+    <div class="chead"><span class="cname">${esc(label)}</span>
+      <span class="crole">${fmt(last, unit==='ms'?0:1)}${unit==='%'?'%':(unit==='ms'?' ms':'')}</span></div>
+    ${sparkline(vals,color,sparkAttrs)}</div>`;
+}
+
+// ── Workload orchestration: the best execution plan per local model, for THIS host ──
+// The knobs the planner chose, shown as chips, with the measured reasoning underneath.
+const _CHIP_ORDER = ['dtype','steps','distill_lora','vae','vae_tiling','attention_slicing',
+                     'offload','quant','max_params_b'];
+function orchChip(k,v){
+  if(v===true) v='on'; if(v===false) return '';
+  const hot = (k==='distill_lora'||k==='dtype');
+  return `<span class="ochip${hot?' hot':''}">${esc(k)}: ${esc(String(v))}</span>`;
+}
+const _CVERDICT = {fits:{c:'good',i:'✓'}, tight:{c:'warn',i:'⚠'}, insufficient:{c:'bad',i:'✗'}};
+function contentionBadge(ct){
+  if(!ct || ct.verdict==='unknown') return '';
+  const v=_CVERDICT[ct.verdict]||{c:'',i:'·'};
+  const rng = (ct.free_gb!=null&&ct.working_set_gb!=null) ? ` ${ct.free_gb}/${ct.working_set_gb}GB` : '';
+  return `<span class="obadge ${v.c}" title="${esc(ct.advice||'')}">${v.i} ${esc(ct.verdict)}${rng}</span>`;
+}
+function orchCard(p){
+  const cfg = p.config||{};
+  const keys = _CHIP_ORDER.filter(k=>k in cfg).concat(Object.keys(cfg).filter(k=>!_CHIP_ORDER.includes(k)&&k!=='note'&&k!=='warn'));
+  const chips = keys.map(k=>orchChip(k,cfg[k])).join('');
+  const reasons = (p.reasons||[]).map(r=>`<li>${esc(r.why)}</li>`).join('');
+  const meas = p.measured&&p.measured.gen_s!=null
+    ? `<span class="omeas">measured ${p.measured.gen_s}s/img</span>` : '';
+  const warn = cfg.warn ? `<div class="owarn">⚠ ${esc(cfg.warn)}</div>` : '';
+  const note = (!chips && cfg.note) ? `<div class="onote">${esc(cfg.note)}</div>` : '';
+  const ct = p.contention;
+  const cAdvice = (ct && ct.verdict && ct.verdict!=='fits' && ct.verdict!=='unknown' && ct.advice)
+    ? `<div class="owarn">${esc(ct.advice)}</div>` : '';
+  const dg = p.downgrade;
+  const dgLine = dg ? `<div class="odown">↓ auto-downgrade → <b>${esc(dg.rung_id)}</b> `
+    + `(${dg.fits?'fits now':'still tight'}): ${esc(dg.why)}</div>` : '';
+  return `<div class="card ocard">
+    <div class="ohead"><b>${esc(p.display||p.model_id)}</b>
+      <span class="ofam">${esc(p.label||'')}</span>${contentionBadge(ct)}${meas}</div>
+    <div class="ochips">${chips}</div>${note}${warn}${cAdvice}${dgLine}
+    ${reasons?`<ul class="oreasons">${reasons}</ul>`:''}</div>`;
+}
+function orchSection(){
+  if(!orch) return '';
+  if(!orch.ok) return `<div class="empty">orchestration unavailable${orch.error?': '+esc(orch.error):''}</div>`;
+  const hc = orch.host_class||{}; const t = hc.traits||{};
+  const freeChip = orch.free_vram_gb!=null
+    ? `<span class="ochip hot">${orch.free_vram_gb} GB free now</span>` : '';
+  const traitChips = freeChip + [
+    `vram: ${t.vram_gb!=null?t.vram_gb+' GB':'?'}`,
+    `bf16: ${t.bf16_native?'native':'emulated'}`,
+    `fp16: ${t.fp16_usable?'usable':'unsafe (black frames)'}`,
+  ].map(x=>`<span class="ochip">${esc(x)}</span>`).join('');
+  const notes = (hc.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('');
+  const cards = (orch.plans||[]).map(orchCard).join('');
+  return `
+    <div class="seclabel"><h2>Workload orchestration</h2>
+      <span class="note">the best execution plan for each local model on THIS machine — measured, not guessed</span></div>
+    <div class="card ohostclass">
+      <div class="ohead"><b>${esc(hc.label||hc.id||'host')}</b>
+        <span class="ofam">${esc(orch.gpu_name||'')}</span></div>
+      <div class="ochips">${traitChips}</div>
+      ${notes?`<ul class="oreasons">${notes}</ul>`:''}</div>
+    <div class="grid">${cards||'<div class="empty">no local models registered</div>'}</div>`;
+}
+
+function render(s){
+  const roles = (s.processes&&s.processes.roles)||{};
+  const subs = s.subsystems||{};
+  const serving = subs['Serving & viz']||{};
+  const sseGauges = serving.gauges||{};
+  // Honest socket pressure = open persistent SSE connections (each is one of the browser's
+  // ~6 per-host HTTP/1.1 sockets). Channel subscriptions can exceed this since one coalesced
+  // /api/live connection subscribes to several channels over a single socket.
+  const sseConns = sseGauges['sse.open_connections'];
+  const sseTotal = (sseConns!=null?sseConns:(sseGauges['sse.subscribers.total']||0));
+
+  const roleOrder=['inference','serving','orchestration'];
+  const roleCards = roleOrder.filter(r=>roles[r]).map(r=>roleCard(r,roles[r])).join('')
+    + Object.keys(roles).filter(r=>!roleOrder.includes(r)).map(r=>roleCard(r,roles[r])).join('');
+
+  const subOrder=['Artifact chain','Gates & integrity','Model & inference',
+    'Bridge & orchestration','Serving & viz','Events'];
+  const subCards = subOrder.filter(n=>subs[n]).map(n=>subsystemCard(n,subs[n])).join('');
+
+  const trends = [
+    trendCard('Host CPU','host_cpu','var(--accent)','%'),
+    trendCard('Host GPU','host_gpu','var(--gov)','%'),
+    trendCard('Serving CPU','serving_cpu','var(--accent)','%'),
+    trendCard('Inference CPU','inference_cpu','var(--gov)','%'),
+    trendCard('HTTP latency p95','http_p95','var(--good)','ms'),
+    trendCard('Inference p95','model_p95','var(--brain)','ms'),
+  ].join('');
+
+  const warn = sseTotal>=5
+    ? `<div class="warnnote on">⚠ ${sseTotal} persistent SSE connection(s) open server-side.
+       A browser allows only ~6 connections per host over HTTP/1.1 — past that, additional
+       pages/requests to <code>${esc(HOST)}</code> queue behind a socket and appear to "spin".
+       Close idle tabs. (Activity + pipeline are already coalesced onto one socket per page.)</div>`
+    : `<div class="warnnote"></div>`;
+
+  document.getElementById('body').innerHTML = `
+    <div class="seclabel"><h2>Host</h2><span class="note">the whole machine</span></div>
+    <div class="tiles">${hostTiles(s.host)}</div>
+
+    ${orchSection()}
+
+    <div class="seclabel"><h2>Processes · by architectural role</h2>
+      <span class="note">host load attributed to OMLi — where the CPU &amp; GPU actually go</span></div>
+    <div class="grid">${roleCards||'<div class="empty">no OMLi processes matched</div>'}</div>
+
+    <div class="seclabel"><h2>Subsystems · the pipeline</h2>
+      <span class="note">in-process throughput from the metrics registry</span></div>
+    ${warn}
+    <div class="grid">${subCards}</div>
+
+    <div class="seclabel"><h2>Trends</h2><span class="note">recent history (~15 min)</span></div>
+    <div class="grid">${trends}</div>`;
+}
+
+async function poll(){
+  try{
+    const r = await fetch(API+'/api/perf', {credentials:'same-origin'});
+    if(r.status===401){ location.href='/login'; return; }
+    const s = await r.json();
+    // maintain a client-side history for sparklines (compact fields mirror the server's)
+    const roles=(s.processes&&s.processes.roles)||{}; const host=s.host||{};
+    const timers=(s.subsystems&&s.subsystems['Serving & viz']&&s.subsystems['Serving & viz'].timers)||{};
+    const modelT=(s.subsystems&&s.subsystems['Model & inference']&&s.subsystems['Model & inference'].timers)||{};
+    hist.push({
+      host_cpu:(host.cpu||{}).percent, host_gpu:(host.gpu||{}).percent,
+      serving_cpu:(roles.serving||{}).cpu_pct, inference_cpu:(roles.inference||{}).cpu_pct,
+      http_p95:(timers['http.latency']||{}).p95||0,
+      model_p95:(modelT['model.invoke_ms']||{}).p95||0,
+    });
+    if(hist.length>240) hist.shift();
+    render(s);
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+  }catch(e){
+    document.getElementById('clock').textContent = 'reconnecting…';
+  }
+}
+
+// mini-cards: delegated once on persistent #body (children re-render every 2s)
+getCards().catch(()=>{});
+(function wireBodyCards(){
+  const body = document.getElementById('body');
+  const resolveFromEvent = ev => {
+    const spark = ev.target && ev.target.closest ? ev.target.closest('svg.spark[data-trend]') : null;
+    if (spark && body.contains(spark)) {
+      const field = spark.getAttribute('data-trend');
+      const label = spark.getAttribute('data-label') || field;
+      const unit = spark.getAttribute('data-unit') || '';
+      const vals = hist.map(r => r[field]);
+      if (!vals.length) return null;
+      const rect = spark.getBoundingClientRect();
+      const frac = rect.width > 0 ? (ev.clientX - rect.left) / rect.width : 0;
+      const i = Math.max(0, Math.min(vals.length - 1, Math.round(frac * (vals.length - 1))));
+      const v = vals[i];
+      let valStr;
+      if (v == null || isNaN(v)) valStr = '—';
+      else if (unit === '%') valStr = fmt(v, 1) + '%';
+      else if (unit === 'ms') valStr = fmt(v, 0) + ' ms';
+      else valStr = fmt(v, 1) + (unit ? (' ' + unit) : '');
+      return {
+        id: 'spark:' + field + ':' + i,
+        title: label,
+        facts: [
+          { label: '', value: valStr },
+          { label: 'sample', value: (i + 1) + ' / ' + vals.length },
+        ],
+        expand: [],
+        sensitive: false,
+      };
+    }
+    const barEl = ev.target && ev.target.closest ? ev.target.closest('[data-bar-label]') : null;
+    if (barEl && body.contains(barEl)) {
+      const label = barEl.getAttribute('data-bar-label');
+      const val = barEl.getAttribute('data-bar-val') || '';
+      return {
+        id: 'bar:' + label,
+        title: label,
+        facts: [{ label: '', value: val }],
+        expand: [],
+        sensitive: false,
+      };
+    }
+    return null;
+  };
+  body.addEventListener('pointermove', ev => {
+    if (_cards) _cards.schedule(ev, () => resolveFromEvent(ev));
+  });
+  body.addEventListener('pointerdown', ev => {
+    if (_cards) _cards.schedule(ev, () => resolveFromEvent(ev));
+  });
+  body.addEventListener('pointerleave', () => { if (_cards) _cards.hide(); });
+})();
+
+// Workload orchestration changes slowly (host class + rules); refresh it on load and every
+// ~15s so measured ledger results filter in, without polling it on the 2s host cadence.
+function fetchOrch(){
+  fetch(API+'/api/perf/orchestration',{credentials:'same-origin'})
+    .then(r=>r.status===401?null:r.json())
+    .then(d=>{ if(d){ orch=d; } })
+    .catch(()=>{});
+}
+fetchOrch(); setInterval(fetchOrch, 15000);
+
+// backfill sparklines from the server's persisted compact history, then go live
+fetch(API+'/api/perf/history?limit=240',{credentials:'same-origin'})
+  .then(r=>r.status===401?null:r.json())
+  .then(d=>{ if(d&&d.rows) hist = d.rows.slice(); })
+  .catch(()=>{})
+  .finally(()=>{ poll(); setInterval(poll, 2000); });
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

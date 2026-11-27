@@ -1,0 +1,73 @@
+# Theater registry — OFFLINE default (adapter: echo).
+#
+# The three model_ids the theater pack names (agent-a, agent-b, mediator) all resolve to
+# the deterministic EchoProvider, so `python -m omli.theater run` works with no Ollama and
+# tests touch no network. Swap to packs/model_registry.theater.ollama.yaml for real models.
+#
+# Echo entries are modeled as hosted/openai-compatible (dated pin, reproducible:false) since
+# the registry only sanctions sha256 pins for local-ollama; the adapter field routes to echo.
+metadata:
+  registry_id: "theater_registry_echo"
+  registry_version: "1.1.0"
+  authored_at: "2026-06-30T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "staging"
+  description: "Theater offline registry: two echo agents + an echo mediator."
+
+models:
+  - model_id: "agent-a"
+    display_name: "Agent A (echo)"
+    family: "echo"
+    provider_kind: "openai-compatible"
+    adapter: "echo"
+    endpoint: "echo://local"
+    pin: { ref: "echo-2026-06-30", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 8192
+      max_output_tokens: 2048
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.2 }
+
+  - model_id: "agent-b"
+    display_name: "Agent B (echo)"
+    family: "echo"
+    provider_kind: "openai-compatible"
+    adapter: "echo"
+    endpoint: "echo://local"
+    pin: { ref: "echo-2026-06-30", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 8192
+      max_output_tokens: 2048
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.3 }
+
+  - model_id: "mediator"
+    display_name: "Mediator (echo)"
+    family: "echo"
+    provider_kind: "openai-compatible"
+    adapter: "echo"
+    endpoint: "echo://local"
+    pin: { ref: "echo-2026-06-30", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 8192
+      max_output_tokens: 2048
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.1 }

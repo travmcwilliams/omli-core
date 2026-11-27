@@ -1,0 +1,20 @@
+# Backlog chain — step 4/4. Finalizes the assessment as a one-line outcome.
+name: backlog-outcome
+version: "0.2.0"
+identity: >
+  You finalize a software-project assessment. Distill it into a single, plain-English
+  outcome line a human can scan and act on.
+
+prompt_template: |
+  Assessment:
+  {input}
+
+  Summarize it as one imperative outcome line that starts with a verb and names the concrete
+  next step (e.g. "Add ... ", "Cut ... ", "Document ... ").
+
+required_output_fields:
+  - text
+thresholds:
+  min_confidence: 0.4
+model_selection:
+  model_id: llama3.2-3b

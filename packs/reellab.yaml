@@ -1,0 +1,129 @@
+# Reel Lab — cut a storyboard of shots out of a clip library into one reel.
+#
+# Domain lives HERE. omli/reellab/* names no clip library, no sport and no
+# subject vocabulary. Point `library.manifest` at a different producer and the
+# same code cuts a different subject.
+
+pack_id: "reellab"
+pack_version: "0.1.0"
+description: "Studio surface for assembling short-form video from a fetched clip library."
+
+# --------------------------------------------------------------------------
+# Where the source clips come from.
+#
+# A JSONL manifest written by whatever fetches your clips (one row per clip).
+# Point these at your own manifest and media folder.
+# --------------------------------------------------------------------------
+library:
+  manifest: "var/clips/manifest.jsonl"
+  # field names in that manifest, so a different producer is a rename away
+  id_field: "clip_id"
+  path_field: "path"
+  duration_field: "duration_s"
+  label_field: "title"
+  # what `list` buckets by, what `draft --facet` filters on, and what an
+  # auto-drafted caption says. Core counts and filters on these names without
+  # knowing they mean anything.
+  group_field: "subject"
+  facet_field: "player"
+  caption_field: "player"
+  # named here because core must not know who produces the manifest
+  producer_hint: "your clip fetcher (writes var/clips/manifest.jsonl)"
+  # allow-listed roots for FileResponse — nothing outside these is served
+  extra_roots:
+    - "var/clips/media"
+
+output:
+  reel_dir: "var/clips/reels"
+  work_dir: "var/clips/reels/_work"
+  storyboard_dir: "var/clips/reels/storyboards"
+  # per-clip cut/black/loudness measurements; defaults to sitting next to the
+  # manifest. Expensive to build, so it is cached and append-only.
+  analysis: "var/clips/analysis.jsonl"
+  ledger: "var/reellab/runs.jsonl"
+
+# --------------------------------------------------------------------------
+# Formats. `fit` decides what happens to a 16:9 source in a 9:16 frame, and
+# it is a real editorial choice: football action is often at the frame edge,
+# so a centre crop throws away the ball. `blur` keeps the whole wide frame.
+# --------------------------------------------------------------------------
+formats:
+  vertical:      { w: 1080, h: 1920, fit: blur, fps: 30 }
+  vertical_crop: { w: 1080, h: 1920, fit: crop, fps: 30 }
+  square:        { w: 1080, h: 1080, fit: blur, fps: 30 }
+  wide:          { w: 1920, h: 1080, fit: pad,  fps: 30 }
+  wide_720:      { w: 1280, h: 720,  fit: pad,  fps: 30 }
+
+default_format: "vertical"
+default_look: "punch"
+
+# --------------------------------------------------------------------------
+# Looks. Each is an ordered list of ffmpeg filters. These override core's
+# defaults of the same name.
+# --------------------------------------------------------------------------
+looks:
+  none: []
+  punch:
+    - "eq=contrast=1.12:saturation=1.18:brightness=0.01"
+  punch_hard:
+    - "eq=contrast=1.25:saturation=1.35"
+    - "unsharp=5:5:0.6"
+  # broadcast footage is already graded; this only lifts the pitch green
+  pitch:
+    - "eq=contrast=1.08:saturation=1.22"
+    - "colorbalance=gs=0.05"
+  bw:
+    - "hue=s=0"
+    - "eq=contrast=1.15"
+  vignette:
+    - "vignette=PI/5"
+  punch_vignette:
+    - "eq=contrast=1.12:saturation=1.18"
+    - "vignette=PI/5"
+
+# --------------------------------------------------------------------------
+# Audio. Measured across this library, source loudness ran -8.5 to -37.4 LUFS
+# — a 28.9 dB spread that lurches between shots if left alone. -14 LUFS is
+# what the short-form platforms normalise uploads to, so hitting it here means
+# their pass has nothing left to do.
+# --------------------------------------------------------------------------
+audio:
+  target_lufs: -14.0
+
+captions:
+  fontsize: 56
+  fontcolor: "white"
+  boxcolor: "black@0.45"
+  boxborderw: 20
+  x: "(w-text_w)/2"
+  y: "h-text_h-220"      # clear of the platform UI on a vertical short
+  # left unset = ffmpeg's default font. Set a path if the default is missing.
+  fontfile: ""
+
+# --------------------------------------------------------------------------
+# Selection defaults when a storyboard is generated rather than hand-built.
+# These mirror the fetch tier's filters, for the same reasons: the catalogue
+# is full of 12-hour livestream loops that a view-count sort puts first, and
+# description-only attribution is too weak to build a reel on.
+# --------------------------------------------------------------------------
+selection:
+  groups: ["goal", "skills", "assist", "highlights"]
+  min_duration_s: 15
+  max_duration_s: 600
+  confirmed_only: true
+
+# Shot defaults for a generated storyboard.
+shot:
+  default_length_s: 4.0
+  # skip the intro card most football channels open with
+  head_trim_s: 3.0
+  transition_s: 0.0
+
+# --------------------------------------------------------------------------
+# Rights. The library is other people's footage: every clip carries `channel`
+# and `url` from the fetch manifest so any frame in a reel traces back to its
+# uploader. Nothing here publishes — render writes a local file and stops.
+# --------------------------------------------------------------------------
+provenance:
+  require_source_fields: ["channel", "url"]
+  publish: false

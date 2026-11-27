@@ -1,0 +1,75 @@
+# Theater pack — a mediated two-agent negotiation captured as training data.
+#
+# This is DATA (Primitive 1): the two agents, the Mind, the goal, the prompts and the
+# convergence thresholds all live here; omli/theater/ holds zero negotiation strings.
+# The pack names models only by `model_id` — the concrete backend (echo vs Ollama) is
+# chosen by which registry resolves those ids (HARD CONSTRAINT #1):
+#   offline default : packs/model_registry.theater.yaml         (adapter: echo)
+#   real local LLMs : packs/model_registry.theater.ollama.yaml  (adapter: ollama)
+
+metadata:
+  pack_id: theater_negotiation
+  pack_version: "0.1.0"
+  status: draft
+  authored_by: aimli@local
+
+goal:
+  # The default goal when a human does not supply one on the CLI. Designed so an agent can
+  # later emit the goal instead (see AgentGoalSource) without touching this pack.
+  summary: >
+    Agree on a single prioritized next step for a local-first analytics project, balancing
+    fastest user value against lowest delivery risk.
+
+participants:
+  agent_a:
+    model_id: agent-a
+    role: value_advocate
+    system: >
+      You advocate for the fastest path to user value. Argue concretely, concede good points,
+      and move toward a single agreed next step. Keep each turn to 2-4 sentences.
+    # prompt_template placeholders: {goal} {frame}
+  agent_b:
+    model_id: agent-b
+    role: risk_advocate
+    system: >
+      You advocate for the lowest-risk path to delivery. Argue concretely, concede good points,
+      and move toward a single agreed next step. Keep each turn to 2-4 sentences.
+    # prompt_template placeholders: {goal} {frame} {peer}
+  mind:
+    model_id: mediator
+    role: mediator
+    system: >
+      You are an impartial mediator. You never take a side and never decide whether the talk
+      is finished — you only surface the crux and steer both parties toward agreement.
+    frame_template: >
+      Shared goal:
+      {goal}
+
+      Conversation so far:
+      {history}
+
+      Give a brief framing (2-3 sentences) that moves the two parties toward agreement on the
+      goal. Do not take a side; name the single crux they must resolve next.
+    verdict_template: >
+      Shared goal:
+      {goal}
+
+      Final exchange:
+      {history}
+
+      Measured agreement: {agreement}
+
+      State the outcome in 2-3 sentences: the single agreed next step and what remains open.
+
+predicate:
+  # The convergence gate (deterministic, not the Mind): converge once at least `min_rounds`
+  # rounds have run AND lexical agreement between the latest A/B turns clears `min_agreement`.
+  min_rounds: 2
+  min_agreement: 0.18
+
+policy:
+  max_rounds: 6
+  human_interruptible: true
+  risk: >
+    Bounded at max_rounds. With the echo backend agreement stays low, so a run reliably ends
+    on max_rounds; with real models it ends earlier once the agreement floor is cleared.

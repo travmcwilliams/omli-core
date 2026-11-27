@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OMLi — Sign in</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:30px 30px 26px;width:330px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+  h1{font-size:20px;margin:0 0 4px;letter-spacing:.5px;font-weight:600}
+  h1 b{color:var(--accent)}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:22px}
+  label{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--dim);margin:14px 0 5px}
+  input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    color:var(--ink);padding:10px 12px;font-size:14px;outline:none}
+  input:focus{border-color:var(--accent)}
+  button{width:100%;margin-top:22px;background:var(--accent);color:#04121f;border:0;
+    border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .err{color:var(--bad);font-size:12px;margin-top:14px;min-height:16px}
+  .hint{color:var(--dim);font-size:11px;margin-top:18px;border-top:1px solid var(--line);
+    padding-top:12px}
+  code{background:var(--panel2);border-radius:4px;padding:1px 5px;color:var(--brain)}
+</style>
+</head>
+<body>
+  <form class="card" id="form" autocomplete="on">
+    <h1>OML<b>i</b> — Sign in</h1>
+    <div class="sub">Secure, audited access to the Mind.</div>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" autofocus />
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" />
+    <button id="go" type="submit">Sign in</button>
+    <div class="err" id="err"></div>
+    <div class="hint">No account yet? An admin seeds the first one with
+      <code>python -m omli.identity create-admin &lt;you&gt;</code>.</div>
+  </form>
+<script>
+const form = document.getElementById('form');
+const err  = document.getElementById('err');
+const go   = document.getElementById('go');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  err.textContent = '';
+  go.disabled = true;
+  try {
+    const r = await fetch('/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('u').value,
+        password: document.getElementById('p').value,
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.ok) { window.location.href = '/'; return; }
+    err.textContent = data.error || 'Sign in failed.';
+  } catch (_) {
+    err.textContent = 'Network error — is the server running?';
+  } finally {
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

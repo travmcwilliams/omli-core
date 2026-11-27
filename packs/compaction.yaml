@@ -1,0 +1,17 @@
+# Lesson-memory compaction policy — thresholds are data, not code (Primitive 1).
+#
+# Consumed by omli/agents/consolidation.py. Deterministic compaction groups APPROVED
+# lessons by (project, category) for the categories named here and re-renders each
+# group as one Consolidation record (append-only successor; originals untouched).
+# Only deterministic consolidations auto-supersede; model-written ones need approval.
+compaction_version: 1
+lessons:
+  # Categories eligible for deterministic grouping. These are mechanical/record-keeping
+  # lesson families (retro ship-logs and metrics summaries) — behavioral categories
+  # (bug, gap, reliability, process/*) are deliberately NOT eligible: distilling those
+  # changes meaning, so it goes through the model path + human approval instead.
+  eligible_categories: [win, summary]
+  # A group smaller than this is left alone — compaction must earn its indirection.
+  min_group: 3
+  # Each source lesson contributes at most this many characters to the rendered text.
+  snippet_chars: 140

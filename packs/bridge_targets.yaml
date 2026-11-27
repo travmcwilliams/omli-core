@@ -1,0 +1,29 @@
+# Bridge targets — the LOCAL-TOOL dispatch table: the ONLY place a local subprocess tool is
+# named (data, not code). omli/bridge/ stays generic (Primitive 1); each target here
+# describes how to invoke a local tool and where to read its result back.
+#
+# SCOPE BOUNDARY: these are LOCAL subprocess tools (cwd + argv), not external targets. An
+# EXTERNAL target belongs in the Connection Registry (packs/connection_registry.example.yaml).
+#
+# argv templating tokens: {python} {data} {name} {task} {description} {target} {from_stage}
+#   {through} {split_strategy}
+# result/leaderboard path tokens: {project_id}
+
+metadata:
+  pack_id: bridge_targets
+  pack_version: "0.1.0"
+  status: draft            # draft | staging | production
+  authored_by: omli
+
+targets:
+  # A harmless example that only prints. Replace it with your own tool.
+  example-tool:
+    description: "Example local tool (prints its task and exits)."
+    cwd: "."
+    argv:
+      - "{python}"
+      - "-c"
+      - "import sys; print('Created project: example'); print('Completed stages: ' + sys.argv[1])"
+      - "{task}"
+    project_id_pattern: "(?:Created|Loaded) project:\\s*(\\S+)"
+    completed_pattern: "Completed stages:\\s*(.+)"

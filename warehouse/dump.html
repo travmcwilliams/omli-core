@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLi · Dump</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;--core:#46b1ff;--explore:#c48cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:0 18px;height:52px;background:#101820ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:16px;font-weight:700}#top h1 b{color:var(--accent)}
+#top .sp{flex:1}
+#top .nav a{color:var(--dim);font-size:12px;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:8px;margin-left:6px}
+#top .nav a:hover{border-color:var(--accent);color:var(--ink);text-decoration:none}
+#wrap{max-width:1120px;margin:0 auto;padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0006}
+.card h2{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:9px}
+.card h2 .tag{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#04121f;background:var(--accent);padding:2px 8px;border-radius:7px;font-weight:800}
+.card .sub{color:var(--dim);font-size:11px;margin:0 0 14px}
+.muted{color:var(--dim)}
+.err{color:var(--bad);font-size:12px;background:#2a1414;border:1px solid #5a2a2a;border-radius:8px;padding:8px 10px;margin-top:8px}
+textarea#dump{width:100%;min-height:150px;resize:vertical;background:#0a0e14;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px;font:inherit;font-size:13px}
+#dumpCard.hot{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,0 6px 20px #0006}
+#dumpCard.hot textarea#dump{border-color:var(--accent);border-style:dashed}
+#dropStatus{font-size:11px;margin-top:6px}
+#dropStatus .fline{color:var(--dim)}
+#dropStatus .fline b{color:var(--ink);font-weight:600}
+#dropStatus .fline.bad{color:var(--warn)}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.btn{background:var(--accent);color:#04121f;border:none;border-radius:9px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+.spin{color:var(--accent);font-size:12px}.saved{color:var(--good);font-size:12px;font-weight:600}
+/* pool columns */
+#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.pool{background:#0e1622;border:1px solid var(--line);border-radius:12px;padding:12px}
+.pool h3{margin:0 0 2px;font-size:12px;display:flex;align-items:center;gap:8px}
+.pool .cnt{font-size:10px;color:var(--dim);background:#14243a;border-radius:10px;padding:1px 7px}
+.pool .desc{font-size:10px;color:var(--dim);margin:0 0 8px}
+.item{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+.item .lbl{font-weight:600;font-size:12px;margin-bottom:3px}
+.item .txt{font-size:11px;color:var(--dim);white-space:pre-wrap;margin-bottom:6px}
+.item .ctl{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.item select{background:#0a0e14;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:3px 5px;font:inherit;font-size:11px}
+.phi{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.phi span{padding:3px 9px;font-size:10px;font-weight:700;cursor:pointer;color:var(--dim)}
+.phi span.on.core{background:var(--core);color:#04121f}
+.phi span.on.explore{background:var(--explore);color:#04121f}
+.tagpill{font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid var(--line);color:var(--dim);cursor:pointer}
+.tagpill.on{background:var(--good);border-color:var(--good);color:#04121f}
+.tagpill.sug{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.tagpill.sug.on{background:var(--good);border-color:var(--good);border-style:solid;color:#04121f}
+.tagpill.more{border-style:dotted}
+.tagbox{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.empty{color:var(--dim);font-size:11px;padding:6px 2px}
+/* ✦ = suggested by the hub (grounded in this project's backlog/roadmap/docs) */
+.schips{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 4px}
+.schip{font-size:10px;padding:2px 8px;border-radius:9px;border:1px dashed var(--accent);color:var(--accent);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schip:hover{background:var(--accent);color:#04121f;border-style:solid}
+.schip::before{content:"✦ ";opacity:.7}
+.rel{margin-top:7px;border-top:1px dotted var(--line);padding-top:5px}
+.rel .rhead{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:3px}
+.rel .rline{font-size:10px;color:var(--dim);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel .rline b{color:var(--ink);font-weight:600}
+.rel .rst{font-size:8px;font-weight:800;text-transform:uppercase;padding:0 5px;border-radius:8px;color:#04121f;background:var(--warn);margin-right:4px}
+.rel .rst.done{background:var(--good)}.rel .rst.doing{background:var(--accent)}
+.optwait{font-size:10px;color:var(--dim);font-style:italic}
+/* clarify (backlog-destined items) */
+.clar{margin-top:8px;border-top:1px dashed var(--line);padding-top:7px}
+.clar .chead{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;color:var(--dim);margin-bottom:6px}
+.clar .cbadge{font-size:9px;font-weight:800;padding:1px 8px;border-radius:10px;background:var(--warn);color:#04121f}
+.clar .cbadge.done{background:var(--good)}
+.clar .q{margin-bottom:6px}
+.clar .q .qp{font-size:10px;color:var(--dim);margin-bottom:2px}
+.clar input[type=text],.clar textarea{width:100%;background:#0a0e14;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:4px 7px;font:inherit;font-size:11px}
+.clar textarea{min-height:34px;resize:vertical}
+.clar .opts{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.clar .opts span{padding:3px 9px;font-size:10px;font-weight:700;cursor:pointer;color:var(--dim)}
+.clar .opts span.on{background:var(--accent);color:#04121f}
+.clar .hint{font-size:10px;color:var(--warn)}
+/* restored-draft banner */
+#draftBar{display:none;align-items:center;gap:10px;font-size:11px;color:var(--warn);
+  background:#241c10;border:1px solid #4a3a1c;border-radius:9px;padding:7px 11px;margin-bottom:12px}
+#draftBar b{color:var(--ink)}
+#draftBar .sp{flex:1}
+#draftBar button{background:transparent;border:1px solid var(--line);color:var(--dim);
+  border-radius:7px;padding:3px 9px;font:inherit;font-size:11px;cursor:pointer}
+#draftBar button:hover{border-color:var(--accent);color:var(--ink)}
+/* history / needs-input */
+#histFilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px}
+#histFilters input,#histFilters select{background:#0a0e14;border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:5px 8px;font:inherit;font-size:11px}
+#histFilters input{flex:1;min-width:150px}
+.hcount{font-size:10px;color:var(--dim);background:#14243a;border-radius:10px;padding:2px 8px}
+.hcount.warn{background:#3a2a12;color:var(--warn)}
+.hrow{display:flex;gap:9px;align-items:flex-start;border-bottom:1px solid #16202e;padding:8px 2px}
+.hrow:last-child{border-bottom:none}
+.hrow .hmain{flex:1;min-width:0}
+.hrow .hlbl{font-size:12px;font-weight:600;margin-bottom:2px}
+.hrow .htxt{font-size:11px;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+.hrow .hmeta{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px}
+.hrow .hmeta span{font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;
+  border:1px solid var(--line);color:var(--dim)}
+.hrow .hmeta span.pool{border-color:var(--accent);color:var(--accent)}
+.hrow .hmeta span.core{border-color:var(--core);color:var(--core)}
+.hrow .hmeta span.explore{border-color:var(--explore);color:var(--explore)}
+.hrow .hmeta span.need,.hrow .hmeta a.need{background:var(--warn);border-color:var(--warn);color:#04121f}
+.hrow .hmeta a.need{font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid var(--warn);text-decoration:none}
+.hrow .hmeta a.need:hover{filter:brightness(1.1);text-decoration:none}
+.hrow .hmeta button.hdone{font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;
+  background:transparent;border:1px solid var(--good);color:var(--good);cursor:pointer;font-family:inherit}
+.hrow .hmeta button.hdone:hover{background:var(--good);color:#04121f}
+.hrow .hmeta button.hdone[disabled]{opacity:.5;cursor:default}
+.hrow .hmeta button.hwork{font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;
+  background:transparent;border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-family:inherit}
+.hrow .hmeta button.hwork:hover{background:var(--accent);color:#04121f}
+.hrow .hmeta button.hwork[disabled]{opacity:.5;cursor:default}
+.hrow .hmeta span.done{border-color:var(--good);color:var(--good)}
+.hrow .hmeta span.ready{border-color:var(--good);color:var(--good)}
+.hrow .hwhen{font-size:10px;color:var(--dim);white-space:nowrap;padding-top:2px}
+#needBox{border:1px solid #4a3a1c;background:#1c1710;border-radius:11px;padding:10px 12px;margin-bottom:14px}
+#needBox .nhead{font-size:11px;font-weight:700;color:var(--warn);margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>OMLi · <b>Dump</b></h1>
+  <span class="muted" style="font-size:11px">type or paste anything — OMLi sorts each line into a pool; you adjust, then stage</span>
+  <span class="sp"></span>
+  <span class="nav"><a href="/backlog">🗂 Backlog</a><a href="/intake">📥 Files</a><a href="/">Home</a></span>
+</div>
+
+<div id="wrap">
+  <div id="draftBar">
+    <span>↩ Restored your unstaged draft from <b id="draftWhen">earlier</b> — nothing was filed; review and stage it.</span>
+    <span class="sp"></span>
+    <button id="draftDrop">Discard draft</button>
+  </div>
+
+  <div class="card" id="dumpCard">
+    <h2><span class="tag">1</span> Dump <span class="muted" style="font-weight:400;font-size:11px">— one thought per line; blank lines are fine</span></h2>
+    <p class="sub">Paste a brain-dump — or drag files from your desktop (TXT · MD · PDF · DOCX · XLSX · CSV · JSON · logs); their text lands here for you to trim. OMLi proposes a pool + a core/explore label + tags for each line. Nothing is filed until you review and stage it.</p>
+    <textarea id="dump" placeholder="Build an omli monitor with slack capability&#10;Might need an assistant&#10;I'd like deeper analysis into gpu usage&#10;&#10;…or drop files anywhere on this card"></textarea>
+    <input id="dumpFile" type="file" multiple hidden/>
+    <div id="dropStatus"></div>
+    <div class="row">
+      <button id="sortBtn" class="btn">⇢ Sort</button>
+      <button id="fileBtn" class="btn ghost" title="Read text out of files into the dump">📎 Add files</button>
+      <span id="sortStatus" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card" id="boardCard" hidden>
+    <h2><span class="tag">2</span> Review &amp; steer <span class="muted" style="font-weight:400;font-size:11px">— drag between pools via the dropdown; toggle core/explore; edit tags</span></h2>
+    <p class="sub">Each item is a suggestion. Move it, retag it, flip its phi label — then stage the lot into the review queue (a later step promotes items to their real home).</p>
+    <div id="board"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="stageBtn" class="btn">✓ Stage all to review queue</button>
+      <span id="stageStatus" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card" id="histCard">
+    <h2><span class="tag">3</span> History <span class="muted" style="font-weight:400;font-size:11px">— everything you have staged, read back from the artifact chain</span></h2>
+    <p class="sub">Staged items are immutable artifacts, so this survives a refresh, a restart, and a week away. Items still waiting on an answer are listed first — answer them on the backlog.</p>
+    <div id="needBox" hidden></div>
+    <div id="histFilters">
+      <input id="histQ" type="text" placeholder="search staged notes…"/>
+      <select id="histPool"><option value="">— any pool —</option></select>
+      <select id="histProject"><option value="">— any project —</option></select>
+      <button id="histRefresh" class="btn ghost">↻</button>
+      <span id="histCounts" class="hcount">—</span>
+    </div>
+    <div id="histList"><div class="empty">loading…</div></div>
+  </div>
+</div>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+let CFG = { pools:[], phi:['core','explore'], default_phi:'explore', tags:[], projects:[], max_tags:5,
+            clarify:{scope_levels:[], questions:[]} };
+let ITEMS = [];   // the working set of sorted items (mutated as the user steers)
+
+// --- clarify helpers: backlog-destined items answer a short pack-defined checklist ---
+const isBacklogPool = id => (CFG.pools||[]).some(p=>p.id===id && p.backlog);
+const answerOf = (item,f) => f==='project' ? (item.project||'') : ((item.answers||{})[f]||'');
+function openQuestions(item){
+  return ((CFG.clarify||{}).questions||[]).filter(q=>{
+    if(q.when && answerOf(item, q.when.field)!==q.when.equals) return false;
+    return !String(answerOf(item, q.field)).trim();
+  });
+}
+
+async function loadCfg(){
+  try{ CFG = await (await fetch('/api/intake/pools')).json(); }catch(e){}
+}
+
+// --- draft survival ---------------------------------------------------------------------
+// A sort is a SUGGESTION: it is deliberately never persisted server-side (an unconfirmed
+// model proposal must not enter the artifact chain). But losing it to a stray refresh is
+// its own bug, so the working board lives in localStorage until it is staged or discarded.
+const DRAFT_KEY = 'omli.dump.draft.v1';
+const TRANSIENT = ['_opts','_optsPending','_optsSeq','_tagsExpanded'];   // per-render state, not content
+let draftTimer = null;
+
+function saveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(()=>{
+    try{
+      const text = $('#dump').value;
+      if(!text.trim() && !ITEMS.length){ localStorage.removeItem(DRAFT_KEY); return; }
+      const items = ITEMS.map(it=>{ const c={...it}; TRANSIENT.forEach(k=>delete c[k]); return c; });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({v:1, at:Date.now(), text, items}));
+    }catch(e){}   // private mode / quota: the board still works, it just won't survive
+  }, 250);
+}
+function clearDraft(){ clearTimeout(draftTimer); try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+
+const AGO = [[86400e3,'d'],[3600e3,'h'],[60e3,'m']];
+function ago(ms){
+  const d = Date.now()-ms;
+  for(const [unit,s] of AGO){ if(d>=unit) return Math.floor(d/unit)+s+' ago'; }
+  return 'just now';
+}
+
+function restoreDraft(){
+  let d; try{ d = JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); }catch(e){ return; }
+  if(!d || (!String(d.text||'').trim() && !(d.items||[]).length)) return;
+  $('#dump').value = d.text||'';
+  ITEMS = Array.isArray(d.items) ? d.items : [];
+  if(ITEMS.length){ $('#boardCard').hidden=false; renderBoard(); }
+  $('#draftWhen').textContent = d.at ? ago(d.at) : 'earlier';
+  $('#draftBar').style.display = 'flex';
+}
+
+async function doSort(){
+  const text = $('#dump').value;
+  if(!text.trim()){ $('#sortStatus').className='err'; $('#sortStatus').textContent='nothing to sort'; return; }
+  $('#sortBtn').disabled=true; $('#sortStatus').className='spin'; $('#sortStatus').textContent='OMLi is sorting…';
+  try{
+    const r = await fetch('/api/intake/sort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const d = await r.json();
+    if(!d.ok){ throw new Error(d.error||'sort failed'); }
+    ITEMS = d.items;
+    $('#sortStatus').className='saved'; $('#sortStatus').textContent=ITEMS.length+' item(s) sorted';
+    $('#boardCard').hidden=false; renderBoard();
+  }catch(e){ $('#sortStatus').className='err'; $('#sortStatus').textContent=e.message; }
+  $('#sortBtn').disabled=false;
+}
+
+function poolSelect(item){
+  const sel = el('select');
+  for(const p of CFG.pools){ const o=el('option',null,esc(p.label)); o.value=p.id; if(item.pool===p.id)o.selected=true; sel.appendChild(o); }
+  sel.onchange = ()=>{ item.pool=sel.value; renderBoard(); };   // re-group on move
+  return sel;
+}
+function phiToggle(item){
+  const w = el('span','phi');
+  for(const p of CFG.phi){ const s=el('span',(item.phi===p?'on ':'')+p, p); s.onclick=()=>{ item.phi=p; renderBoard(); }; w.appendChild(s); }
+  return w;
+}
+function tagBox(item){
+  const box = el('div','tagbox');
+  const chosen = new Set(item.tags||[]);
+  const sug = new Set(item.suggested_tags||[]);
+  // suggested first (✦ dashed), then the rest; collapse the long tail when the registry grows
+  const ordered = [...CFG.tags].sort((a,b)=>(sug.has(b)-sug.has(a)));
+  const tail = ordered.filter(t=>!sug.has(t)&&!chosen.has(t));
+  const collapse = CFG.tags.length>8 && !item._tagsExpanded;
+  for(const t of ordered){
+    if(collapse && tail.includes(t)) continue;
+    const p = el('span','tagpill'+(sug.has(t)?' sug':'')+(chosen.has(t)?' on':''), (sug.has(t)&&!chosen.has(t)?'✦ ':'')+esc(t));
+    p.title = sug.has(t)?'suggested for this note':'';
+    p.onclick=()=>{ if(chosen.has(t))chosen.delete(t); else if(chosen.size<(CFG.max_tags||5))chosen.add(t); item.tags=[...chosen]; renderBoard(); };
+    box.appendChild(p);
+  }
+  if(collapse && tail.length){
+    const m = el('span','tagpill more', `+${tail.length} more`);
+    m.onclick=()=>{ item._tagsExpanded=true; renderBoard(); };
+    box.appendChild(m);
+  }
+  return box;
+}
+
+// --- grounded suggestions: what the hub already knows about this note's project ---
+// One key builder for BOTH the fetch cache and the render lookup. They used to compose
+// the key with different separators, so the lookup never matched what the fetch had
+// cached: the suggestion chips and the related strip never rendered.
+const optsKey = item => item.project+'\u0000'+item.text;
+
+async function ensureOpts(item){
+  if(!isBacklogPool(item.pool) || !(item.project||'').trim()) return null;
+  const key = optsKey(item);
+  if(item._opts && item._opts.key===key) return item._opts.data;
+  if(item._optsPending===key) return null;               // fetch already in flight
+  item._optsPending = key;
+  const seq = (item._optsSeq = (item._optsSeq||0)+1);
+  await new Promise(r=>setTimeout(r,300));               // debounce rapid project flips
+  if(seq!==item._optsSeq) return null;
+  try{
+    const r = await fetch(`/api/intake/clarify-options?project=${encodeURIComponent(item.project)}&text=${encodeURIComponent(item.text)}`);
+    const d = await r.json();
+    if(item._optsPending===key) item._optsPending = null;
+    if(seq!==item._optsSeq || !d.ok) return null;
+    item._opts = {key, data:d};
+    renderBoard();
+    return d;
+  }catch(e){ if(item._optsPending===key) item._optsPending=null; return null; }
+}
+
+function suggestionChips(item, q, opts){
+  const vals = ((opts&&opts.options)||{})[q.dynamic]||[];
+  if(!vals.length) return null;
+  const box = el('div','schips');
+  for(const v of vals){
+    const c = el('span','schip', esc(v));
+    c.title = 'click to use — you can still edit it';
+    c.onclick = ()=>{ item.answers[q.field]=v; renderBoard(); };
+    box.appendChild(c);
+  }
+  return box;
+}
+
+function relatedStrip(opts){
+  const rel = (opts&&opts.related)||[];
+  if(!rel.length) return null;
+  const w = el('div','rel');
+  w.appendChild(el('div','rhead','already in this project'));
+  for(const r of rel.slice(0,3)){
+    const line = el('div','rline');
+    if(r.kind==='requirement'){
+      line.appendChild(el('span','rst '+esc(r.status), esc(r.status)));
+      line.appendChild(el('span',null,`<b>${esc(r.title)}</b> — ${esc(r.sprint)}`));
+    }else{
+      line.appendChild(el('span',null,`<b>${esc(r.title)}</b> — ${esc(r.source)}`));
+    }
+    w.appendChild(line);
+  }
+  return w;
+}
+function clarifySection(item){
+  item.answers = item.answers || {};
+  const w = el('div','clar');
+  const open = openQuestions(item);
+  const head = el('div','chead');
+  head.appendChild(el('span',null,'→ backlog'));
+  head.appendChild(el('span','cbadge'+(open.length?'':' done'),
+    open.length ? `${open.length} question(s) open` : 'ready'));
+  if(open.length) head.appendChild(el('span','hint','unanswered items stage anyway and wait in the backlog as needs-clarifying'));
+  w.appendChild(head);
+  const opts = (item._opts && item._opts.key===optsKey(item)) ? item._opts.data : null;
+  if(!opts) ensureOpts(item);                                           // fire-and-forget; re-renders on arrival
+  for(const q of ((CFG.clarify||{}).questions||[])){
+    if(q.when && answerOf(item, q.when.field)!==q.when.equals) continue;
+    if(q.field==='project'){
+      if(!answerOf(item,'project')) w.appendChild(el('div','q','<div class="qp">'+esc(q.prompt)+' <span class="hint">(use the project dropdown above)</span></div>'));
+      continue;
+    }
+    const box = el('div','q');
+    box.appendChild(el('div','qp', esc(q.prompt)));
+    if(q.kind==='enum'){
+      const optsEl = el('span','opts');
+      for(const o of (q.options||[])){
+        const lv = ((CFG.clarify||{}).scope_levels||[]).find(l=>l.id===o);
+        const s = el('span', answerOf(item,q.field)===o?'on':'', esc(lv?lv.label:o));
+        s.onclick = ()=>{ item.answers[q.field]=o; renderBoard(); };   // when-clauses re-evaluate
+        optsEl.appendChild(s);
+      }
+      box.appendChild(optsEl);
+    }else{
+      if(q.dynamic){
+        const chips = suggestionChips(item, q, opts);
+        if(chips) box.appendChild(chips);
+        else if(!opts && (item.project||'').trim()) box.appendChild(el('div','optwait','✦ looking for context…'));
+      }
+      const inp = el(q.field==='goal'?'textarea':'input');
+      if(inp.tagName==='INPUT') inp.type='text';
+      inp.value = answerOf(item,q.field);
+      inp.oninput = ()=>{ item.answers[q.field]=inp.value; saveDraft(); };
+      inp.onchange = ()=>{ renderBoard(); };                            // refresh the badge on blur
+      box.appendChild(inp);
+    }
+    w.appendChild(box);
+  }
+  const rel = relatedStrip(opts);
+  if(rel) w.appendChild(rel);
+  return w;
+}
+
+function itemCard(item, idx){
+  const c = el('div','item');
+  const lbl = el('div','lbl'); lbl.contentEditable='true'; lbl.textContent=item.label||'';
+  lbl.oninput=()=>{ item.label=lbl.textContent; saveDraft(); };   // edits without a re-render
+  c.appendChild(lbl);
+  c.appendChild(el('div','txt', esc(item.text)));
+  const ctl = el('div','ctl');
+  ctl.appendChild(poolSelect(item));
+  ctl.appendChild(phiToggle(item));
+  if((CFG.projects||[]).length){
+    const ps=el('select'); ['',...CFG.projects].forEach(p=>{const o=el('option',null,p||'— project —');o.value=p;if((item.project||'')===p)o.selected=true;ps.appendChild(o);});
+    ps.onchange=()=>{ item.project=ps.value; if(isBacklogPool(item.pool)) renderBoard(); }; ctl.appendChild(ps);
+  }
+  c.appendChild(ctl);
+  if((CFG.tags||[]).length) c.appendChild(tagBox(item));
+  if(isBacklogPool(item.pool)) c.appendChild(clarifySection(item));
+  return c;
+}
+
+function renderBoard(){
+  const board = $('#board'); board.innerHTML='';
+  for(const p of CFG.pools){
+    const inPool = ITEMS.map((it,i)=>({it,i})).filter(x=>x.it.pool===p.id);
+    const col = el('div','pool');
+    col.appendChild(el('h3',null,`${esc(p.label)} <span class="cnt">${inPool.length}</span>`));
+    col.appendChild(el('div','desc', esc(p.description||'')));
+    if(!inPool.length) col.appendChild(el('div','empty','—'));
+    for(const {it,i} of inPool) col.appendChild(itemCard(it,i));
+    board.appendChild(col);
+  }
+  saveDraft();   // every steer (pool, phi, tags, project, answers) lands here
+}
+
+// --- history: read the staged queue back out of the artifact chain ----------------------
+const NEED_LABEL = {'no-project':'needs a project','clarifying':'needs answers'};
+
+function histRow(it){
+  const row = el('div','hrow');
+  const main = el('div','hmain');
+  main.appendChild(el('div','hlbl', esc(it.label||it.text.slice(0,80))));
+  if((it.label||'') && it.text!==it.label) main.appendChild(el('div','htxt', esc(it.text)));
+  const meta = el('div','hmeta');
+  const pool = (CFG.pools||[]).find(p=>p.id===it.pool);
+  meta.appendChild(el('span','pool', esc(pool?pool.label:it.pool)));
+  if(it.phi) meta.appendChild(el('span',esc(it.phi), esc(it.phi)));
+  if(it.project) meta.appendChild(el('span',null, esc(it.project)));
+  for(const t of (it.tags||[])) meta.appendChild(el('span',null, esc(t)));
+  if(it.needs_input){
+    const q = (it.open_questions||[]).join(', ');
+    // Deep-link straight to this item's card on /backlog (`#<backlog_id>`); the project
+    // param picks the right backlog first. Strays surface in the Unassigned card, whose
+    // rows carry the same anchor id.
+    const n = el('a','need', esc(NEED_LABEL[it.needs_input]||it.needs_input)+' ↗');
+    n.href = '/backlog'+(it.project?'?project='+encodeURIComponent(it.project):'')
+             +(it.backlog_id?'#'+encodeURIComponent(it.backlog_id):'');
+    n.title = (q?'open: '+q+' — ':'')+'open this item on the backlog';
+    meta.appendChild(n);
+    // "done already": the human says the work exists — an append-only, actor-stamped
+    // backlog transition (POST /api/backlog/done), so it needs a backlog entry to land on.
+    if(it.landed==='backlog' && it.project && it.backlog_id){
+      const done = el('button','hdone','✓ done already');
+      done.title = 'this work already happened — mark it done on the backlog (recorded, attributable)';
+      done.onclick = async ()=>{
+        const note = prompt('Where/when was this done? (optional note)')||'';
+        done.disabled = true; done.textContent = '…';
+        try{
+          const r = await fetch('/api/backlog/done',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({project:it.project, id:it.backlog_id, note})});
+          const d = await r.json();
+          if(!d.ok) throw new Error(d.error||'failed');
+          loadHistory();
+        }catch(e){ done.disabled=false; done.textContent='✕ '+e.message; }
+      };
+      meta.appendChild(done);
+    }
+  }else if(it.backlog_status){
+    meta.appendChild(el('span', (it.backlog_status==='ready'||it.backlog_status==='done')?it.backlog_status:'', esc(it.backlog_status)));
+  }
+  if(it.project && it.backlog_id && it.backlog_status!=='dropped'){
+    const work = el('button','hwork','▸ process');
+    work.title = 'open a seeded terminal for this backlog item (same path as /backlog work)';
+    work.onclick = ()=>processDumpItem(it, work);
+    meta.appendChild(work);
+  }
+  main.appendChild(meta);
+  row.appendChild(main);
+  row.appendChild(el('div','hwhen', esc((it.created_at||'').slice(0,16).replace('T',' '))));
+  return row;
+}
+
+function renderHistory(d){
+  const list = $('#histList'); list.innerHTML='';
+  const items = d.items||[];
+  if(!items.length){ list.appendChild(el('div','empty','nothing staged yet')); }
+  for(const it of items) list.appendChild(histRow(it));
+
+  const c = d.counts||{};
+  const need = (c.no_project||0)+(c.clarifying||0);
+  const counts = $('#histCounts');
+  counts.className = 'hcount'+(need?' warn':'');
+  counts.textContent = `${c.total||0} staged`+(need?` · ${need} need input`:'');
+
+  // The needs-input queue: the reason this list exists is that these items are actionable
+  // and were previously invisible once the page was closed.
+  const box = $('#needBox');
+  const needed = d.needs_input||[];
+  box.hidden = !needed.length; box.innerHTML='';
+  if(needed.length){
+    box.appendChild(el('div','nhead',
+      `⚠ ${needed.length} staged item(s) waiting on you — <a href="/backlog">answer them on the backlog</a>`));
+    for(const it of needed.slice(0,8)) box.appendChild(histRow(it));
+  }
+}
+
+async function processDumpItem(it, btn){
+  const was = btn.textContent;
+  btn.disabled = true; btn.textContent = '▸ opening…';
+  try{
+    const r = await fetch('/api/backlog/work',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project:it.project, id:it.backlog_id})});
+    const d = await r.json();
+    if(!d.ok) throw new Error(d.error||'could not seed a terminal');
+    sessionStorage.setItem('omli_task', JSON.stringify(
+      {project:d.project, prompt:d.prompt, item:d.item_id, title:d.title}));
+    location.href = '/project?id='+encodeURIComponent(d.project)+'&task=1';
+  }catch(e){
+    btn.disabled=false; btn.textContent='✕ '+(e.message||was);
+  }
+}
+
+async function loadHistory(){
+  const qs = new URLSearchParams({q:$('#histQ').value.trim(), pool:$('#histPool').value,
+                                 project:$('#histProject').value, limit:'200'});
+  try{
+    const d = await (await fetch('/api/intake/history?'+qs)).json();
+    if(d.ok) renderHistory(d);
+  }catch(e){ $('#histList').innerHTML='<div class="empty">history unavailable</div>'; }
+}
+
+function fillHistFilters(){
+  for(const p of (CFG.pools||[])){ const o=el('option',null,esc(p.label)); o.value=p.id; $('#histPool').appendChild(o); }
+  for(const p of (CFG.projects||[])){ const o=el('option',null,esc(p)); o.value=p; $('#histProject').appendChild(o); }
+}
+
+async function doStage(){
+  if(!ITEMS.length) return;
+  $('#stageBtn').disabled=true; $('#stageStatus').className='spin'; $('#stageStatus').textContent='staging to the review queue…';
+  try{
+    const r = await fetch('/api/intake/stage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:ITEMS})});
+    const d = await r.json();
+    if(!d.ok) throw new Error(d.error||'stage failed');
+    $('#stageStatus').className='saved';
+    let msg = `✓ ${d.staged} queued`+(d.deduped?`, ${d.deduped} already queued`:'');
+    const b = d.backlog||{};
+    if(b.upserted||b.skipped_no_project){
+      const bits=[];
+      if(b.ready) bits.push(`${b.ready} ready`);
+      if(b.clarifying) bits.push(`${b.clarifying} clarifying`);
+      if(b.skipped_no_project) bits.push(`${b.skipped_no_project} need a project`);
+      msg += ` · backlog: ${bits.join(', ')} — <a href="/backlog">open backlog</a>`;
+    }
+    $('#stageStatus').innerHTML=msg;
+    $('#stageBtn').textContent='✓ Staged';
+    // Safe to drop the draft only now: the items are durable artifacts, and the history
+    // panel below is where they live from here on.
+    clearDraft(); $('#draftBar').style.display='none';
+    loadHistory();
+  }catch(e){ $('#stageStatus').className='err'; $('#stageStatus').textContent=e.message; $('#stageBtn').disabled=false; }
+}
+
+// --- drag files in: extract their text into the textarea (review before Sort) ---
+const MAX_FILE_BYTES = 25e6;   // browser-side guard; the server clips extracted text anyway
+const fmtSize = n => n>=1e6?(n/1e6).toFixed(1)+' MB':n>=1e3?(n/1e3).toFixed(0)+' KB':n+' B';
+function readAsDataURL(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); }); }
+
+function dropLine(name, msg, bad){
+  const d = el('div','fline'+(bad?' bad':''), `<b>${esc(name)}</b> — ${esc(msg)}`);
+  $('#dropStatus').appendChild(d);
+}
+function appendToDump(text){
+  const ta = $('#dump');
+  const cur = ta.value;
+  ta.value = cur + (cur && !cur.endsWith('\n') ? '\n' : '') + text.trim() + '\n';
+}
+
+async function extractFile(file){
+  if(file.size > MAX_FILE_BYTES){ dropLine(file.name, `too big (${fmtSize(file.size)}) — max ${fmtSize(MAX_FILE_BYTES)}`, true); return; }
+  const mark = el('div','fline',`<b>${esc(file.name)}</b> — <span class="spin">reading…</span>`);
+  $('#dropStatus').appendChild(mark);
+  let dataUrl='';
+  try{ dataUrl = await readAsDataURL(file); }catch(e){}
+  let d;
+  try{
+    const r = await fetch('/api/intake/extract',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({filename:file.name, mime:file.type, data:dataUrl})});
+    d = await r.json();
+  }catch(e){ d = {ok:false, error:e.message}; }
+  mark.remove();
+  if(!d || !d.ok){ dropLine(file.name, d&&d.error||'extract failed', true); return; }
+  if(!(d.text||'').trim()){
+    dropLine(file.name, 'no readable text — to file the document itself, use 📥 Files', true);
+    return;
+  }
+  appendToDump(d.text);
+  const lines = d.text.trim().split(/\r?\n/).filter(s=>s.trim()).length;
+  dropLine(file.name, `${lines} line(s) added${d.truncated?' (long file — clipped)':''} — trim below, then Sort`);
+}
+
+async function handleDroppedFiles(list){
+  for(const f of list) await extractFile(f);   // sequential: appended text stays in drop order
+}
+
+const dumpCard = $('#dumpCard'), dumpInput = $('#dumpFile');
+['dragenter','dragover'].forEach(ev=>dumpCard.addEventListener(ev,e=>{e.preventDefault();dumpCard.classList.add('hot');}));
+['dragleave','drop'].forEach(ev=>dumpCard.addEventListener(ev,e=>{e.preventDefault();dumpCard.classList.remove('hot');}));
+dumpCard.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length) handleDroppedFiles([...e.dataTransfer.files]); });
+// dropping outside the card must not make the browser navigate away from the page
+['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
+$('#fileBtn').addEventListener('click',()=>dumpInput.click());
+dumpInput.onchange = ()=>{ handleDroppedFiles([...dumpInput.files]); dumpInput.value=''; };
+
+$('#sortBtn').addEventListener('click',doSort);
+$('#stageBtn').addEventListener('click',doStage);
+$('#dump').addEventListener('input',saveDraft);
+$('#draftDrop').addEventListener('click',()=>{
+  clearDraft(); ITEMS=[]; $('#dump').value=''; $('#boardCard').hidden=true;
+  $('#draftBar').style.display='none'; $('#sortStatus').textContent='';
+});
+
+let histTimer=null;
+$('#histQ').addEventListener('input',()=>{ clearTimeout(histTimer); histTimer=setTimeout(loadHistory,250); });
+$('#histPool').addEventListener('change',loadHistory);
+$('#histProject').addEventListener('change',loadHistory);
+$('#histRefresh').addEventListener('click',loadHistory);
+
+// Config first: the board, the draft, and the history rows all render pool/project LABELS
+// from it, so restoring before it lands would paint raw ids.
+loadCfg().then(()=>{ fillHistFilters(); restoreDraft(); loadHistory(); });
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

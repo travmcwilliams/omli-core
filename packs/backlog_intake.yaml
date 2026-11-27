@@ -1,0 +1,68 @@
+# Backlog intake clarify checklist — the questions a backlog-destined dump item must
+# answer before the roadmap builder may plan it.
+#
+# Primitive 1: this is DATA. The clarify engine (omli/intake_backlog/clarify.py) consumes
+# it READ-ONLY and deterministically: a question is "open" when its answer field is empty
+# and its `when` clause (if any) matches. No model is involved in asking; a human answers.
+# To add or reword a question, edit this file — never hardcode a field name in core code.
+#
+# question fields:
+#   field              - the answer key (stored under item.answers, except `project` which
+#                        is the item's own project field)
+#   prompt             - the question shown to the human
+#   kind               - project | enum | text (how the UI renders the input)
+#   options            - enum only: the allowed answer ids
+#   required_for_ready - an item is `ready` only when every applicable required question
+#                        is answered; otherwise it waits in the backlog as `clarifying`
+#   when               - optional {field, equals}: the question applies only when another
+#                        answer matches (e.g. sub-scope name only for subproject scope)
+#   dynamic            - optional provider id a UI may use to fetch grounded suggestions
+#                        for this question (omli/intake_backlog/options.py resolves ids;
+#                        unknown ids degrade to no suggestions). The answer stays free-form.
+metadata:
+  pack_version: "0.3.0"   # 0.3.0: priority question (filer's urgency call, optional)
+  status: draft            # draft -> staging -> production -> deprecated
+  authored_at: "2026-07-09T00:00:00Z"
+  authored_by: "omli"
+  description: "Clarifying-question checklist for backlog-destined dump items."
+
+# Scope vocabulary: what a roadmap build can target.
+scope_levels:
+  - id: project
+    label: "Full project roadmap"
+  - id: subproject
+    label: "Sub-project / feature scope"
+
+questions:
+  - field: project
+    prompt: "Which project's backlog does this belong to?"
+    kind: project
+    required_for_ready: true
+  - field: scope_level
+    prompt: "Whole project, or a sub-scope?"
+    kind: enum
+    options: [project, subproject]
+    required_for_ready: true
+  - field: scope_sub
+    prompt: "Name the sub-scope (feature / pipeline / area)."
+    kind: text
+    required_for_ready: true
+    when: {field: scope_level, equals: subproject}
+    dynamic: subscopes
+  - field: goal
+    prompt: "What does done look like for this item?"
+    kind: text
+    required_for_ready: true
+    dynamic: goal-hints
+  # Not required_for_ready: an unprioritized item is still plannable, and making it
+  # required would regress every already-answered item to `clarifying`.
+  #
+  # ORDER IS RANK: `options` is listed most-urgent first, and the /backlog page sorts by
+  # each answer's INDEX here rather than by its name (no priority vocabulary is hardcoded
+  # in the page — Primitive 1). Reordering this list reorders the board; renaming a value
+  # is safe. An item with no priority answer sorts after every stated one.
+  - field: priority
+    prompt: "How urgent is this?"
+    kind: enum
+    options: [high, medium, low]
+    required_for_ready: false

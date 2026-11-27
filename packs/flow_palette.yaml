@@ -1,0 +1,121 @@
+# OMLi Flow Board — draggable node palette (data only; Primitive 1).
+# The canvas reads this file; core codegen maps node.type -> Python templates.
+
+metadata:
+  pack_id: flow_palette
+  pack_version: "0.1.0"
+  status: draft
+
+categories:
+  - id: control
+    label: Control
+  - id: bridge
+    label: Bridge / Tools
+  - id: gates
+    label: Gates
+  - id: observe
+    label: Observe
+
+nodes:
+  start:
+    label: Start
+    category: control
+    icon: "▶"
+    color: "#46d39a"
+    ports: { out: 1 }
+    codegen: start
+
+  end:
+    label: End
+    category: control
+    icon: "■"
+    color: "#8aa0bd"
+    ports: { in: 1 }
+    codegen: end
+
+  input:
+    label: Canonical Input
+    category: control
+    icon: "📥"
+    color: "#46b1ff"
+    ports: { in: 1, out: 1 }
+    codegen: canonical_input
+    params:
+      - { name: source_ref, label: Source ref, type: string, default: "" }
+      - { name: intent, label: Intent, type: string, default: "process" }
+
+  pre_gate:
+    label: Pre-Gate
+    category: gates
+    icon: "🚪"
+    color: "#ffb454"
+    ports: { in: 1, out: 1 }
+    codegen: pre_gate
+    params:
+      - { name: check, label: Check id, type: string, default: "scope" }
+
+  post_gate:
+    label: Post-Gate
+    category: gates
+    icon: "✓"
+    color: "#ffb454"
+    ports: { in: 1, out: 1 }
+    codegen: post_gate
+    params:
+      - { name: min_confidence, label: Min confidence, type: number, default: 0.5 }
+
+  agent:
+    label: Agent (pack)
+    category: gates
+    icon: "🤖"
+    color: "#c08bff"
+    ports: { in: 1, out: 1 }
+    codegen: agent
+    params:
+      - { name: pack_id, label: Pack id, type: string, default: "example" }
+
+  bridge_tool:
+    label: Bridge Tool
+    category: bridge
+    icon: "🔧"
+    color: "#46b1ff"
+    ports: { in: 1, out: 1 }
+    codegen: bridge_tool
+    params:
+      - { name: target, label: Bridge target, type: string, default: "example-tool" }
+      - { name: intent, label: Intent, type: string, default: "automl" }
+      - { name: task, label: Task, type: string, default: "regression" }
+      - { name: data_ref, label: Data file path, type: string, default: "" }
+
+  beacon:
+    label: Activity Beacon
+    category: observe
+    icon: "📡"
+    color: "#46d39a"
+    ports: { in: 1, out: 1 }
+    codegen: beacon
+    params:
+      - { name: project, label: Project id, type: string, default: "omli-flow" }
+      - { name: action, label: Action, type: string, default: "step" }
+      - { name: status, label: Status, type: string, default: "progress" }
+      - { name: detail, label: Detail, type: string, default: "" }
+
+  branch:
+    label: Branch
+    category: control
+    icon: "⑂"
+    color: "#ff8c42"
+    ports: { in: 1, out: 2 }
+    codegen: branch
+    params:
+      - { name: condition, label: Condition expr, type: string, default: "True" }
+
+  python_step:
+    label: Python Step
+    category: bridge
+    icon: "🐍"
+    color: "#7ee787"
+    ports: { in: 1, out: 1 }
+    codegen: python_step
+    params:
+      - { name: code, label: One-liner or comment, type: text, default: "pass  # custom step" }

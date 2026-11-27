@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Compost</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+    --soil:#8a6d4b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{width:34px;height:34px;color:var(--good);flex:none}
+  .pico svg{width:100%;height:100%}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .grow{flex:1}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:15px 17px;margin-bottom:12px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);
+    margin:0 0 11px;font-weight:700}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+    border-radius:50%;background:#0c1320;border:1px solid var(--line);color:var(--accent);
+    font-size:10.5px;font-weight:700;margin-right:7px;vertical-align:-3px}
+  select,input[type=text],input[type=number],textarea{
+    background:#0c1320;border:1px solid var(--line);border-radius:9px;color:var(--ink);
+    padding:8px 11px;font:12.5px/1.4 inherit}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{width:100%;resize:vertical;min-height:44px}
+  button{font:650 12.5px/1 inherit;padding:10px 16px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  button:hover{filter:brightness(1.15)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  button.go{background:rgba(70,211,154,.14);color:var(--good);border-color:#1f5a44}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .lbl{font-size:11px;color:var(--dim)}
+  .badge{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .badge.none{color:var(--warn);border-color:#5a4420}
+  .badge.shell{color:var(--warn);border-color:#5a4420}
+  .badge.developed{color:var(--good);border-color:#1f5a44}
+  .badge.stale{color:var(--bad);border-color:#5a2424}
+  .badge.fresh{color:var(--good);border-color:#1f5a44}
+  .sprint{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel2);margin-bottom:7px}
+  .sprint input{margin-top:3px}
+  .sprint .sname{font-weight:650}
+  .sprint .smeta{color:var(--dim);font-size:11px;margin-top:1px}
+  .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:12px;
+    border:1px solid var(--line);color:var(--dim);margin-left:6px;vertical-align:1px}
+  .chip.done{color:var(--good);border-color:#1f5a44}
+  .chip.doing{color:var(--accent);border-color:#274b66}
+  .chip.blocked{color:var(--bad);border-color:#5a2424}
+  .dod{font-size:11.5px;color:var(--dim);margin:3px 0 0 20px;padding-left:9px;
+    border-left:2px solid #1f5a44}
+  .dod b{color:var(--good);font-weight:650}
+  .req{font-size:12px;margin:5px 0 0 8px}
+  .req .st{color:var(--dim);font-size:10.5px}
+  .muted{color:var(--dim);font-size:12px}
+  .warnbox{border:1px solid #5a4420;background:rgba(255,180,84,.07);border-radius:10px;
+    padding:10px 13px;font-size:12px;color:var(--warn);margin-top:10px}
+  .okbox{border:1px solid #1f5a44;background:rgba(70,211,154,.07);border-radius:10px;
+    padding:10px 13px;font-size:12px;color:var(--good);margin-top:10px}
+  .okbox code,.muted code{color:var(--accent);background:#0c1320;padding:1px 5px;border-radius:5px}
+  .spin{color:var(--dim);font-size:12px;margin-top:10px}
+  #understand-out,#run-card{display:none}
+  .commits{font:11px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim);
+    background:#0a1019;border:1px solid var(--line);border-radius:9px;padding:9px 12px;
+    max-height:130px;overflow:auto;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Warehouse</a>
+    <div class="pico" title="Compost">
+      <!-- Tabler `recycle` (MIT), inlined so it inherits the theme color -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 17l-2 2l2 2" />
+        <path d="M10 19h9a2 2 0 0 0 1.75 -2.75l-.55 -1" />
+        <path d="M8.536 11l-.732 -2.732l-2.732 .732" />
+        <path d="M7.804 8.268l-4.5 7.794a2 2 0 0 0 1.506 2.89l1.141 .024" />
+        <path d="M15.464 11l2.732 .732l.732 -2.732" />
+        <path d="M18.196 11.732l-4.5 -7.794a2 2 0 0 0 -3.256 -.14l-.591 .976" />
+      </svg>
+    </div>
+    <div>
+      <h1>Compost</h1>
+      <div class="sub">break a coarse roadmap down into rich, testable requirements — proposal only, promotion stays yours</div>
+    </div>
+    <div class="grow"></div>
+  </header>
+
+  <div class="card">
+    <h2><span class="step">1</span>Pick a project</h2>
+    <div class="row">
+      <select id="project"><option value="">loading projects…</option></select>
+      <button id="btn-understand" onclick="doUnderstand()" disabled>Understand it</button>
+      <span class="muted" id="pick-hint"></span>
+    </div>
+  </div>
+
+  <div class="card" id="understand-out">
+    <h2><span class="step">2</span>What the hub sees <span class="muted">· deterministic — no model ran yet</span></h2>
+    <div class="row" id="u-badges"></div>
+    <div id="u-sprints" style="margin-top:12px"></div>
+    <div class="commits" id="u-commits"></div>
+
+    <h2 style="margin-top:18px"><span class="step">3</span>Particulars</h2>
+    <div class="row">
+      <span class="lbl">program slug</span>
+      <input type="text" id="p-slug" value="compost" size="14"
+             title="names the proposal file: <project>.program-<slug>.proposed.yaml">
+      <span class="lbl">engine</span>
+      <select id="p-engine"></select>
+      <span class="lbl">max req/sprint</span>
+      <input type="number" id="p-maxreqs" min="2" max="8" value="8" style="width:60px">
+    </div>
+    <div style="margin-top:9px">
+      <textarea id="p-guidance" placeholder="optional guidance for the decomposition — constraints, emphasis, things it must not invent…"></textarea>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="go" id="btn-run" onclick="doRun()">Compost it</button>
+      <span class="muted">one gated model call → writes a program proposal · never the plan-of-record</span>
+    </div>
+    <div class="spin" id="run-spin" style="display:none">🍂 decomposing… a local model call can take ~1 min</div>
+  </div>
+
+  <div class="card" id="run-card">
+    <h2>Result</h2>
+    <div id="run-out"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const API = '';
+let UNDERSTOOD = null;
+
+fetch(`${API}/api/compost/projects`).then(r=>r.json()).then(d=>{
+  const sel = $('#project');
+  sel.innerHTML = '<option value="">— pick a project —</option>' + (d.projects||[]).map(p=>
+    `<option value="${esc(p.project)}">${esc(p.project)} · ${esc(p.plan_level)} · ${p.sprints} sprint(s) / ${p.requirements} req(s)</option>`
+  ).join('');
+  sel.onchange = () => { $('#btn-understand').disabled = !sel.value; };
+}).catch(()=>{ $('#pick-hint').textContent = 'could not load the registry'; });
+
+function doUnderstand(){
+  const project = $('#project').value; if(!project) return;
+  const btn = $('#btn-understand'); btn.disabled = true; btn.textContent = 'reading…';
+  fetch(`${API}/api/compost/understand`, {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({project})})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok){ $('#pick-hint').textContent = d.error||'understand failed'; return; }
+      UNDERSTOOD = d; renderUnderstanding(d);
+    })
+    .finally(()=>{ btn.disabled = false; btn.textContent = 'Understand it'; });
+}
+
+function renderUnderstanding(d){
+  $('#understand-out').style.display = 'block';
+  $('#run-card').style.display = 'none';
+  const s = d.staleness||{};
+  $('#u-badges').innerHTML = `
+    <span class="badge ${esc(d.plan.level)}">plan: ${esc(d.plan.level)}</span>
+    <span class="badge ${esc(s.verdict||'')}">roadmap: ${esc(s.verdict||'?')}</span>
+    <span class="muted">${esc(d.plan.reason)}</span>`;
+  $('#u-sprints').innerHTML = (d.sprints||[]).map((sp,i)=>`
+    <label class="sprint"><input type="checkbox" class="sp-pick" value="${esc(sp.name)}" checked>
+      <div><span class="sname">${esc(sp.name)}</span>
+        <span class="chip ${esc(sp.status)}">${esc(sp.status)}</span>
+        <div class="smeta">${sp.requirements} requirement(s) · ${sp.with_dod} with a DoD${sp.goal?` — ${esc(sp.goal)}`:''}</div>
+      </div></label>`).join('')
+    || '<div class="muted">No sprints on record — compost will author a plan from the repo itself.</div>';
+  $('#u-commits').textContent = (d.recent_commits||[]).join('\n') || '(no git history readable)';
+  const eng = $('#p-engine');
+  eng.innerHTML = (d.particulars.engines||['auto']).map(e=>`<option>${esc(e)}</option>`).join('');
+  $('#p-maxreqs').value = d.particulars.max_reqs_per_sprint || 8;
+}
+
+function doRun(){
+  const project = $('#project').value; if(!project) return;
+  const picked = [...document.querySelectorAll('.sp-pick:checked')].map(x=>x.value);
+  const all = document.querySelectorAll('.sp-pick').length;
+  const body = {
+    project, slug: $('#p-slug').value, engine: $('#p-engine').value,
+    max_reqs: parseInt($('#p-maxreqs').value)||null,
+    guidance: $('#p-guidance').value,
+    sprints: (picked.length && picked.length < all) ? picked : null,
+  };
+  const btn = $('#btn-run'); btn.disabled = true; $('#run-spin').style.display = 'block';
+  fetch(`${API}/api/compost/run`, {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+    .then(r=>r.json()).then(renderResult)
+    .catch(e=>renderResult({ok:false, error:String(e)}))
+    .finally(()=>{ btn.disabled = false; $('#run-spin').style.display = 'none'; });
+}
+
+function renderResult(d){
+  $('#run-card').style.display = 'block';
+  if(!d.ok){ $('#run-out').innerHTML = `<div class="warnbox">✗ ${esc(d.error||'run failed')}</div>`; return; }
+  const head = d.fallback
+    ? `<div class="warnbox">⚠ model path fell back (${esc(d.fallback)}) — this result is the deterministic scan, review accordingly.</div>`
+    : `<div class="okbox">✓ decomposed with <b>${esc(d.engine)}</b> — ${d.sprints} sprint(s), ${d.requirements} requirement(s), ${d.with_dod} with a testable DoD${d.dods_dropped?` (${d.dods_dropped} vague DoD(s) refused by the gate)`:''}.</div>`;
+  const sprints = (d.proposal.sprints||[]).map(sp=>`
+    <div class="sprint" style="display:block">
+      <span class="sname">${esc(sp.name)}</span> <span class="chip ${esc(sp.status)}">${esc(sp.status)}</span>
+      ${(sp.requirements||[]).map(r=>`
+        <div class="req">• ${esc(r.title)} <span class="st">[${esc(r.status)}]</span>
+          ${r.dod?`<div class="dod"><b>DoD</b> ${esc(r.dod)}</div>`:''}</div>`).join('')}
+    </div>`).join('');
+  $('#run-out').innerHTML = head +
+    `<div class="muted" style="margin:10px 0">written to <code>${esc(d.path)}</code> — review, then promote by appending the sprints to <code>context/projects/${esc(d.project)}.roadmap.yaml</code>.</div>` +
+    sprints;
+}
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

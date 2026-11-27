@@ -1,0 +1,91 @@
+# Radiator visualization template (Primitive 1 — channels & selection as pack data).
+#
+# Prototype warehouse surface at /radiator. Does NOT replace the orbit floor.
+# Grounded in gitviz research (ci_20260807_gitviz_001):
+#   F-P1-1  one channel, one meaning + redundant shape on the gate axis
+#   F-P1-4  selection beats layout (working set, not the whole fleet)
+#   F-P2-1  topology-as-thumbnail
+#   F-P2-2  flow encoding; transitive edges are de-duplicated
+# Orange is failure so red stays reserved. Unmeasured CI is "unknown", never healthy.
+
+metadata:
+  pack_id: "radiator"
+  pack_version: "0.1.0"
+  status: "draft"
+  authored_at: "2026-08-17"
+  description: >
+    Channel discipline, selection limits, and the canonical chain kinds for the
+    warehouse radiator prototype. View-only; nothing here auto-tunes.
+
+selection:
+  working_set: 12          # tiles shown in the default "working" reduction
+  artifact_tail: 4000      # newest artifact lines scanned for kind counts
+
+thresholds:
+  stale_days: 14           # last-use older than this (and not waiting) → stale
+
+# First match wins for the single fill color (one channel, one meaning).
+fill_priority:
+  - waiting
+  - approvable
+  - failed
+  - stale
+  - unknown
+  - healthy
+  - idle
+
+channels:
+  fill:
+    waiting:
+      hex: "#46b1ff"
+      label: "Waiting"
+      meaning: "A human gate is open on this project."
+    approvable:
+      hex: "#c08bff"
+      label: "Approvable"
+      meaning: "A proposal is pending a human call."
+    failed:
+      hex: "#ff8c42"
+      label: "Failed"
+      meaning: "Last known pipeline result was non-success. Orange, not red."
+    stale:
+      hex: "#a67c2a"
+      label: "Stale"
+      meaning: "Last use older than the stale-days threshold."
+    unknown:
+      hex: "#5a708f"
+      label: "Unknown"
+      meaning: "No CI measurement; not treated as healthy."
+    healthy:
+      hex: "#46d39a"
+      label: "Healthy"
+      meaning: "CI last result success (and not stale / waiting)."
+    idle:
+      hex: "#3f5068"
+      label: "Idle"
+      meaning: "In the fleet, no live signal, not stale."
+  badge:
+    needs_gate:
+      glyph: "△"
+      label: "Needs human gate"
+      meaning: "Approvability — shape channel so the meaning survives color loss."
+    waiting:
+      glyph: "⏳"
+      label: "Waiting on you"
+      meaning: "Someone is blocked on a human action."
+    unknown:
+      glyph: "–"
+      label: "Unmeasured"
+      meaning: "Gap, not a zero. Never painted as healthy."
+    running:
+      glyph: "●"
+      label: "Live"
+      meaning: "Recent use inside the working set."
+
+# The same flow template renders these kinds. Order is the chain (time is free).
+chain_kinds:
+  - CanonicalInput
+  - Spec
+  - DecisionRecord
+  - WorkResult
+  - OutcomeRecord

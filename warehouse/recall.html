@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall — memory timeline per task</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0d1117; color:#e6edf3; font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 24px; border-bottom:1px solid #21262d; display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .counts { color:#8b949e; font-size:13px; }
+  select { background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:4px 8px; margin-left:auto; }
+  main { max-width:1080px; margin:0 auto; padding:24px; }
+  .task { background:#161b22; border:1px solid #21262d; border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .task h2 { font-size:13px; margin:0 0 4px; font-weight:600; }
+  .task h2 code { background:#21262d; padding:1px 6px; border-radius:4px; font-size:12px; }
+  .meta { color:#8b949e; font-size:12px; margin-bottom:8px; }
+  .lane { position:relative; height:46px; margin:6px 0 2px; border-left:1px solid #30363d; border-right:1px solid #30363d; }
+  .lane .axis { position:absolute; left:0; right:0; top:22px; height:1px; background:#21262d; }
+  .dot { position:absolute; top:14px; width:16px; height:16px; border-radius:50%;
+         background:#1f6feb; border:1px solid #79c0ff; cursor:pointer; transform:translateX(-8px); }
+  .dot.low { background:#6e40c9; border-color:#bc8cff; }
+  .call { position:absolute; top:10px; width:2px; height:24px; background:#3fb95044; transform:translateX(-1px); }
+  .tick { position:absolute; top:34px; font-size:10px; color:#8b949e; transform:translateX(-50%); white-space:nowrap; }
+  .detail { display:none; background:#0d1117; border:1px solid #30363d; border-radius:6px;
+            padding:10px 12px; margin-top:8px; font-size:12px; }
+  .detail.open { display:block; }
+  .detail .q { color:#e6edf3; margin-bottom:6px; }
+  .detail table { border-collapse:collapse; width:100%; }
+  .detail td { padding:2px 8px 2px 0; color:#8b949e; vertical-align:top; }
+  .detail td.score { color:#79c0ff; white-space:nowrap; }
+  .detail td.ref code { background:#21262d; padding:0 5px; border-radius:4px; }
+  .legend { color:#8b949e; font-size:12px; margin:0 0 16px; }
+  .legend .dotkey { display:inline-block; width:10px; height:10px; border-radius:50%;
+                    background:#1f6feb; border:1px solid #79c0ff; vertical-align:-1px; }
+  .legend .lowkey { background:#6e40c9; border-color:#bc8cff; }
+  .legend .callkey { display:inline-block; width:2px; height:12px; background:#3fb950; vertical-align:-2px; }
+  .empty { color:#8b949e; text-align:center; padding:64px 0; max-width:560px; margin:0 auto; }
+  .empty code { background:#21262d; padding:1px 6px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <nav style="margin-right:8px"><a href="/" style="color:#8b949e;text-decoration:none">← Floor</a>
+    <a href="/emergence" style="color:#8b949e;text-decoration:none;margin-left:12px">Emergence</a>
+    <a href="/omlion" style="color:#8b949e;text-decoration:none;margin-left:12px">OMLion</a></nav>
+  <h1>Recall — what each task remembered</h1>
+  <span class="counts" id="counts"></span>
+  <select id="days" title="Window of recorded events to show">
+    <option value="1">last day</option>
+    <option value="7" selected>last 7 days</option>
+    <option value="30">last 30 days</option>
+    <option value="90">last 90 days</option>
+  </select>
+</header>
+<main>
+  <p class="legend">
+    Each row is one task (input artifact); time runs left to right across its recalls.
+    <span class="dotkey"></span> recall (best score &ge; 0.5) &nbsp;
+    <span class="dotkey lowkey"></span> recall (weaker / unscored) &nbsp;
+    <span class="callkey"></span> model call. Click a dot for the query, refs and scores.
+  </p>
+  <div id="list"></div>
+</main>
+<script>
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function pct(ts, t0, t1) {
+  if (t1 <= t0) return 50;
+  const p = 100 * (Date.parse(ts) - t0) / (t1 - t0);
+  return Math.max(2, Math.min(98, p));
+}
+function hhmmss(ts) {
+  const d = new Date(ts);
+  return isNaN(d) ? ts : d.toLocaleTimeString();
+}
+function detailRow(r) {
+  const refs = r.refs || [], scores = r.scores || [], kinds = r.kinds || [];
+  let rows = '';
+  for (let i = 0; i < refs.length; i++) {
+    const sc = (typeof scores[i] === 'number') ? scores[i].toFixed(2) : '&mdash;';
+    rows += `<tr><td class="score">${sc}</td>` +
+            `<td class="ref"><code>${esc(refs[i])}</code></td>` +
+            `<td>${esc(kinds[i] || '')}</td></tr>`;
+  }
+  return `<div class="q">${hhmmss(r.ts)} &middot; queried: &ldquo;${esc(r.query || '')}&rdquo;` +
+         ` &middot; ${refs.length} returned</div><table>${rows}</table>`;
+}
+function render(data) {
+  const list = document.getElementById('list');
+  document.getElementById('counts').textContent =
+    `${data.total} recall events across ${data.tasks.length} tasks (last ${data.days}d)`;
+  if (!data.tasks.length) {
+    list.innerHTML =
+      '<div class="empty"><p>No recall events recorded in this window.</p>' +
+      '<p>Recall events are appended to <code>var/events/</code> whenever a running ' +
+      'agent with a retriever pulls prior artifacts or adopted lessons into its ' +
+      'pre-context. Nothing is fabricated here: run real work, then revisit.</p></div>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const t of data.tasks) {
+    const t0 = Date.parse(t.first_ts), t1 = Date.parse(t.last_ts);
+    const el = document.createElement('div');
+    el.className = 'task';
+    let lane = '<div class="lane"><div class="axis"></div>';
+    for (const c of (t.model_calls || [])) {
+      lane += `<div class="call" style="left:${pct(c.ts, t0, t1)}%" ` +
+              `title="model call ${hhmmss(c.ts)} ${esc(c.model || '')}"></div>`;
+    }
+    t.recalls.forEach((r, i) => {
+      const best = Math.max(0, ...(r.scores || []).filter(s => typeof s === 'number'));
+      const cls = best >= 0.5 ? 'dot' : 'dot low';
+      lane += `<div class="${cls}" style="left:${pct(r.ts, t0, t1)}%" data-i="${i}" ` +
+              `title="${hhmmss(r.ts)} &middot; k=${r.k}"></div>`;
+    });
+    lane += `<div class="tick" style="left:2%">${hhmmss(t.first_ts)}</div>` +
+            (t1 > t0 ? `<div class="tick" style="left:98%">${hhmmss(t.last_ts)}</div>` : '') +
+            '</div>';
+    el.innerHTML =
+      `<h2>task <code>${esc(t.artifact)}</code></h2>` +
+      `<div class="meta">${t.recalls.length} recalls &middot; ` +
+      `${(t.model_calls || []).length} model calls</div>` + lane +
+      `<div class="detail" id="d-${esc(t.artifact)}"></div>`;
+    el.addEventListener('click', ev => {
+      const dot = ev.target.closest('.dot');
+      if (!dot) return;
+      const d = el.querySelector('.detail');
+      const r = t.recalls[Number(dot.dataset.i)];
+      d.innerHTML = detailRow(r);
+      d.classList.add('open');
+    });
+    list.appendChild(el);
+  }
+}
+async function load() {
+  const days = document.getElementById('days').value;
+  const r = await fetch(`/api/recall?days=${days}`);
+  if (!r.ok) {
+    document.getElementById('list').innerHTML =
+      '<p class="empty">needs server / sign-in</p>';
+    return;
+  }
+  render(await r.json());
+}
+document.getElementById('days').addEventListener('change', load);
+load();
+</script>
+</body>
+</html>

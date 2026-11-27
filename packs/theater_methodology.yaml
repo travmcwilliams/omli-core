@@ -1,0 +1,85 @@
+# Methodology-debate pack — the judgment-call questions the theater can stage (DATA).
+#
+# S1 of the DS Methodology Studio proved some DS decisions are NOT mechanical gates:
+# they are genuine judgment calls (which signal picks k? investigate or drop an
+# outlier?). Those can't be a deterministic Rail gate — so they are staged here as a
+# convergence-gated methodology DEBATE instead: two playbook-grounded seats argue the
+# opposing sides and the Mind renders a verdict-as-artifact.
+#
+# This is DATA (Primitive 1): every data-science string (the question text, the two
+# stances, the method names) lives HERE. omli/theater/ names none of it — it reads a
+# question back as opaque data, binds the two seats from the stance blocks, grounds
+# both seats in the playbook corpus, and runs the SAME turn pump / convergence gate /
+# verdict-as-artifact as the negotiation theater. The seats select models only by the
+# base theater pack's model_id (echo offline / ollama real) — this pack names no model.
+#
+# Each question carries `atlas_node`: the Method Atlas concept node (context/ds-atlas.yaml)
+# whose `debate:` ref points back here, so a judgment-call node on the Atlas spawns its
+# debate. The keying is the question `id`.
+
+metadata:
+  pack_id: theater_methodology
+  pack_version: "0.1.0"
+  status: draft
+  authored_by: aimli@local
+
+# The convergence gate + stopping policy for a methodology debate. Deterministic and
+# pack-thresholded exactly like theater_negotiation.yaml — the Mind never decides done.
+predicate:
+  min_rounds: 2
+  min_agreement: 0.10
+
+policy:
+  max_rounds: 6
+
+questions:
+  # --- The keystone judgment call: which signal chooses k? --------------------
+  - id: elbow-vs-silhouette
+    atlas_node: elbow          # Method Atlas node whose `debate:` ref resolves here
+    atlas_edge: { source: elbow, target: silhouette, relation: contradiction }
+    title: "Elbow vs silhouette: which signal picks k?"
+    playbook_ref: notebooks/playbook/4_clustering_unsupervised.md
+    text: >
+      Choosing the number of clusters k for KMeans is a judgment call. Which signal
+      should be the primary decider: the elbow method (the inertia-vs-k kink) or the
+      silhouette score (mean cohesion-vs-separation per point)? Argue from the
+      clustering playbook and converge on when to trust each.
+    stance_a:
+      method: "the elbow method"
+      system: >
+        You argue that the elbow method — plotting inertia (within-cluster sum of
+        squares) against k and taking the kink — should be the primary signal for
+        choosing k. Make the strongest case grounded in the playbook; concede its
+        real ambiguity on messy data. Move toward a single agreed rule. 2-4 sentences.
+    stance_b:
+      method: "the silhouette score"
+      system: >
+        You argue that the silhouette score — mean cohesion-vs-separation per point —
+        should be the primary signal for choosing k because it is quantitative and
+        comparable across k. Make the strongest case grounded in the playbook; concede
+        its cost and limits. Move toward a single agreed rule. 2-4 sentences.
+
+  # --- A second genuine judgment call (S1 rule #6: outliers) ------------------
+  - id: outliers-investigate-vs-drop
+    atlas_node: outliers
+    title: "Outliers: investigate-and-keep, or remove?"
+    playbook_ref: notebooks/playbook/2_eda_and_visualization.md
+    text: >
+      An extreme point distorts means and distance-based methods. Should the default
+      be to investigate and keep outliers (they may be the real signal) or to remove
+      them to protect the model? Argue from the EDA playbook and converge on a
+      defensible default rule for when each applies.
+    stance_a:
+      method: "investigate and keep"
+      system: >
+        You argue that outliers should be investigated and kept by default — an
+        extreme point is often the real signal, and auto-deletion silently biases the
+        analysis. Make the strongest case grounded in the playbook; concede when
+        removal is justified. Move toward a single agreed rule. 2-4 sentences.
+    stance_b:
+      method: "remove to protect the model"
+      system: >
+        You argue that outliers should be removed by default when a distance-based or
+        mean-sensitive method is used, because a few extreme points wreck the result.
+        Make the strongest case grounded in the playbook; concede the risk of deleting
+        real signal. Move toward a single agreed rule. 2-4 sentences.
