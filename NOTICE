@@ -18,3 +18,25 @@ its licence beside it:
   Version: release 3.44 or later. The icons come from a copy of the tabler-icons main
   branch taken on 2026-06-30; the exact release was not recorded. 3.44 is the highest
   release named in that copy's per-icon metadata.
+
+Downloaded by the Windows installer (not included in this repository)
+---------------------------------------------------------------------
+
+setup/Install-OMLi.ps1 downloads these at install time, each from its official source and
+checked against a pinned SHA256. They are not redistributed here; each stays under its own
+licence, which the downloaded files carry or link to.
+
+- uv 0.13.10, Copyright (c) Astral Software Inc., dual-licensed under the MIT License or the
+  Apache License 2.0. https://github.com/astral-sh/uv
+- Python 3.12 (installed by uv from the python-build-standalone builds), Python Software
+  Foundation License; the builds include third-party libraries under their own licences.
+  https://github.com/astral-sh/python-build-standalone
+- KoboldCpp 1.125.1 (koboldcpp-nocuda.exe), GNU Affero General Public License v3.0.
+  Source: https://github.com/LostRuins/koboldcpp . OMLi runs it as a separate program and
+  does not modify or link it.
+- Qwen 3.5 2B, Q4_K_M GGUF (unsloth/Qwen3.5-2B-GGUF at commit f6d5376, quantized from
+  Qwen/Qwen3.5-2B), Apache License 2.0. https://huggingface.co/Qwen/Qwen3.5-2B
+
+The dashboard can also use agent tools you install and sign in to yourself (Claude Code,
+Grok CLI, OpenAI Codex CLI). OMLi does not download or include them; they are used under
+their vendors' own terms.

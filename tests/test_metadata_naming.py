@@ -26,4 +26,4 @@ def test_the_package_version_is_stated_once():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     declared = re.search(r'(?m)^version = "([^"]+)"$', text).group(1)
     assert omli.__version__ == declared
-    assert declared == "0.2.0"
+    assert declared == "0.3.0"

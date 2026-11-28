@@ -2,12 +2,14 @@
 #
 # Run it from a checkout (setup\Install-OMLi.cmd), or download just this file and run:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Install-OMLi.ps1
-# It asks for what it needs: the install folder, an admin username and password, and an icon name.
+# It asks for what it needs: the install folder, an admin username and password, which agent
+# subscriptions (Claude, Grok, Codex) to use if any, and an icon name.
 # Re-running it is safe: finished steps are checked and skipped.
 #
 # Everything lands under the install folder: the code, Python, the model runtime and model, keys
 # and logs. Downloads come from their official sources and are checked against pinned SHA256s.
-# Nothing is sent anywhere; the model runs on this machine and listens on 127.0.0.1 only.
+# The local model runs on this machine and listens on 127.0.0.1 only. Agent subscriptions are
+# optional; when chosen, those tools talk to their own vendors under your own sign-in.
 #
 # Windows PowerShell 5.1 compatible. Keep this file ASCII.
 [CmdletBinding()]
@@ -18,7 +20,10 @@ param(
     [string]$RepoUrl = 'https://github.com/travmcwilliams/omli-core.git',
     [string]$Branch = 'main',
     [string]$ShortcutName,
-    [switch]$NoShortcut
+    [switch]$NoShortcut,
+    # Agent subscriptions to use without asking: any of claude, grok, codex (comma-separated),
+    # 'all' or 'none'. Given this way, setup does not offer to sign in.
+    [string]$Engines
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -232,7 +237,64 @@ try {
     }
 } finally { Pop-Location }
 
-# ---- 6. Settings + desktop icon ------------------------------------------------------------------
+# ---- 6. Agent subscriptions (optional) ---------------------------------------------------------
+Write-Step 'Agent subscriptions (optional)'
+Write-Host '   OMLi can also drive agent tools you already subscribe to: Claude, Grok and Codex.'
+Write-Host '   They run agent terminals and agent tasks. The dashboard chat keeps using the local model.'
+Write-Host '   OMLi tries Claude first, then Codex, then Grok, and skips any that is not installed or'
+Write-Host '   not signed in.'
+$engineInfo = [ordered]@{
+    claude = @{ Name = 'Claude (Claude Code)'; Install = 'irm https://claude.ai/install.ps1 | iex'; Login = @('auth', 'login') }
+    grok   = @{ Name = 'Grok (Grok CLI)'; Install = 'see https://x.ai/cli for the installer'; Login = @('login') }
+    codex  = @{ Name = 'Codex (OpenAI Codex CLI)'; Install = 'npm install -g @openai/codex   (needs Node.js)'; Login = @('login') }
+}
+function ConvertTo-EngineList([string]$text) {
+    $t = "$text".Trim().ToLower()
+    if ($t -eq '' -or $t -eq 'none') { return ,@() }
+    if ($t -eq 'all') { return ,@($engineInfo.Keys) }
+    $names = @($t -split '[,\s]+' | Where-Object { $_ })
+    foreach ($n in $names) { if (-not $engineInfo.Contains($n)) { return $null } }
+    return ,@($engineInfo.Keys | Where-Object { $names -contains $_ })
+}
+$askLogin = -not $PSBoundParameters.ContainsKey('Engines')
+if ($askLogin) {
+    for ($ask = 1; ; $ask++) {
+        if ($ask -gt 5) { Write-Host '   No valid answer; no agent subscriptions set up.' -ForegroundColor Yellow; $chosen = @(); break }
+        $chosen = ConvertTo-EngineList (Read-Host 'Which do you have? Type claude, grok, codex (comma-separated), all, or press Enter for none')
+        if ($null -ne $chosen) { break }
+        Write-Host '   Use the names claude, grok and codex, or all, or none.' -ForegroundColor Yellow
+    }
+} else {
+    $chosen = ConvertTo-EngineList $Engines
+    if ($null -eq $chosen) { throw "-Engines takes claude, grok, codex (comma-separated), all or none; got '$Engines'." }
+}
+$engineState = [ordered]@{}
+foreach ($e in $chosen) {
+    $info = $engineInfo[$e]
+    $cmd = Get-Command $e -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $cmd) {
+        Write-Host "   $($info.Name) is not installed. Install it with:" -ForegroundColor Yellow
+        Write-Host "      $($info.Install)"
+        Write-Host '   then run setup again (finished steps are skipped).'
+        $engineState[$e] = 'not installed'
+        continue
+    }
+    Write-Ok "$($info.Name) found: $($cmd.Source)"
+    $engineState[$e] = 'installed'
+    if ($askLogin) {
+        $yes = Read-Default "Sign in to $($info.Name) with your subscription now? (y/n)" 'y'
+        if ($yes -match '^[Yy]') {
+            $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            & $cmd.Source @($info.Login)
+            $code = $LASTEXITCODE; $ErrorActionPreference = $old
+            if ($code -eq 0) { Write-Ok "$($info.Name): sign-in finished" }
+            else { Write-Host "   $($info.Name): sign-in did not finish (exit $code). You can run '$e $($info.Login -join ' ')' later." -ForegroundColor Yellow }
+        }
+    }
+}
+if ($chosen.Count -eq 0) { Write-Ok 'none chosen; OMLi uses only the local model (run setup again to add one)' }
+
+# ---- 7. Settings + desktop icon ------------------------------------------------------------------
 Write-Step 'Saving settings'
 $threads = [math]::Max(1, [math]::Min(8, [Environment]::ProcessorCount - 2))
 $config = [ordered]@{
@@ -250,6 +312,7 @@ $config = [ordered]@{
     dashboard_port = $DashboardPort
     threads        = $threads
     logs           = (Join-Path $InstallRoot 'logs')
+    engines        = $engineState
 }
 $configPath = Join-Path $InstallRoot 'config\omli-install.json'
 $config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8

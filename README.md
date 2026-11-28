@@ -219,7 +219,8 @@ The repository also ships the full OMLi dashboard (`python -m omli.viz`): the Mi
 
 1. **An install folder.** The default is `D:\OMLi-user`, or `OMLi` in your home folder when there is no D: drive. It needs about 6 GB free. The code, a private Python, the model and all temporary files go there.
 2. **An admin username and password** for the dashboard sign-in. The password is typed twice and not shown.
-3. **An icon name**, only if a different OMLi icon is already on the desktop.
+3. **Which agent subscriptions you have, if any:** Claude, Grok, Codex, all of them, or none (see below).
+4. **An icon name**, only if a different OMLi icon is already on the desktop.
 
 What it downloads, each from its official source and checked against a pinned SHA256 before use:
 
@@ -232,6 +233,42 @@ What it downloads, each from its official source and checked against a pinned SH
 The icon runs `setup\Start-OMLi.ps1`. It checks both files' checksums again, starts the model on 127.0.0.1:5011 and the dashboard on 127.0.0.1:8087, and opens the browser. Keep its window open while you use OMLi; closing it stops both. The model only accepts calls carrying a key that setup generated for this install, which is stored encrypted for your Windows user (DPAPI) and never written to the repository. The dashboard finds the model through the `local-qwen35-2b` entry in `packs/backlog/registry.yaml`.
 
 Re-running setup is safe: it skips the steps that are already done. Your own projects go in `packs/projects.yaml`, which ships with only the hub itself.
+
+### Agent subscriptions (optional)
+
+Besides the local model, the dashboard can drive agent tools you already subscribe to: **Claude** (Claude Code), **Grok** (Grok CLI) and **Codex** (OpenAI Codex CLI). Choose any of them, all, or none. They run the agent terminals and agent tasks; the dashboard chat keeps using the local model.
+
+- Setup checks each one you choose. If it is installed, setup offers to sign you in with your subscription (`claude auth login`, `grok login`, `codex login`). If it is not installed, setup prints the vendor's install command; install it and run setup again.
+
+  | Tool | Install (from the vendor) |
+  |---|---|
+  | Claude Code | `irm https://claude.ai/install.ps1 \| iex` |
+  | Grok CLI | see https://x.ai/cli |
+  | Codex CLI | `npm install -g @openai/codex` (needs Node.js) |
+
+- OMLi does not download, store or see these sign-ins; each tool keeps its own. Work you give one of these tools goes to that vendor under your account.
+- Which engine runs what is set in `packs/engine_policy.yaml`. Claude leads; when it is not installed or not signed in, agent tasks fall back to Codex, then Grok. Agent terminals do not fall back: they open with the engine the policy names.
+- To choose without being asked, pass `-Engines claude,codex` (or `all`, or `none`).
+
+### What works on a fresh install
+
+Every page in the top bar opens, but some tools need more than this setup provides: Images needs a hosted image model key, Studio needs a local GPU, Sessions and Converse need an agent subscription above, and Forest, Repos 3D and CI/CD show the projects you add to `packs/projects.yaml`. Recall, Emergence and Decisions fill up as you use OMLi.
+
+### Windows security warnings
+
+The setup scripts and the KoboldCpp program are not code-signed, so Windows may warn before running them:
+
+- **A warning on `Install-OMLi.cmd`** when it came from a downloaded zip ("Windows protected your PC", or "Open File - Security Warning"): choose **More info** then **Run anyway**, or **Run**. To avoid it, right-click the zip before extracting, choose **Properties**, tick **Unblock**, then extract.
+- **Microsoft Defender** may scan or quarantine `koboldcpp-nocuda.exe`. Setup has already checked it against the pinned SHA256 in the table above; if Defender removes it, run setup again or restore it from Defender's protection history.
+- The launcher runs PowerShell with `-ExecutionPolicy Bypass` for its own scripts only; it does not change your machine's policy.
+
+### Uninstall
+
+1. Close the OMLi window (this stops the dashboard and the model).
+2. Delete the install folder (for example `D:\OMLi-user`). Everything setup made is in it: the code, Python, the model, keys, settings and logs.
+3. Delete the OMLi icon from the desktop.
+
+Setup changes nothing else: no registry entries, no PATH changes, no services. Agent tools you installed yourself (Claude Code, Grok CLI, Codex CLI) are left alone; remove them with their own uninstallers.
 
 ## Configuration
 

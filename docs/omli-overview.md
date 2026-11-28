@@ -49,3 +49,11 @@ Is your data safe? OMLi listens on 127.0.0.1 only, so other computers cannot rea
 ## Adding your own projects to OMLi
 
 OMLi lists projects in packs/projects.yaml, which ships with only the hub itself. Add an entry there for each of your own project folders.
+
+## OMLi agent subscriptions
+
+OMLi can also drive agent tools you already subscribe to: Claude (Claude Code), Grok (Grok CLI) and Codex (OpenAI Codex CLI). Choose any, all or none during setup. OMLi tries Claude first, then Codex, then Grok for agent tasks; the chat keeps using the local model.
+
+## Uninstalling OMLi
+
+To uninstall OMLi, close its window, delete the install folder, and delete the desktop icon. Setup makes no registry entries, PATH changes or services, so nothing else is left behind.
