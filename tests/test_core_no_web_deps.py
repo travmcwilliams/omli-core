@@ -38,8 +38,9 @@ def test_importing_omli_pulls_in_no_web_package():
         "import importlib, pkgutil, sys\n"
         "import omli\n"
         "skip = ('omli.ui.server', 'omli.ui.__main__')\n"
-        # The full dashboard and its sign-in are the optional "dashboard" install, like omli.ui.server.
-        "dash = ('omli.viz', 'omli.identity')\n"
+        # The full dashboard, its sign-in and the Studio labs it loads (Pillow, NumPy) are the
+        # optional "dashboard" install, like omli.ui.server.
+        "dash = ('omli.viz', 'omli.identity', 'omli.assetlab', 'omli.editlab')\n"
         "for m in pkgutil.walk_packages(omli.__path__, 'omli.'):\n"
         "    if m.name.endswith('__main__') or m.name in skip or m.name.startswith(dash):\n"
         "        continue\n"
