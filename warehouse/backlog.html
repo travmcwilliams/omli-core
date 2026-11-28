@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLi · Backlog</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;--core:#46b1ff;--explore:#c48cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:0 18px;height:52px;background:#101820ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:16px;font-weight:700}#top h1 b{color:var(--accent)}
+#top .sp{flex:1}
+#top .nav a{color:var(--dim);font-size:12px;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:8px;margin-left:6px}
+#top .nav a:hover{border-color:var(--accent);color:var(--ink);text-decoration:none}
+#wrap{max-width:1120px;margin:0 auto;padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 6px 20px #0006}
+.card h2{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:9px}
+.card h2 .tag{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#04121f;background:var(--accent);padding:2px 8px;border-radius:7px;font-weight:800}
+.card .sub{color:var(--dim);font-size:11px;margin:0 0 14px}
+.muted{color:var(--dim)}
+.err{color:var(--bad);font-size:12px;background:#2a1414;border:1px solid #5a2a2a;border-radius:8px;padding:8px 10px;margin-top:8px}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn{background:var(--accent);color:#04121f;border:none;border-radius:9px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}.btn[disabled]{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+.btn.small{padding:4px 10px;font-size:11px}
+.spin{color:var(--accent);font-size:12px}.saved{color:var(--good);font-size:12px;font-weight:600}
+select,input[type=text],textarea{background:#0a0e14;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
+textarea{min-height:36px;resize:vertical;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;border:1px solid var(--line);color:var(--dim);cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#04121f}
+.chip .n{opacity:.75;font-weight:600}
+.item{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.item.flash{animation:flash 2.4s ease-out 1;border-color:var(--accent)}
+@keyframes flash{0%,55%{box-shadow:0 0 0 2px var(--accent),0 0 22px #46b1ff55}100%{box-shadow:none}}
+.item .lbl{font-weight:600;font-size:12px;margin-bottom:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .txt{font-size:11px;color:var(--dim);white-space:pre-wrap;margin-bottom:6px}
+.st{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:1px 8px;border-radius:10px;color:#04121f}
+.st.clarifying{background:var(--warn)}.st.ready{background:var(--good)}
+.st.promoted{background:var(--accent)}.st.dropped{background:#5a6a80}.st.done{background:#7ee0b8}
+.scopechip{font-size:9px;font-weight:700;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim)}
+.phi{font-size:9px;font-weight:800;padding:1px 8px;border-radius:10px;color:#04121f}
+.phi.core{background:var(--core)}.phi.explore{background:var(--explore)}
+.q{margin:6px 0}
+.q .qp{font-size:10px;color:var(--dim);margin-bottom:2px}
+.opts{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.opts span{padding:3px 9px;font-size:10px;font-weight:700;cursor:pointer;color:var(--dim)}
+.opts span.on{background:var(--accent);color:#04121f}
+.meta{font-size:10px;color:var(--dim);margin-top:4px}
+.empty{color:var(--dim);font-size:11px;padding:6px 2px}
+/* Priority: an answer like any other (packs/backlog_intake.yaml), shown as a chip.
+   Colour is keyed by RANK, not by name — the pack owns the vocabulary. */
+.prio{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim)}
+.prio.r0{background:var(--bad);border-color:var(--bad);color:#1a0505}
+.prio.r1{background:var(--warn);border-color:var(--warn);color:#04121f}
+.item.archived{opacity:.5}
+.item.archived .lbl{text-decoration:line-through;text-decoration-color:var(--dim)}
+.arch{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:1px 8px;border-radius:10px;background:#5a6a80;color:#04121f}
+/* Comments: the append-only `commented` slice of the item's history. */
+.notes{margin-top:7px;border-top:1px dotted var(--line);padding-top:5px}
+.notes .nhead{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:3px}
+.note{font-size:10px;color:var(--ink);background:#101820;border-left:2px solid var(--accent);border-radius:0 6px 6px 0;padding:4px 7px;margin-bottom:3px;white-space:pre-wrap}
+.note .who{color:var(--dim);font-size:9px;display:block;margin-top:2px}
+/* ✦ = suggested by the hub (same affordance as the dump page) */
+.schips{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 4px}
+.schip{font-size:10px;padding:2px 8px;border-radius:9px;border:1px dashed var(--accent);color:var(--accent);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schip:hover{background:var(--accent);color:#04121f;border-style:solid}
+.schip::before{content:"✦ ";opacity:.7}
+.rel{margin-top:7px;border-top:1px dotted var(--line);padding-top:5px}
+.rel .rhead{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:3px}
+.rel .rline{font-size:10px;color:var(--dim);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel .rline b{color:var(--ink);font-weight:600}
+.rel .rst{font-size:8px;font-weight:800;text-transform:uppercase;padding:0 5px;border-radius:8px;color:#04121f;background:var(--warn);margin-right:4px}
+.rel .rst.done{background:var(--good)}.rel .rst.doing{background:var(--accent)}
+.optwait{font-size:10px;color:var(--dim);font-style:italic}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>OMLi · <b>Backlog</b></h1>
+  <span class="muted" style="font-size:11px">dumped ideas per project — answer the questions, then build a roadmap proposal</span>
+  <span class="sp"></span>
+  <span class="nav"><a href="/dump">📝 Dump</a><a href="/roadmap">🗺 Roadmap</a><a href="/">Home</a></span>
+</div>
+
+<div id="wrap">
+  <div class="card">
+    <h2><span class="tag">1</span> Project</h2>
+    <p class="sub">Pick a project backlog. Counts show what is waiting (clarifying), roadmap-ready, promoted into a proposal, or dropped.</p>
+    <div class="row">
+      <select id="projSel"></select>
+      <span class="chips" id="statusChips"></span>
+      <span id="listStatus" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card" id="promoCard" hidden>
+    <h2><span class="tag">★</span> Promotion recommendations <span class="muted" style="font-weight:400;font-size:11px">— explore → core, propose-only</span></h2>
+    <p class="sub">The recommender found EXPLORE bets whose groundwork has landed. <b>Promote</b> flips <code>phi: explore → core</code> in the backlog (recorded, attributable); <b>Dismiss</b> clears the recommendation. Nothing self-promotes — you make the call (Primitive 5).</p>
+    <div id="promos"></div>
+  </div>
+
+  <div class="card" id="itemsCard">
+    <h2><span class="tag">2</span> Items</h2>
+    <p class="sub">Clarifying items show their open questions inline — answer and save. Ready items feed the roadmap builder below.</p>
+    <div id="items"></div>
+  </div>
+
+  <div class="card" id="unassignedCard" hidden>
+    <h2><span class="tag">!</span> Unassigned <span class="muted" style="font-weight:400;font-size:11px">— staged without a project</span></h2>
+    <p class="sub">These were dumped into a backlog pool but never given a project. Assign one to pull them into that project's backlog.</p>
+    <div id="unassigned"></div>
+  </div>
+
+  <div class="card" id="buildCard">
+    <h2><span class="tag">3</span> Build roadmap</h2>
+    <p class="sub">Turns the READY items into a roadmap <b>proposal</b> (never the plan-of-record). Full project uses every ready item; a sub-scope builds only its items as "&lt;sub&gt; — " sprints. Review the proposal, then promote it into the roadmap by hand.</p>
+    <div class="row">
+      <select id="scopeSel"><option value="">Full project</option></select>
+      <select id="engineSel">
+        <option value="offline">engine: offline (deterministic)</option>
+        <option value="local">engine: local model</option>
+        <option value="claude">engine: claude</option>
+        <option value="auto">engine: auto</option>
+      </select>
+      <button id="buildBtn" class="btn">⇢ Build proposal</button>
+      <span id="buildStatus" class="muted"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+let DATA = { projects:[], items:[], checklist:{scope_levels:[],questions:[]}, unassigned:[] };
+let PROJECT = '';
+let FILTER = '';   // '' = all statuses
+// Archived is a view preference; which view you last chose is one too, so it lives in
+// localStorage rather than travelling to the server with the archive set itself.
+let SHOW_ARCHIVED = localStorage.getItem('omli.backlog.showArchived')==='1';
+
+async function load(project){
+  if(project!==undefined && project!==PROJECT) OPTS.clear();
+  PROJECT = project!==undefined ? project : PROJECT;
+  $('#listStatus').className='spin'; $('#listStatus').textContent='loading…';
+  try{
+    const r = await fetch('/api/backlog'+(PROJECT?`?project=${encodeURIComponent(PROJECT)}`:''));
+    DATA = await r.json();
+    if(!PROJECT && DATA.projects.length){
+      // prefer the first project that actually has a backlog; fall back to anything
+      const first = DATA.projects.find(p=>!p.empty) || DATA.projects[0];
+      return load(first.project);
+    }
+    $('#listStatus').textContent='';
+    render();
+  }catch(e){ $('#listStatus').className='err'; $('#listStatus').textContent=e.message; }
+}
+
+function render(){
+  renderProjects(); renderChips(); renderPromotions(); renderItems(); renderUnassigned(); renderScopes();
+  jumpToHash();
+}
+
+// Deep-link landing: /backlog#<backlog_id> (built by /dump's needs-input queue) scrolls
+// to that exact card and flashes it. Runs after every render but fires once — the target
+// may be filtered out on the first pass (e.g. it renders on a later load()).
+let JUMPED = false;
+function jumpToHash(){
+  if(JUMPED) return;
+  const id = decodeURIComponent((location.hash||'').slice(1));
+  if(!id){ JUMPED = true; return; }
+  const t = document.getElementById(id);
+  if(!t) return;
+  JUMPED = true;
+  t.scrollIntoView({behavior:'smooth', block:'center'});
+  t.classList.add('flash');
+}
+
+// Promotion recommendations — explore→core candidates the recommender surfaced (propose-only).
+function renderPromotions(){
+  const card = $('#promoCard'), box = $('#promos'); box.innerHTML='';
+  const list = DATA.promotions||[];
+  if(!list.length){ card.hidden = true; return; }
+  card.hidden = false;
+  for(const c of list) box.appendChild(promoCard(c));
+}
+
+function promoCard(c){
+  const box = el('div','item');
+  const lbl = el('div','lbl');
+  lbl.appendChild(el('span',null,esc(c.title||c.item_id)));
+  lbl.appendChild(el('span','st', esc((c.band||'')+' · '+Math.round((c.confidence||0)*100)+'%')));
+  lbl.appendChild(el('span','phi explore','explore'));
+  lbl.appendChild(el('span','muted','→'));
+  lbl.appendChild(el('span','phi core','core'));
+  box.appendChild(lbl);
+  if(c.rationale) box.appendChild(el('div','txt', esc(c.rationale)));
+  const ev = c.evidence||{};
+  const grd = [].concat(ev.landed_branches||[], ev.landed_paths||[]);
+  if(grd.length) box.appendChild(el('div','meta','🧱 groundwork: '+esc(grd.join(', '))));
+  const corpus = (ev.corpus||[]).map(h=>h&&h.source).filter(Boolean);
+  if(corpus.length) box.appendChild(el('div','meta','🔎 corpus: '+esc(corpus.slice(0,3).join(', '))));
+  const row = el('div','row'); const status = el('span','muted');
+  const approve = el('button','btn small','✓ Promote to core');
+  approve.title = 'flip phi: explore → core in the backlog (recorded, attributable)';
+  approve.onclick = ()=>promoDecide(c, 'approve', approve, status);
+  const dismiss = el('button','btn ghost small','✕ Dismiss');
+  dismiss.title = 'clear this recommendation; phi stays explore';
+  dismiss.onclick = ()=>promoDecide(c, 'dismiss', dismiss, status);
+  row.appendChild(approve); row.appendChild(dismiss); row.appendChild(status);
+  box.appendChild(row);
+  return box;
+}
+
+async function promoDecide(c, decision, btn, status){
+  const was = btn.textContent; btn.disabled = true; btn.textContent = '…';
+  status.className='muted'; status.textContent='';
+  try{
+    const r = await fetch('/api/backlog/promote',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project:PROJECT, id:c.item_id, decision})});
+    const d = await r.json();
+    if(!d.ok) throw new Error(d.error||'failed');
+    await load();
+  }catch(e){ btn.disabled=false; btn.textContent=was; status.className='err'; status.textContent=e.message; }
+}
+
+const ALL = '__all__';
+function itemProject(item){ return (item && item.project) || (PROJECT===ALL ? '' : PROJECT); }
+
+function renderProjects(){
+  const sel = $('#projSel'); sel.innerHTML='';
+  if(!DATA.projects.length){ sel.appendChild(el('option',null,'— no projects registered —')); return; }
+  const allTotal = DATA.projects.reduce((n,p)=>n+Object.values(p.counts||{}).reduce((a,b)=>a+b,0),0);
+  const allOpt = el('option',null, `all projects (${allTotal})`);
+  allOpt.value = ALL; if(PROJECT===ALL) allOpt.selected=true;
+  sel.appendChild(allOpt);
+  for(const p of DATA.projects){
+    // registry-only projects (no backlog file yet) still list — that's the point:
+    // a stray can be assigned to them, and their (empty) backlog is reachable.
+    const total = Object.values(p.counts||{}).reduce((a,b)=>a+b,0);
+    const o = el('option',null, p.empty ? `${esc(p.project)} — no backlog yet`
+                                        : `${esc(p.project)} (${total})`);
+    o.value = p.project; if(p.project===PROJECT) o.selected=true;
+    sel.appendChild(o);
+  }
+}
+
+function renderChips(){
+  const box = $('#statusChips'); box.innerHTML='';
+  const counts = PROJECT===ALL
+    ? DATA.projects.reduce((acc,p)=>{
+        for(const [k,v] of Object.entries(p.counts||{})) acc[k]=(acc[k]||0)+v;
+        return acc;
+      }, {})
+    : ((DATA.projects.find(p=>p.project===PROJECT)||{}).counts||{});
+  const mk=(id,label)=>{
+    const c = el('span','chip'+(FILTER===id?' on':''), `${label} <span class="n">${counts[id]||0}</span>`);
+    c.onclick=()=>{ FILTER = FILTER===id?'':id; render(); };
+    box.appendChild(c);
+  };
+  mk('clarifying','clarifying'); mk('ready','ready'); mk('promoted','promoted'); mk('done','done'); mk('dropped','dropped');
+  const n = (DATA.items||[]).filter(e=>e.archived).length;
+  if(!n && !SHOW_ARCHIVED) return;         // no archive yet: don't clutter the row
+  const a = el('span','chip'+(SHOW_ARCHIVED?' on':''), `⊙ archived <span class="n">${n}</span>`);
+  a.title = 'archived items are hidden here — a view preference, not a decision about the work';
+  a.onclick = ()=>{
+    SHOW_ARCHIVED = !SHOW_ARCHIVED;
+    localStorage.setItem('omli.backlog.showArchived', SHOW_ARCHIVED?'1':'0');
+    render();
+  };
+  box.appendChild(a);
+}
+
+// grounded suggestions per item, fetched once and cached (same renderers as the dump
+// page — self-contained single-file pages are this repo's deliberate pattern)
+const OPTS = new Map();   // item.id -> clarify-options payload
+async function fetchOpts(item){
+  if(OPTS.has(item.id)) return OPTS.get(item.id);
+  try{
+    const r = await fetch(`/api/intake/clarify-options?project=${encodeURIComponent(PROJECT)}&text=${encodeURIComponent(item.text||'')}`);
+    const d = await r.json();
+    if(d.ok){ OPTS.set(item.id, d); renderItems(); return d; }
+  }catch(e){}
+  return null;
+}
+
+function relatedStrip(opts){
+  const rel = (opts&&opts.related)||[];
+  if(!rel.length) return null;
+  const w = el('div','rel');
+  w.appendChild(el('div','rhead','already in this project'));
+  for(const r of rel.slice(0,3)){
+    const line = el('div','rline');
+    if(r.kind==='requirement'){
+      line.appendChild(el('span','rst '+esc(r.status), esc(r.status)));
+      line.appendChild(el('span',null,`<b>${esc(r.title)}</b> — ${esc(r.sprint)}`));
+    }else{
+      line.appendChild(el('span',null,`<b>${esc(r.title)}</b> — ${esc(r.source)}`));
+    }
+    w.appendChild(line);
+  }
+  return w;
+}
+
+function answerControls(item){
+  const w = el('div');
+  const pending = {};
+  const opts = OPTS.get(item.id) || null;
+  if(!opts) fetchOpts(item);                       // fire-and-forget; re-renders on arrival
+  for(const q of (item.open_questions||[])){
+    const box = el('div','q');
+    box.appendChild(el('div','qp', esc(q.prompt)));
+    if(q.kind==='enum'){
+      const optsEl = el('span','opts');
+      for(const o of (q.options||[])){
+        const lv = (DATA.checklist.scope_levels||[]).find(l=>l.id===o);
+        const s = el('span', pending[q.field]===o?'on':'', esc(lv?lv.label:o));
+        s.onclick=()=>{ pending[q.field]=o; [...optsEl.children].forEach(x=>x.className=''); s.className='on'; };
+        optsEl.appendChild(s);
+      }
+      box.appendChild(optsEl);
+    }else{
+      const inp = el(q.field==='goal'?'textarea':'input');
+      if(inp.tagName==='INPUT') inp.type='text';
+      inp.oninput=()=>{ pending[q.field]=inp.value; };
+      if(q.dynamic){
+        const vals = ((opts&&opts.options)||{})[q.dynamic]||[];
+        if(vals.length){
+          const chips = el('div','schips');
+          for(const v of vals){
+            const c = el('span','schip', esc(v));
+            c.title = 'click to use — you can still edit it';
+            c.onclick=()=>{ pending[q.field]=v; inp.value=v; };
+            chips.appendChild(c);
+          }
+          box.appendChild(chips);
+        }else if(!opts){
+          box.appendChild(el('div','optwait','✦ looking for context…'));
+        }
+      }
+      box.appendChild(inp);
+    }
+    w.appendChild(box);
+  }
+  const rel = relatedStrip(opts);
+  if(rel) w.appendChild(rel);
+  const row = el('div','row');
+  const save = el('button','btn small','💾 Save answers');
+  const status = el('span','muted');
+  save.onclick = async ()=>{
+    save.disabled=true; status.className='spin'; status.textContent='saving…';
+    try{
+      const r = await fetch('/api/backlog/answer',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({project:itemProject(item), id:item.id, answers:pending})});
+      const d = await r.json();
+      if(!d.ok) throw new Error(d.error||'save failed');
+      await load();
+    }catch(e){ status.className='err'; status.textContent=e.message; save.disabled=false; }
+  };
+  row.appendChild(save); row.appendChild(status);
+  w.appendChild(row);
+  return w;
+}
+
+// The priority vocabulary is the pack's, never this page's: read the question's options
+// and rank by their ORDER (packs/backlog_intake.yaml lists them most-urgent first).
+// An unanswered priority ranks last among the stated ones, not first — silence is not
+// urgency, but it must not sink an item below one someone explicitly called `low`.
+function priorityQ(){
+  return ((DATA.checklist||{}).questions||[]).find(q=>q.field==='priority') || null;
+}
+function priorityRank(item){
+  const opts = (priorityQ()||{}).options || [];
+  const i = opts.indexOf(((item.answers||{}).priority)||'');
+  return i<0 ? opts.length : i;
+}
+
+// The `commented` slice of the item's append-only history, plus a box to add one.
+// Allowed on every status — a promoted/dropped item can no longer be answered, which is
+// exactly when a note ("already done", "superseded") is the only way to correct it.
+function notesBlock(item){
+  const box = el('div','notes');
+  const notes = item.comments||[];
+  box.appendChild(el('div','nhead', notes.length? 'notes ('+notes.length+')' : 'notes'));
+  for(const n of notes){
+    const d = el('div','note', esc(n.detail||''));
+    d.appendChild(el('span','who', esc(n.actor||'?')+' · '+esc(String(n.ts||'').slice(0,16).replace('T',' '))));
+    box.appendChild(d);
+  }
+  const ta = el('textarea'); ta.placeholder = 'add a note — it rides into the seeded prompt when this item is worked';
+  const row = el('div','row');
+  const add = el('button','btn ghost small','💬 Add note');
+  const st = el('span','muted');
+  add.onclick = async ()=>{
+    const text = ta.value.trim();
+    if(!text){ ta.focus(); return; }
+    add.disabled = true; st.className='spin'; st.textContent='saving…';
+    try{
+      const r = await fetch('/api/backlog/comment',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({project:itemProject(item), id:item.id, text})});
+      const d = await r.json();
+      if(!d.ok) throw new Error(d.error||'could not save the note');
+      await load();
+    }catch(e){ add.disabled=false; st.className='err'; st.textContent=e.message; }
+  };
+  row.appendChild(add); row.appendChild(st);
+  box.appendChild(ta); box.appendChild(row);
+  return box;
+}
+
+async function setArchived(item, archived){
+  await fetch('/api/backlog/archive',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:item.id, archived})});
+  await load();
+}
+
+function itemCard(item){
+  const c = el('div','item'+(item.archived?' archived':''));
+  c.id = String(item.id||'');            // anchor target for /dump's needs-input deep links
+  const lbl = el('div','lbl');
+  lbl.appendChild(el('span',null,esc(item.title||'(untitled)')));
+  lbl.appendChild(el('span','st '+esc(item.status), esc(item.status)));
+  if(PROJECT===ALL && item.project)
+    lbl.appendChild(el('span','scopechip', esc(item.project)));
+  const prio = ((item.answers||{}).priority)||'';
+  if(prio) lbl.appendChild(el('span','prio r'+priorityRank(item), esc(prio)));
+  if(item.archived) lbl.appendChild(el('span','arch','archived'));
+  if(item.phi) lbl.appendChild(el('span','phi '+esc(item.phi), esc(item.phi)));
+  const sc = item.scope||{};
+  if(sc.level) lbl.appendChild(el('span','scopechip', esc(sc.level==='subproject'?(sc.sub||'sub-scope'):'whole project')));
+  c.appendChild(lbl);
+  c.appendChild(el('div','txt', esc(item.text)));
+  if(item.goal) c.appendChild(el('div','meta','🎯 '+esc(item.goal)));
+  if(item.status==='promoted' && item.proposal_path)
+    c.appendChild(el('div','meta','→ proposal: '+esc(item.proposal_path)));
+  if((item.open_questions||[]).length && (item.status==='clarifying'||item.status==='ready'))
+    c.appendChild(answerControls(item));
+  c.appendChild(notesBlock(item));
+
+  const row = el('div','row');
+  const wstatus = el('span','muted');
+  if(item.status!=='dropped' && item.status!=='done'){
+    const work = el('button','btn small','▶ Work this item');
+    work.title = 'open a Claude terminal in this project, seeded with this item';
+    work.onclick = ()=>workItem(item, work, wstatus);
+    row.appendChild(work);
+    if(item.status==='clarifying'||item.status==='ready'){
+      const doneBtn = el('button','btn ghost small','✓ Done already');
+      doneBtn.title = 'a decision: this work already happened (recorded, attributable)';
+      doneBtn.onclick = async ()=>{
+        const note = prompt('Where/when was this done? (optional note)')||'';
+        await fetch('/api/backlog/done',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({project:itemProject(item), id:item.id, note})});
+        await load();
+      };
+      row.appendChild(doneBtn);
+      const drop = el('button','btn ghost small','✕ Drop');
+      drop.title = 'a decision: this should not be done (recorded, attributable)';
+      drop.onclick = async ()=>{
+        const reason = prompt('Why drop this item? (optional)')||'';
+        await fetch('/api/backlog/drop',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({project:itemProject(item), id:item.id, reason})});
+        await load();
+      };
+      row.appendChild(drop);
+    }
+  }
+  // Archive is a view preference, not a decision — so it stays available on every status,
+  // including the dropped/promoted items the store treats as immutable.
+  const arch = el('button','btn ghost small', item.archived?'⊙ Unarchive':'⊙ Archive');
+  arch.title = item.archived ? 'show this item on the board again'
+    : 'just hide it here — no claim about the work (use Drop for that)';
+  arch.onclick = ()=>setArchived(item, !item.archived);
+  row.appendChild(arch);
+  row.appendChild(wstatus);
+  c.appendChild(row);
+  return c;
+}
+
+// Hand off to the project page's embedded Claude terminal, seeded with this item —
+// the same contract the Up-Next pool and activity feed use.
+async function workItem(item, btn, status){
+  const was = btn.textContent;
+  btn.disabled = true; btn.textContent = '▸ opening…';
+  status.className = 'muted'; status.textContent = '';
+  try{
+    const r = await fetch('/api/backlog/work',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project:PROJECT, id:item.id})});
+    const d = await r.json();
+    if(!d.ok) throw new Error(d.error||'could not seed a terminal');
+    sessionStorage.setItem('omli_task', JSON.stringify(
+      {project:d.project, prompt:d.prompt, item:d.item_id, title:d.title}));
+    status.textContent = 'opening '+esc(d.project)+' terminal…';
+    location.href = '/project?id='+encodeURIComponent(d.project)+'&task=1';
+  }catch(e){
+    btn.disabled=false; btn.textContent=was;
+    status.className='err'; status.textContent=e.message;
+  }
+}
+
+function renderItems(){
+  const box = $('#items'); box.innerHTML='';
+  const all = (DATA.items||[]).filter(e=>!FILTER || e.status===FILTER);
+  const items = all.filter(e=>SHOW_ARCHIVED || !e.archived);
+  const hidden = all.length - items.length;
+  if(!items.length){
+    box.appendChild(el('div','empty', hidden ? hidden+' archived item'+(hidden===1?'':'s')+' hidden — “show archived” to see them'
+      : (PROJECT?'nothing here — dump some ideas on the 📝 Dump page':'pick a project')));
+    return;
+  }
+  // Status leads (it's the workflow order); priority orders within a status; archived
+  // items sink last so they stay out of the way even when shown.
+  const order = {clarifying:0, ready:1, promoted:2, done:3, dropped:4};
+  items.sort((a,b)=> (a.archived?1:0)-(b.archived?1:0)
+    || (order[a.status]??9)-(order[b.status]??9)
+    || priorityRank(a)-priorityRank(b));
+  for(const it of items) box.appendChild(itemCard(it));
+  if(hidden) box.appendChild(el('div','empty', hidden+' archived item'+(hidden===1?'':'s')+' hidden'));
+}
+
+function renderUnassigned(){
+  const card = $('#unassignedCard'), box = $('#unassigned'); box.innerHTML='';
+  const strays = DATA.unassigned||[];
+  card.hidden = !strays.length;
+  for(const u of strays){
+    const c = el('div','item');
+    c.id = String(u.id||'');             // same anchor id the item gets once assigned
+    c.appendChild(el('div','lbl', esc(u.label||'(untitled)')));
+    c.appendChild(el('div','txt', esc(u.text)));
+    const row = el('div','row');
+    const sel = el('select');
+    sel.appendChild(el('option',null,'— assign to project —'));
+    for(const p of DATA.projects) { const o=el('option',null,esc(p.project)); o.value=p.project; sel.appendChild(o); }
+    const inp = el('input'); inp.type='text'; inp.placeholder='…or type a project id';
+    const btn = el('button','btn small','→ Assign');
+    btn.onclick = async ()=>{
+      const project = inp.value.trim() || sel.value;
+      if(!project || project.startsWith('—')) return;
+      btn.disabled=true;
+      await fetch('/api/backlog/assign',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({project, source_ref:u.source_ref})});
+      await load(project);
+    };
+    row.appendChild(sel); row.appendChild(inp); row.appendChild(btn);
+    c.appendChild(row);
+    box.appendChild(c);
+  }
+}
+
+async function renderScopes(){
+  const sel = $('#scopeSel');
+  sel.innerHTML='<option value="">Full project</option>';
+  if(!PROJECT || PROJECT===ALL) return;
+  try{
+    const d = await (await fetch(`/api/backlog/subs?project=${encodeURIComponent(PROJECT)}`)).json();
+    for(const s of (d.subs||[])){ const o=el('option',null,`Sub-scope: ${esc(s)}`); o.value=s; sel.appendChild(o); }
+  }catch(e){}
+}
+
+async function doBuild(){
+  if(!PROJECT || PROJECT===ALL){
+    $('#buildStatus').className='err';
+    $('#buildStatus').textContent='pick one project to build a proposal';
+    return;
+  }
+  $('#buildBtn').disabled=true; $('#buildStatus').className='spin'; $('#buildStatus').textContent='building proposal…';
+  try{
+    const r = await fetch('/api/backlog/build-roadmap',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project:PROJECT, sub:$('#scopeSel').value, engine:$('#engineSel').value})});
+    const d = await r.json();
+    if(!d.ok) throw new Error(d.error||'build failed');
+    $('#buildStatus').className='saved';
+    $('#buildStatus').innerHTML=`✓ ${d.sprints} sprint(s) / ${d.requirements} req(s) proposed [${esc(d.generated_from)}] → <code>${esc(d.proposal_path)}</code> — review it, then promote into the roadmap by hand`;
+    await load();
+  }catch(e){ $('#buildStatus').className='err'; $('#buildStatus').textContent=e.message; }
+  $('#buildBtn').disabled=false;
+}
+
+$('#projSel').addEventListener('change', e=>load(e.target.value));
+$('#buildBtn').addEventListener('click', doBuild);
+// ?project= (set by /dump's deep links) picks the right backlog before the hash lands.
+load(new URLSearchParams(location.search).get('project')||undefined);
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

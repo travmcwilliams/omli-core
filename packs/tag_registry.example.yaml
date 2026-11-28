@@ -1,0 +1,654 @@
+# OMLi Tag Registry — EXAMPLE. The ONLY place a concrete tag is named.
+#
+# Work items (roadmap requirements/sprints, projects, conversations, artifacts) reference a tag by
+# `tag_id`; core never names a tag. Immutable per `registry_version` — adopting, renaming, or
+# retiring a tag, or changing an auto-apply threshold, is a NEW version + human sign-off
+# (draft -> staging -> production -> deprecated), never an edit to a published version.
+#
+# HUMANS TAG; OMLI LEARNS. A deterministic Tag Suggest Gate scores an untagged item against
+# each tag's `match_hints`: at/above `confidence_threshold` it auto-applies an already-approved
+# tag; in the ask band it queues the item for a human; below it does nothing. The Reflector may
+# *propose* registry deltas, but only a human promotes them into a new version (Primitive 5).
+
+metadata:
+  registry_id: default_tag_registry
+  registry_version: 1.0.0
+  authored_at: '2026-11-26T00:00:00Z'
+  authored_by: omli
+  status: draft
+  description: 'Starter catalog for sorting dumped ideas: hub subsystems (component:*), cross-cutting
+    themes (theme:*), work domains (domain:*), item lifecycle kinds (phase:*), and risk flags (risk:*).
+    Add your own project tags (venture:*).'
+tags:
+- tag_id: theme:auditability
+  namespace: theme
+  display_name: Auditability & immutable evidence
+  description: 'Work that strengthens the append-only evidence chain: provenance, immutable ledgers, refuse-by-default
+    inheritance, replayable pack-versioned diagnoses.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  members: []
+  match_hints:
+  - append-only
+  - immutable
+  - provenance
+  - EvidenceStore
+  - run_id
+  - parent_run_id
+  - refuse-by-default
+  - pack version
+  - signature
+  auto_apply:
+    confidence_threshold: 0.9
+    ask_below: 0.6
+- tag_id: component:gates
+  namespace: component
+  display_name: Deterministic gates (P2)
+  description: Pre/post gate sandwich around model calls; escalation routing; gate scoring.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - pre-gate
+  - post-gate
+  - pre_gate
+  - post_gate
+  - gate
+  - escalation
+  - escape hatch
+  - deterministic check
+- tag_id: component:artifact-chain
+  namespace: component
+  display_name: Artifact chain & store (P3/P4)
+  description: CanonicalInput→…→OutcomeRecord schema, provenance stamps, append-only store and index.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - artifact
+  - canonicalinput
+  - workresult
+  - outcomerecord
+  - decisionrecord
+  - artifact store
+  - artifacts.jsonl
+  - successor
+  - chain
+- tag_id: component:packs
+  namespace: component
+  display_name: Config packs & loaders (P1)
+  description: Pack schema, loaders, validation; keeping domain data out of core code.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - pack
+  - packs/
+  - yaml pack
+  - taxonomy
+  - pack schema
+  - pack loader
+  - domain strings
+- tag_id: component:agents
+  namespace: component
+  display_name: Agents & personas (P1/P5)
+  description: Agent base, Reflector, personas/subagents, agent identity and memory rules.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - agent
+  - reflector
+  - persona
+  - subagent
+  - interrogation
+  - prescreen
+  - sloth
+- tag_id: component:governance
+  namespace: component
+  display_name: Governance & findings
+  description: Cross-reader governance, findings, audit surfaces over agent behavior.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - governance
+  - finding
+  - audit trail
+  - cross-reader
+  - track record
+- tag_id: component:viz
+  namespace: component
+  display_name: Viz server & warehouse GUI
+  description: The FastAPI viz server and the warehouse/*.html surfaces — pages, routes, boards, terminals.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - viz
+  - server.py
+  - warehouse
+  - page
+  - gui
+  - dashboard
+  - button
+  - dropdown
+  - popout
+  - card
+  - route
+  - board
+  - terminal
+- tag_id: component:bridge
+  namespace: component
+  display_name: Bridge & cross-project dispatch
+  description: Cross-project work through OMLi as artifact chains; local-tool dispatch (bridge targets).
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - bridge
+  - cross-project
+  - dispatch
+  - bridge_targets
+  - subprocess tool
+- tag_id: component:ingest
+  namespace: component
+  display_name: Ingestion & scanners
+  description: Project ingestion, repo scanners, profile building over registered roots.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - ingest
+  - ingestion
+  - scanner
+  - scan
+  - project profile
+  - registered projects
+- tag_id: component:dump-intake
+  namespace: component
+  display_name: Dump board & intake
+  description: 'The /dump brain-dump surface: split, gated sort, staging, history, needs-input queue.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - dump
+  - intake
+  - stage
+  - staged
+  - sort
+  - pool
+  - needs-input
+  - brain-dump
+  - inbox
+- tag_id: component:backlog
+  namespace: component
+  display_name: Project backlogs
+  description: 'Per-project backlog store and /backlog surface: clarify, answer, drop, done, promote.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - backlog
+  - clarify
+  - clarifying
+  - answer
+  - drop
+  - done already
+  - unassigned
+  - blg-
+- tag_id: component:roadmap
+  namespace: component
+  display_name: Roadmaps & sprints
+  description: Plan-of-record roadmaps, sprint boards, proposals, promotion recommendations, compost.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - roadmap
+  - sprint
+  - requirement
+  - proposal
+  - plan-of-record
+  - milestone
+  - compost
+  - promote
+- tag_id: component:mindmap
+  namespace: component
+  display_name: Mind map & retrieval
+  description: Note graph, mind-map canvas, TF-IDF retrieval corpus, inline RAG widgets.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - mind map
+  - mindmap
+  - note graph
+  - retrieval
+  - rag
+  - corpus
+  - tf-idf
+  - checkpoint
+- tag_id: component:identity
+  namespace: component
+  display_name: Identity, auth & presence
+  description: User store, sessions, key-based auth, admin/presence, edit attribution.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - auth
+  - login
+  - password
+  - keyauth
+  - ed25519
+  - session
+  - presence
+  - admin
+  - user store
+- tag_id: component:integrity
+  namespace: component
+  display_name: Integrity sealing & signing
+  description: 'On-disk chain-of-custody: seals, head signing, keyrings, verification.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - integrity
+  - seal
+  - signing
+  - head signing
+  - keyring
+  - verify
+  - chain-of-custody
+  - localsign
+- tag_id: component:context-sync
+  namespace: component
+  display_name: Context distribution
+  description: Hub context composition and sync out to projects (.aimli/context.md, SessionStart hook).
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - context sync
+  - .aimli
+  - sessionstart
+  - base.md
+  - hub context
+  - context/projects
+- tag_id: component:model-registry
+  namespace: component
+  display_name: Model registry & local models
+  description: The model catalog (the only place a model is named), Ollama seams, model routing.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - model registry
+  - model_id
+  - ollama
+  - llama
+  - local model
+  - generate seam
+- tag_id: component:connections
+  namespace: component
+  display_name: Connection registry & egress
+  description: External targets, credential refs, scope gate, egress allowlists and blast-radius caps.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - connection registry
+  - credential_ref
+  - secret://
+  - egress
+  - allowlist
+  - external target
+  - scope gate
+- tag_id: component:sessions
+  namespace: component
+  display_name: Live sessions board
+  description: Live Claude terminals, session focus/resume, activity trail and seeded work prompts.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - sessions board
+  - live session
+  - focus
+  - resume
+  - seeded prompt
+  - work this item
+- tag_id: theme:local-first
+  namespace: theme
+  display_name: Local-first & offline
+  description: 'Runs on-device with no assumed cloud: local models, offline fallbacks, no daemons.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  match_hints:
+  - local-first
+  - offline
+  - on-device
+  - no cloud
+  - ollama
+  - airgap
+- tag_id: theme:security
+  namespace: theme
+  display_name: Security & isolation
+  description: Sandboxing, signing, secrets handling, isolation lanes, containment of agent actions.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  match_hints:
+  - security
+  - sandbox
+  - isolation
+  - container
+  - secret
+  - credential
+  - signing
+  - airlock
+  - wsl2
+- tag_id: theme:ux-surface
+  namespace: theme
+  display_name: GUI / UX surface work
+  description: 'Page-level usability: buttons, deep links, popouts, drag-drop, highlight, layout.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - clickable
+  - popout
+  - dropdown
+  - deep-link
+  - anchor
+  - highlight
+  - drag
+  - hover
+  - scroll
+  - ux
+  - mini-card
+- tag_id: theme:testing
+  namespace: theme
+  display_name: Testing & verification
+  description: Test suites, regression harnesses, smoke checks, keeping the suite honest.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - test
+  - pytest
+  - regression
+  - coverage
+  - suite
+  - smoke
+  - flaky
+  - green
+- tag_id: theme:automation
+  namespace: theme
+  display_name: Automation & pipelines
+  description: Hooks, schedules, loops, pipelines — work that runs itself (with human gates).
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  match_hints:
+  - hook
+  - schedule
+  - cron
+  - pipeline
+  - loop
+  - wake
+  - self-run
+  - campaign
+- tag_id: theme:context-engineering
+  namespace: theme
+  display_name: Context engineering & RAG
+  description: Retrieval, prompts, grounded suggestions, memory files — filling the window with the right
+    things.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - rag
+  - retrieval
+  - prompt
+  - grounded
+  - context window
+  - memory
+  - corpus
+  - suggestion
+- tag_id: domain:data-science
+  namespace: domain
+  display_name: Data science & ML
+  description: Modeling, clustering, feature work, evaluation, dataset profiling.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  match_hints:
+  - pca
+  - clustering
+  - model training
+  - dataset
+  - feature
+  - embedding
+  - vector
+  - ann
+  - auc
+  - eval
+- tag_id: domain:gov-compliance
+  namespace: domain
+  display_name: Government & compliance
+  description: 'CUI/gov constraints: NIST 800-171, CMMC, DFARS, FedRAMP, retention, approval tiers.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - project
+  - conversation
+  - artifact
+  match_hints:
+  - cui
+  - nist
+  - cmmc
+  - dfars
+  - fedramp
+  - compliance
+  - retention
+  - approval tier
+  - gov
+- tag_id: phase:idea
+  namespace: phase
+  display_name: Raw idea / wish
+  description: A want with no design yet — 'we need', 'should be able to', 'might need'.
+  status: active
+  applies_to:
+  - requirement
+  - conversation
+  - artifact
+  match_hints:
+  - we need
+  - should be able
+  - would be nice
+  - might need
+  - idea
+  - wish
+- tag_id: phase:research
+  namespace: phase
+  display_name: Research / spike
+  description: Investigate, compare, evaluate before committing to a build.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - research
+  - investigate
+  - spike
+  - evaluate
+  - compare
+  - explore
+  - study
+  - verify
+- tag_id: phase:build
+  namespace: phase
+  display_name: Build / implement
+  description: 'A concrete implementation task: wire, add, create, implement.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - implement
+  - build
+  - wire
+  - 'add '
+  - create
+  - integrate
+  - ship
+- tag_id: phase:harden
+  namespace: phase
+  display_name: Fix / harden / polish
+  description: Bug fixes, refactors, cleanup, stale-drift repair, robustness work.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - fix
+  - bug
+  - broken
+  - flaky
+  - refactor
+  - cleanup
+  - polish
+  - stale
+  - drift
+  - harden
+- tag_id: risk:security
+  namespace: risk
+  display_name: Security risk
+  description: 'Touches attack surface: injection, exfiltration, secret exposure, privilege.'
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - vulnerability
+  - injection
+  - exfiltration
+  - leak
+  - privilege
+  - attack surface
+  - untrusted
+- tag_id: risk:compliance
+  namespace: risk
+  display_name: Compliance / sensitivity risk
+  description: Touches CUI/PII, retention, or auditability obligations — needs a human eye.
+  status: active
+  applies_to:
+  - requirement
+  - sprint
+  - conversation
+  - artifact
+  match_hints:
+  - pii
+  - cui
+  - sensitive
+  - redact
+  - retention
+  - audit gap
+  - classification level

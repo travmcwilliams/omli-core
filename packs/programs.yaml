@@ -1,0 +1,21 @@
+# Program registry — which sprint-name prefixes constitute a named program.
+#
+# A "program" is a run of related sprints inside a project's plan-of-record roadmap
+# (context/projects/<project>.roadmap.yaml). The roadmap file stays the single source of
+# truth for status (Primitive 3): this registry only says which sprint names belong to
+# which program, and what to call it. Nothing here caches or duplicates status.
+#
+# Primitive 1: program names are domain data. They live here, never in viz/CLI code.
+# Immutable per registry_version — bump it rather than editing a published entry.
+registry_version: 1
+
+# Which program the back-compat bare /program route serves.
+default_program: loops
+
+programs:
+  - id: loops
+    title: Close-the-Loops
+    sprint_prefixes: ["Loops", "Loop "]
+    doc: docs/design/close-the-loops-program.md
+
+

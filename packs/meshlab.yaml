@@ -1,0 +1,196 @@
+# Mesh Lab — image → 3D model for Blender / Unreal (OMLi Studio surface).
+# Domain paths and method knobs live HERE (Primitive 1). omli/meshlab and
+# omli/viz/meshlab_routes never hardcode project names or absolute overflow roots
+# beyond reading this pack.
+
+pack_id: "meshlab"
+pack_version: "0.5.0"
+description: >
+  Studio Mesh Lab: image(s) → textured 3D GLB for Blender + Unreal.
+  Methods: visual_hull (local solid), triposr (CUDA single-image), colmap_openmvs (real multi-photo),
+  multiview_loft, depth_relief (preview plate).
+  Bridges use local CUDA venv / COLMAP binary paths below (not Connection Registry).
+
+# Absolute roots the Lab may write/list under (overflow — keep large binaries off git).
+library_roots:
+  - "var/meshlab"
+
+# Cut Lab may open/save turnaround plates under these extra roots (eyedropper band).
+cutlab:
+  extra_roots:
+    - "var/meshlab"
+
+# Jobs + outputs land here (must resolve under a library_roots entry).
+output_root: "var/meshlab/studio"
+
+# Optional drop folders for engine import (operator / agent pick up GLB).
+export_drop:
+  blender: "var/meshlab/studio/drop_blender"
+  unreal: "var/meshlab/studio/drop_unreal"
+
+# Optional Blender executable for FBX prep (empty = skip FBX).
+blender_exe: ""
+blender_prep_script: ""
+
+limits:
+  max_upload_bytes: 40000000      # 40 MB
+  max_side_px: 768                # detail cap for multiview / relief
+  max_jobs_list: 100
+  max_depth_scale: 0.8
+  min_depth_scale: 0.05
+  default_target_height_m: 1.80
+
+# Step 1 — multi-angle pack (gate before mesh)
+turnaround:
+  required_angles: ["front", "side_left", "back"]
+  recommended_angles:
+    - front
+    - front_3q_left
+    - side_left
+    - back_3q_left
+    - back
+    - side_right
+    - front_3q_right
+  studio_background: "plain light grey seamless studio, soft even lighting"
+  # Outfit must not drift between angles (common failure: wrap missing on front/side).
+  consistency_rules: >
+    Same face, hair, skin tone, body proportions on every angle.
+    CRITICAL: identical clothing on every angle — same top, same bottoms/wrap,
+    same fabric pattern, same footwear (or barefoot), same accessories.
+    Do not add/remove a wrap, skirt, or layer between views.
+    Full body head-to-toe, no text, no watermark.
+  outfit_lock_prompt: >
+    LOCKED OUTFIT from the hero front reference ONLY (identical on every camera angle):
+    white fitted crop top / bandeau and patterned bikini bottoms (small organic print).
+    NO wrap, NO shawl, NO sarong, NO skirt layer — never introduce extra lower garments.
+    Long wavy blonde hair, barefoot, same face and body. Match the first/front image exactly.
+
+# Dense orbit (photogrammetry-style). Studio generates these from the hero before mesh.
+# Real hardware/photogram sessions use 50–150+ photos; AI orbit is a denser stand-in.
+photogram:
+  step_deg: 15            # 24 views around (was 30°/12); scanner-like density for AI orbit
+  elevations: [0, 15]     # two rings — eye level + slight high
+  min_views_for_mesh: 8
+  note: >
+    Not a hardware scanner — AI orbit from one hero. Real photogram is 50–150+ photos.
+    visual_hull consumes turnaround F/S/B plus any orbit_y*.jpg under photogram/.
+
+# Deterministic post-gates (Primitive 2). thinness_ratio = min(width,depth)/height.
+quality:
+  min_thinness_ratio: 0.12   # depth_relief ~0.03–0.08 fails; solid body typically ≥0.15
+  min_triangles: 200
+  max_triangles: 2000000
+  min_height_m: 0.3
+  max_height_m: 3.5
+  fail_closed_on_thin: true  # solid methods raise if paper plate
+  preview_methods: ["depth_relief"]
+
+methods:
+  - id: "visual_hull"
+    label: "Visual hull solid (multi-angle — local scanner-style)"
+    description: >
+      Carves a solid volume from front/side/back silhouettes (+ optional orbit).
+      Passes the turn/thinness gate. Requires turnaround. Best local open path
+      without COLMAP GPU tools.
+    default: true
+    requires_turnaround: true
+    knobs:
+      max_side: 320
+      grid_xy: 56
+      grid_z: 112
+      target_height_m: 1.80
+      use_rembg: true
+  - id: "multiview_loft"
+    label: "Multi-view loft body (requires turnaround)"
+    description: >
+      Elliptical loft from silhouettes + photo paint. Solid but can twist if
+      side plates misalign. Prefer visual_hull for turnability.
+    default: false
+    requires_turnaround: true
+    knobs:
+      max_side: 384
+      rings: 140
+      segments: 72
+      target_height_m: 1.80
+      use_rembg: true
+  - id: "depth_relief"
+    label: "Single-image relief (preview only — NOT final character)"
+    description: >
+      One front image → 2.5D plate. From the side it looks like stacked layers.
+      Use only for quick prop previews. Characters must use turnaround → visual_hull.
+    default: false
+    requires_turnaround: false
+    knobs:
+      max_side: 320
+      depth_scale: 0.45
+      target_height_m: 1.80
+      use_rembg: true
+  - id: "triposr"
+    label: "TripoSR (CUDA single-image solid mesh) — EXPLORE / props"
+    description: >
+      Feed-forward open model (MIT) via CUDA venv bridge. One image → volumetric mesh.
+      Needs local_triposr.venv_python with torch+CUDA+triposr. GTX 1660: mc_resolution 192–256.
+      LESSON 2026-08-10: NOT a character-likeness solution — full-body human photo and stylized
+      A-pose both produced unusable melted topology while thinness gate still PASSed.
+      Prefer props/isolated objects; require human front+side proof review before any engine drop.
+      Character look SoT remains photocard dual; animation body = MetaHuman/cloud (see failure handoff).
+    default: false
+    enabled: true
+    requires_turnaround: false
+    knobs:
+      mc_resolution: 256
+      foreground_ratio: 0.85
+      remove_bg: true
+      target_height_m: 1.80
+      dtype: float16
+      device: cuda
+  - id: "colmap_openmvs"
+    label: "COLMAP photogram (multi-photo solid mesh)"
+    description: >
+      Classical SfM + MVS + poisson mesh via local COLMAP binary.
+      Feed a photo set (turnaround + photogram orbit, or knobs.image_dir). Prefer 8–150 real photos.
+    default: false
+    enabled: true
+    requires_turnaround: false
+    knobs:
+      quality: medium
+      use_gpu: true
+      min_images: 5
+      target_height_m: 1.80
+  - id: "cloud_ai_mesh"
+    label: "Cloud image→3D (Meshy/Tripo API) — not wired"
+    description: >
+      HTTP commercial APIs. When wired, use Connection Registry + secret:// only.
+    default: false
+    enabled: false
+    requires_turnaround: true
+
+# --- Local tool bridges (paths only; no secrets) ---
+# Same pattern as packs/imagegen.yaml local_diffusers / packs/audiogen.yaml local_audio.
+local_triposr:
+  venv_python: ""
+  # Clone path (repo has no setup.py — runner adds this to PYTHONPATH)
+  repo_root: ""
+  model_id: "stabilityai/TripoSR"
+  mc_resolution: 192
+  foreground_ratio: 0.85
+  remove_bg: true
+  device: cuda
+  dtype: float16
+  timeout_s: 1800
+
+local_colmap:
+  # Windows CUDA build from https://github.com/colmap/colmap/releases (installed under tools/)
+  colmap_exe: ""
+  quality: medium
+  # Dense patch_match needs working CUDA in COLMAP; set true only if dense GPU works.
+  # AI orbit photos often fail SfM registration — prefer real multi-view capture sets.
+  use_gpu: false
+  dense: false
+  min_images: 5
+  hard_min_images: 3
+  timeout_s: 7200
+
+# Extensions the Lab treats as input images / output meshes.
+input_extensions: [".png", ".jpg", ".jpeg", ".webp"]
+output_extensions: [".glb", ".gltf", ".fbx", ".obj", ".ply", ".png", ".json"]

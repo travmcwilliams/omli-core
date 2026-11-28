@@ -1,0 +1,61 @@
+# Notification LEVELS — the ladder a project's `notify` field selects from (Primitive 1).
+#
+# Plan of record: docs/design/terminal-slack-roundtrip.proposed.md §"Sign-off 2. Noise".
+# Signed off 2026-07-26, verbatim intent: every registered project announces, but each gets a
+# selectable level rather than a boolean opt-in.
+#
+# WHY THIS IS A SEPARATE PACK, not a section of packs/projects.yaml. The per-project CHOICE
+# belongs beside the project (an additive `notify:` field on its registry entry). The
+# VOCABULARY — what each level means — is a catalog referenced by name, the pattern the Model
+# Registry established: one immutable-per-version place, selected by id, never restated. Core
+# (omli/notify/) owns the event CLASSES and the fail-closed rule; this file owns every level
+# name and every admission. Adding, renaming or re-scoping a level must never be a code change,
+# and `omli/` contains no level name at all — tests/test_core_has_no_domain.py enforces that
+# seam generally, and tests/test_notify_levels.py enforces it for these names specifically.
+#
+# HOW A LEVEL IS RESOLVED (omli/notify):
+#   * a project with no `notify` field  -> `default_level` below
+#   * a project naming a level here     -> that level
+#   * a project naming anything else    -> `fail_closed_level`, which admits nothing
+# The last rule is why an unrecognized level is silence rather than noise: a typo in a pack
+# must not be able to start announcing, and the failure direction has to be chosen once, here.
+
+ladder_id: notify_levels
+ladder_version: "1.0.0"
+
+# Absence of a choice is not an opt-out. The sign-off is "all projects announce"; a project
+# that has never thought about notifications gets the merged tier, which is the useful default.
+default_level: med
+
+# Where an unrecognized level lands. Must admit nothing — the loader refuses a ladder whose
+# fail-closed level would announce, because a fail-closed level that speaks is not one.
+fail_closed_level: mute
+
+levels:
+  mute:
+    description: nothing, ever — not even a question that blocks a human
+    admits: []
+
+  # ------------------------------------------------------------------------------------ #
+  # `low` and `med` were MERGED on measurement, 2026-07-27 (design record §2). They priced
+  # at 19-30/day and 21-32/day — a difference of about two messages a day, because the
+  # milestone volume turned out to be the negligible part (~2/day), not the blocking part.
+  # Two names a user must choose between that differ by 2/day are two names chosen at random.
+  #
+  # The ladder below still gives them DISTINCT admissions, because that is what the roadmap
+  # requirement specifies and because separating them costs nothing while the merged tier's
+  # NAME remains an open question put to the owner through the round trip itself. Confirming
+  # the merge is a one-line edit HERE — add `milestone` to `low.admits` and the two become
+  # aliases — with no code change anywhere. That is the whole reason this is data.
+  # ------------------------------------------------------------------------------------ #
+  low:
+    description: only events that BLOCK a human — a question nothing proceeds without
+    admits: [blocking]
+
+  med:
+    description: blocking events, plus milestones (a sprint finished, a band crossed)
+    admits: [blocking, milestone]
+
+  high:
+    description: the above, plus routine session-finished summaries that need no answer
+    admits: [blocking, milestone, routine]

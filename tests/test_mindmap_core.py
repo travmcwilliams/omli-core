@@ -261,7 +261,8 @@ def test_the_files_extra_holds_the_document_libraries_and_ci_installs_it():
     assert names == {"pypdf", "python-docx", "openpyxl"}
     assert not re.search(r"^docs\s*=", toml, re.M), "the extra is named files, not docs"
     ci = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert 'pip install -e ".[dev,sign,ui,files]"' in ci
+    installs = re.findall(r'pip install -e "\.\[([^\]]*)\]"', ci)
+    assert any("files" in extras.split(",") for extras in installs), installs
 
 
 # --- retrieval never reads or sends: .git, hidden folders and files, secret-looking files,

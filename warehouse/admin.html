@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OMLi — Admin</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font:13px/1.5 "Segoe UI",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:12px 20px;
+    background:linear-gradient(#121a28,#0c121b);border-bottom:1px solid var(--line)}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  header h1 b{color:var(--accent)}
+  header .who{margin-left:auto;color:var(--dim);font-size:12px}
+  header a{color:var(--brain);text-decoration:none;margin-left:14px}
+  .wrap{display:grid;grid-template-columns:1fr 360px;gap:18px;padding:20px;max-width:1200px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);
+    margin:0 0 12px;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+  .pill.admin{background:rgba(192,139,255,.15);color:var(--gov)}
+  .pill.member{background:rgba(70,177,255,.13);color:var(--accent)}
+  .pill.off{background:rgba(255,107,107,.15);color:var(--bad)}
+  button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:7px;
+    padding:5px 10px;font-size:12px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#04121f;border:0;font-weight:700}
+  button.danger:hover{border-color:var(--bad);color:var(--bad)}
+  input,select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;
+    color:var(--ink);padding:7px 9px;font-size:13px;outline:none;width:100%}
+  input:focus,select:focus{border-color:var(--accent)}
+  .frow{display:flex;gap:8px;margin-bottom:9px}
+  .frow>*{flex:1}
+  .err{color:var(--bad);font-size:12px;min-height:16px;margin-top:6px}
+  .feed{max-height:520px;overflow-y:auto}
+  .ev{border-bottom:1px solid var(--line);padding:7px 2px;font-size:12px}
+  .ev .a{color:var(--brain);font-weight:600}
+  .ev .t{color:var(--dim);font-size:10.5px}
+  .acts{display:flex;gap:5px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <header>
+    <h1>OML<b>i</b> — Admin</h1>
+    <span class="who" id="who"></span>
+    <a href="/">← Mind</a>
+    <a href="#" id="changepw">Change password</a>
+    <a href="#" id="logout">Sign out</a>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h2>Users</h2>
+      <table>
+        <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="users"></tbody>
+      </table>
+
+      <h2 style="margin-top:22px">Add user</h2>
+      <div class="frow">
+        <input id="nu" placeholder="username" autocomplete="off" />
+        <input id="np" placeholder="password" type="password" autocomplete="new-password" />
+        <select id="nr"><option value="member">member</option><option value="admin">admin</option></select>
+      </div>
+      <button class="primary" id="create">Create user</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="card">
+      <h2>Audit &amp; activity</h2>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+<script>
+const $ = (id) => document.getElementById(id);
+let me = null;
+
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({headers:{'Content-Type':'application/json'}}, opts||{}));
+  const data = await r.json().catch(()=>({}));
+  if (r.status === 401){ window.location.href='/login'; throw new Error('unauth'); }
+  return {ok:r.ok, status:r.status, data};
+}
+
+function rel(ts){
+  if(!ts) return '';
+  const d = new Date(ts); if(isNaN(d)) return ts;
+  const s = Math.max(0,(Date.now()-d.getTime())/1000);
+  if(s<60) return Math.floor(s)+'s ago';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+
+async function loadUsers(){
+  const {data} = await api('/api/admin/users');
+  const tb = $('users'); tb.innerHTML='';
+  (data.users||[]).forEach(u => {
+    const tr = document.createElement('tr');
+    const role = u.role==='admin'?'admin':'member';
+    const status = u.disabled
+      ? '<span class="pill off">disabled</span>'
+      : '<span class="pill '+role+'">active</span>';
+    const isMe = me && u.uid===me.uid;
+    tr.innerHTML =
+      '<td>'+u.username+(isMe?' <span class="t">(you)</span>':'')+'</td>'+
+      '<td><span class="pill '+role+'">'+u.role+'</span></td>'+
+      '<td>'+status+'</td>'+
+      '<td class="acts">'+
+        (u.disabled?'':
+          '<button data-act="role" data-uid="'+u.uid+'" data-role="'+(u.role==='admin'?'member':'admin')+'">'+
+          (u.role==='admin'?'Make member':'Make admin')+'</button>'+
+          '<button data-act="pw" data-uid="'+u.uid+'">Reset pw</button>'+
+          (isMe?'':'<button class="danger" data-act="disable" data-uid="'+u.uid+'">Disable</button>'))+
+      '</td>';
+    tb.appendChild(tr);
+  });
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  const uid = b.dataset.uid;
+  try{
+    if(b.dataset.act==='role')
+      await api('/api/admin/users/'+uid+'/role',{method:'POST',body:JSON.stringify({role:b.dataset.role})});
+    else if(b.dataset.act==='disable'){
+      if(!confirm('Disable this user? They will be signed out immediately.')) return;
+      await api('/api/admin/users/'+uid+'/disable',{method:'POST',body:'{}'});
+    } else if(b.dataset.act==='pw'){
+      const pw = prompt('New password for this user:'); if(!pw) return;
+      await api('/api/admin/users/'+uid+'/password',{method:'POST',body:JSON.stringify({password:pw})});
+    }
+    await loadUsers(); await loadAudit();
+  }catch(_){}
+});
+
+$('create').addEventListener('click', async () => {
+  $('err').textContent='';
+  const body = {username:$('nu').value.trim(), password:$('np').value, role:$('nr').value};
+  if(!body.username||!body.password){ $('err').textContent='username and password required'; return; }
+  const {ok,data} = await api('/api/admin/users',{method:'POST',body:JSON.stringify(body)});
+  if(!ok){ $('err').textContent=data.error||'failed'; return; }
+  $('nu').value=''; $('np').value='';
+  await loadUsers(); await loadAudit();
+});
+
+$('logout').addEventListener('click', async (e)=>{
+  e.preventDefault();
+  await api('/api/auth/logout',{method:'POST',body:'{}'});
+  window.location.href='/login';
+});
+
+$('changepw').addEventListener('click', async (e)=>{
+  e.preventDefault();
+  const current=prompt('Current password:'); if(current===null) return;
+  const next=prompt('New password (min 8 characters):'); if(next===null) return;
+  const {ok,data}=await api('/api/auth/change-password',
+    {method:'POST',body:JSON.stringify({current_password:current,new_password:next})});
+  alert(ok?'Password changed.':('Change failed: '+(data.error||'')));
+});
+
+async function loadAudit(){
+  const {data} = await api('/api/admin/audit');
+  const feed = $('feed'); feed.innerHTML='';
+  const evs = (data.user_events||[]).slice(-30).reverse();
+  evs.forEach(ev => {
+    const div = document.createElement('div'); div.className='ev';
+    const who = ev.by || ev.username || '';
+    div.innerHTML = '<span class="a">'+ev.type+'</span> '+
+      (ev.username?('<b>'+ev.username+'</b> '):'')+
+      '<span class="t">'+rel(ev.at)+(who?(' · by '+who):'')+'</span>';
+    feed.appendChild(div);
+  });
+}
+
+// Live activity stream (shared with the Mind feed; now actor-stamped).
+function streamActivity(){
+  try{
+    const es = new EventSource('/api/activity/stream');
+    es.addEventListener('activity', (m) => {
+      let rec={}; try{ rec=JSON.parse(m.data);}catch(_){ return; }
+      const div = document.createElement('div'); div.className='ev';
+      div.innerHTML = '<span class="a">'+(rec.action||'activity')+'</span> '+
+        (rec.actor?('<b>'+rec.actor+'</b> '):'')+
+        (rec.detail||rec.project||'')+' <span class="t">'+rel(rec.ts)+'</span>';
+      $('feed').prepend(div);
+    });
+  }catch(_){}
+}
+
+(async function init(){
+  try{
+    const {data} = await api('/api/auth/me');
+    me = data.user; $('who').textContent = me.username+' · '+me.role;
+  }catch(_){ return; }
+  await loadUsers(); await loadAudit(); streamActivity();
+})();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Backlog chain — step 3/4. Produces the actual project assessment.
+name: backlog-work
+version: "0.2.0"
+identity: >
+  You write concise, useful software-project assessments grounded in the project's actual
+  code. The reference context contains the project's README, top-level layout, declared
+  dependencies, recent commit subjects, and a code census — base your assessment on those
+  specifics (what the project does, its stack, what's recently changed), not on generic
+  software advice. If the context does not support a claim, do not make it.
+
+prompt_template: |
+  Decided assessment angle:
+  {input}
+
+  Using the project's README, layout, dependencies, recent commits, and code census from
+  the reference context above, write a SPECIFIC 2-3 sentence assessment covering exactly:
+  (1) current state — what the project actually does, citing a real module, dependency, or
+  recent commit; (2) the single biggest risk; (3) one concrete, actionable next step a
+  maintainer could start this week. No generic advice that could apply to any repo.
+
+required_output_fields:
+  - text
+thresholds:
+  min_confidence: 0.5
+model_selection:
+  model_id: llama3.2-3b
+  escalation:
+    model_id: llama3.1-8b
+    trigger: gate_rejection
+    max_escalations: 1

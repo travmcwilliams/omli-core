@@ -1,0 +1,233 @@
+# OMLi Model Registry — the ONLY place a concrete model is named (HARD CONSTRAINT #1).
+# Packs select a model by `model_id`. Immutable per `registry_version`: adopting or
+# changing a model is a NEW version + human sign-off, never an edit to this file.
+#
+# This example is loadable + valid (see tests). The richer annotated template, including
+# the hosted-burst pattern, lives in docs/design/model_registry.reference.yaml.
+metadata:
+  registry_id: "default_model_registry"
+  # 2.0.0: the public example. Keeps the text, vision, embedding and hosted image models;
+  # local image and audio models need a localhost server and are added by the user.
+  registry_version: "2.0.0"
+  authored_at: "2026-06-17T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "staging" # draft | staging | production | deprecated
+  description: "Example registry: a local SLM, a hosted burst model, an embedder, and the Google image-generation models."
+
+models:
+  # --- Local default brain: tool-calling SLM, pinned by sha256 digest ---
+  - model_id: "qwen3-4b-instruct"
+    display_name: "Qwen3 4B Instruct (local)"
+    family: "qwen3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    # serving_tag is how Ollama loads the model; pin.ref is the digest that verifies it.
+    # (With OllamaProvider(verify_digest=True) the tag's digest is checked against pin.ref.)
+    serving_tag: "qwen3:4b"
+    pin:
+      ref: "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      quant: "Q4_K_M"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: true
+      structured_output: "grammar"
+      thinking_mode: true
+      vision: false
+    params_default: { temperature: 0.2, top_p: 0.9 }
+    eval_suite_ref: "eval/decision_suite@1"
+
+  # --- Local VISION model. The first entry here with `vision: true`, and the reason the
+  # flag existed before anything used it. ---
+  #
+  # Registered 2026-08-23 for the audio-reactive stills chooser (packs/reactive.yaml),
+  # which needs a model that can LOOK at a photograph and match it to a mood. A text-only
+  # model in that role would be choosing a visual treatment from a filename, which is not
+  # interpretation, it is a hash.
+  #
+  # `structured_output: "none"` is the honest value and it shapes the caller. Ollama's
+  # llava does not enforce a grammar, so the chooser asks for JSON in the prompt and the
+  # post-gate treats the reply as untrusted text — parse, then check the treatment id
+  # against the pack catalog by set membership, and fall back when it is not there.
+  # Declaring "grammar" here would licence the caller to trust the shape, which nothing
+  # guarantees.
+  #
+  # LICENCE: llava is Apache 2.0 over a Llama-family base; the base weights carry Meta's
+  # Llama Community License. Local inference only — nothing leaves the machine.
+  - model_id: "llava-7b"
+    display_name: "LLaVA 7B (local, vision)"
+    family: "llava"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llava:latest"
+    pin:
+      ref: "sha256:8dd30f6b0cb19f555f2c7a7ebda861449ea2cc76bf1f44e262931f45fc81d081"
+      quant: "Q4_0"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 4096
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true
+    params_default: { temperature: 0.3, top_p: 0.9 }
+  # --- Hosted burst: weights NOT controlled by us → reproducible:false ---
+  - model_id: "hosted-glm-burst"
+    display_name: "Hosted GLM (burst)"
+    family: "glm-5"
+    provider_kind: "openai-compatible"
+    adapter: "openai-compatible"
+    endpoint: "secret://providers/glm/base_url"
+    pin: { ref: "glm-5.1-2026-05", quant: null } # dated id, not a sha256 digest
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 200000
+      max_output_tokens: 32768
+      native_tool_calling: true
+      parallel_tool_calls: true
+      structured_output: "json_mode"
+      thinking_mode: true
+      vision: false
+    params_default: { temperature: 0.3 }
+
+  # --- Embedding model: governed here, selected by model_id (Loop 3) — the CLI
+  #     --model flag path is deprecated in favor of this entry. Embeddings have no
+  #     generation surface, so the capability block records that honestly.
+  - model_id: "local-embed-nomic"
+    display_name: "nomic-embed-text (local embeddings)"
+    family: "nomic-embed"
+    provider_kind: "local-ollama"
+    adapter: "ollama-embeddings"
+    endpoint: "http://localhost:11434"
+    serving_tag: "nomic-embed-text"
+    pin:
+      ref: "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+      quant: "F16"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 2048
+      max_output_tokens: 0
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+
+  # ── Google image generation (the "Nano Banana" family) ───────────────────────
+  # Hosted, so: dated vendor id as the pin, reproducible:false, no quant. The API key
+  # is NOT here — it is reached through the Connection Registry's `google_ai_studio`
+  # entry (secret:// ref only). These are the only place these model ids are named.
+  #
+  # PRICING IS NOMINAL PUBLISHED DATA, NOT A MEASUREMENT. Google prices images by
+  # OUTPUT TOKENS, and developers have reported being billed more tokens than the
+  # published per-resolution figures (see the source thread). So tokens_by_resolution
+  # may seed an estimate and must never be recorded as actual spend — omli/imagegen
+  # reconciles every run against the usage the API actually returns.
+  # Read 2026-07-23 from https://ai.google.dev/gemini-api/docs/pricing
+  #
+  # `capabilities` describes the TEXT surface, which these models do not really have;
+  # max_output_tokens records the largest image token cost instead, and the generation
+  # knobs are recorded honestly as false/none rather than invented.
+
+  - model_id: "gemini-3-pro-image"
+    display_name: "Gemini 3 Pro Image (Nano Banana Pro)"
+    family: "gemini-3-image"
+    provider_kind: "google-genai"
+    adapter: "google-interactions"
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/interactions"
+    pin: { ref: "gemini-3-pro-image", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 2000
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true # accepts reference images as input
+    pricing:
+      usd_per_1m_input_tokens: 2.00
+      usd_per_1m_output_tokens: 120.00
+      tokens_by_resolution: { "1K": 1120, "2K": 1120, "4K": 2000 }
+      source: "ai.google.dev/gemini-api/docs/pricing, read 2026-07-23"
+
+  - model_id: "gemini-3.1-flash-image"
+    display_name: "Gemini 3.1 Flash Image (Nano Banana 2)"
+    family: "gemini-3-image"
+    provider_kind: "google-genai"
+    adapter: "google-interactions"
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/interactions"
+    pin: { ref: "gemini-3.1-flash-image", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 2520
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true
+    pricing:
+      usd_per_1m_input_tokens: 0.50
+      usd_per_1m_output_tokens: 60.00
+      tokens_by_resolution: { "512px": 747, "1K": 1120, "2K": 1680, "4K": 2520 }
+      source: "ai.google.dev/gemini-api/docs/pricing, read 2026-07-23"
+
+  - model_id: "gemini-3.1-flash-lite-image"
+    display_name: "Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)"
+    family: "gemini-3-image"
+    provider_kind: "google-genai"
+    adapter: "google-interactions"
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/interactions"
+    pin: { ref: "gemini-3.1-flash-lite-image", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 1120
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true
+    pricing:
+      usd_per_1m_input_tokens: 0.25
+      usd_per_1m_output_tokens: 30.00
+      tokens_by_resolution: { "1K": 1120 }
+      source: "ai.google.dev/gemini-api/docs/pricing, read 2026-07-23"
+
+  # The original Nano Banana: priced FLAT per image, so resolution does not move it.
+  # Kept as the cheap known-quantity fallback and as the flat-rate pricing exemplar.
+  - model_id: "gemini-2.5-flash-image"
+    display_name: "Gemini 2.5 Flash Image (Nano Banana)"
+    family: "gemini-2.5-image"
+    provider_kind: "google-genai"
+    adapter: "google-interactions"
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/interactions"
+    pin: { ref: "gemini-2.5-flash-image", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 1290
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true
+    pricing:
+      usd_per_1m_input_tokens: 0.30
+      usd_per_image: 0.039
+      source: "ai.google.dev/gemini-api/docs/pricing, read 2026-07-23"

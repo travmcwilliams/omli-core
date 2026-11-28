@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Repo Forest</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.5 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{padding:16px 18px 8px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:28px;line-height:1}
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .grow{flex:1}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{background:var(--panel);color:var(--dim);border:0;padding:7px 12px;
+    font:12px inherit;cursor:pointer;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+  .chip{font-size:11px;color:var(--dim);padding:6px 10px;border:1px solid var(--line);
+    border-radius:9px;background:var(--panel)}
+  .chip b{color:var(--ink)}
+  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);
+    margin-right:6px;box-shadow:0 0 8px var(--warn);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  /* horizontal forest */
+  .forest{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;
+    padding:6px 4px 20px;scroll-snap-type:x proximity;min-height:60vh}
+  .forest::-webkit-scrollbar{height:11px}
+  .forest::-webkit-scrollbar-thumb{background:#22314a;border-radius:8px}
+  .branch{flex:0 0 300px;max-width:300px;scroll-snap-align:start;
+    background:linear-gradient(180deg,var(--panel),#0d1420);
+    border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;
+    max-height:78vh}
+  .branch.dim{opacity:.5}
+  .bhead{padding:12px 13px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel);border-radius:14px 14px 0 0;z-index:1}
+  .bname{font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px}
+  .opentree{margin-left:auto;color:var(--dim);font-size:14px;opacity:.55;transition:opacity .15s}
+  .bhead:hover .opentree{opacity:1;color:var(--accent)}
+  .bmeta{color:var(--dim);font-size:10.5px;margin-top:3px;word-break:break-all}
+  .badge{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;padding:2px 6px;
+    border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+  .badge.absent{color:var(--bad);border-color:#4a2530}
+  .hbar{height:4px;border-radius:3px;margin-top:8px;background:#0c1320;overflow:hidden}
+  .hbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--good),var(--warn))}
+  .leaves{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:5px}
+  .leaves::-webkit-scrollbar{width:9px}
+  .leaves::-webkit-scrollbar-thumb{background:#22314a;border-radius:8px}
+  .leaf{border:1px solid var(--line);border-radius:9px;background:#0c1320;padding:7px 9px;
+    cursor:pointer;transition:border-color .15s,box-shadow .3s,background .3s}
+  .leaf:hover{border-color:var(--accent)}
+  /* hotness glow — driven by --h (0..1) set inline */
+  .leaf[data-hot="1"]{border-color:#4a3a1e;
+    box-shadow:0 0 calc(2px + 14px*var(--h)) rgba(255,180,84,calc(.15 + .55*var(--h)));
+    background:linear-gradient(180deg,rgba(255,180,84,calc(.05 + .12*var(--h))),#0c1320)}
+  .lrow{display:flex;align-items:center;gap:7px}
+  .fname{font-weight:600;font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .fdir{color:var(--dim);font-size:10px}
+  .dirty{color:var(--warn);font-size:14px;line-height:1}
+  .hnum{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .funcs{margin-top:7px;padding-left:8px;border-left:2px solid var(--line);
+    display:flex;flex-direction:column;gap:3px}
+  .fn{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim)}
+  .fn .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.5px;padding:1px 5px;
+    border-radius:5px;border:1px solid var(--line)}
+  .fn .k.method{color:var(--gov);border-color:#3a2b52}
+  .fn .k.function{color:var(--brain);border-color:#1f3a52}
+  .fn .nm{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  .fn .ln{margin-left:auto;font-size:9.5px}
+  .empty{color:var(--dim);font-size:11px;padding:14px 6px;text-align:center}
+  body.embed .wrap{padding:8px 10px 2px}
+  body.embed header{display:none}
+  body.embed .forest{min-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← Home</a>
+    <div class="pico">🌳</div>
+    <div>
+      <h1>Repo Forest</h1>
+      <div class="sub">A live working-tree of every scoped codebase — leaves glow when recent or important to OMLi's context.</div>
+    </div>
+    <div class="grow"></div>
+    <a class="back" href="/mindmap">Mind map →</a>
+  </header>
+
+  <div class="controls">
+    <div class="seg" id="depth">
+      <button data-d="all" class="on">Show all</button>
+      <button data-d="files">Files</button>
+      <button data-d="funcs">Functions</button>
+      <button data-d="methods">Methods</button>
+    </div>
+    <div class="seg" id="filt">
+      <button data-f="all" class="on">All leaves</button>
+      <button data-f="hot">Active only</button>
+    </div>
+    <span class="chip" id="stat">loading…</span>
+    <span class="chip"><span class="pulse-dot"></span>live</span>
+  </div>
+
+  <div class="forest" id="forest"></div>
+</div>
+
+<script>
+const API = location.origin;
+const params = new URLSearchParams(location.search);
+if (params.get('embed') === '1') document.body.classList.add('embed');
+
+let depth = 'all';     // all | files | funcs | methods
+let filt = 'all';      // all | hot
+let forest = null;
+const expanded = new Set();   // remember opened files across refreshes (by "pid::rel")
+
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js')
+    .then(m => { _cards = m.createMiniCard(); return _cards; })
+    .catch(() => { _cards = {schedule(){},suppress(){},hide(){},destroy(){},attachFocus(){}}; return _cards; });
+}
+
+function seg(id, attr, onPick){
+  document.querySelectorAll('#'+id+' button').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); onPick(b.getAttribute(attr)); render();
+    };
+  });
+}
+seg('depth','data-d',v=>depth=v);
+seg('filt','data-f',v=>filt=v);
+
+function fnVisible(f){
+  if (depth==='all'||depth==='files') return true;
+  if (depth==='funcs') return f.kind==='function';
+  if (depth==='methods') return f.kind==='method';
+  return true;
+}
+function leafVisible(f){ return filt==='all' || f.hotness>=0.3; }
+
+function render(){
+  const host = document.getElementById('forest');
+  if(!forest){ host.innerHTML=''; return; }
+  const t = forest.totals;
+  document.getElementById('stat').innerHTML =
+    `<b>${t.present}</b>/${t.projects} repos · <b>${t.files}</b> files · <b>${t.hot_files}</b> active`;
+
+  host.innerHTML='';
+  for(const p of forest.projects){
+    const branch=document.createElement('div');
+    branch.className='branch'+(p.exists?'':' dim');
+    const files=(p.files||[]).filter(leafVisible);
+
+    const head=document.createElement('div'); head.className='bhead';
+    head.innerHTML=
+      `<div class="bname">${p.hotness>=0.3?'<span class="pulse-dot"></span>':''}${esc(p.id)}
+        <span class="badge ${p.exists?'':'absent'}">${p.exists?(p.is_repo?'git':'dir'):'absent'}</span>
+        <span class="opentree" title="Open the full tree">⤢</span></div>
+       <div class="bmeta">${esc(p.path)}</div>
+       <div class="hbar"><i style="width:${Math.round(p.hotness*100)}%"></i></div>`;
+    // double-click a project header → its full expandable directory tree
+    head.style.cursor='pointer';
+    head.title='Double-click to open the full tree';
+    head.ondblclick=()=>{ location.href='/tree/project?pid='+encodeURIComponent(p.id); };
+    branch.appendChild(head);
+
+    const leaves=document.createElement('div'); leaves.className='leaves';
+    if(!p.exists){
+      leaves.innerHTML='<div class="empty">not on this machine</div>';
+    } else if(!files.length){
+      leaves.innerHTML='<div class="empty">no leaves match the filter</div>';
+    } else {
+      for(const f of files) leaves.appendChild(leafEl(p.id,f));
+    }
+    branch.appendChild(leaves);
+    host.appendChild(branch);
+  }
+}
+
+function leafEl(pid,f){
+  const key=pid+'::'+f.rel;
+  const el=document.createElement('div');
+  el.className='leaf';
+  el.dataset.hot = f.hotness>=0.3 ? '1':'0';
+  el.dataset.mc = 'leaf';
+  el.dataset.pid = pid;
+  el.dataset.rel = f.rel;
+  el.style.setProperty('--h', f.hotness.toFixed(3));
+  const funcs=(f.funcs||[]).filter(fnVisible);
+  const showFuncs = depth!=='files' && funcs.length;
+  el.innerHTML=
+    `<div class="lrow">
+       ${f.dirty?'<span class="dirty">●</span>':''}
+       <span class="fname">${esc(f.name)}</span>
+       ${f.dir?`<span class="fdir">${esc(f.dir)}</span>`:''}
+       <span class="hnum">${Math.round(f.hotness*100)}</span>
+     </div>`;
+  if(showFuncs){
+    const box=document.createElement('div'); box.className='funcs';
+    box.style.display = expanded.has(key)?'flex':'none';
+    for(const fn of funcs){
+      const row=document.createElement('div'); row.className='fn';
+      row.innerHTML=`<span class="k ${fn.kind}">${fn.kind==='method'?'m':'fn'}</span>
+        <span class="nm">${esc(fn.name)}</span><span class="ln">:${fn.line}</span>`;
+      box.appendChild(row);
+    }
+    el.appendChild(box);
+    el.onclick=()=>{
+      const open=box.style.display==='none';
+      box.style.display=open?'flex':'none';
+      if(open) expanded.add(key); else expanded.delete(key);
+    };
+  }
+  return el;
+}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function load(){
+  try{
+    const r=await fetch(API+'/api/tree/forest',{credentials:'same-origin'});
+    if(r.status===303||r.redirected){ if(!document.body.classList.contains('embed')) location.href='/login'; return; }
+    forest=await r.json(); render();
+  }catch(e){ document.getElementById('stat').textContent='offline'; }
+}
+load();
+setInterval(load, 4000);   // live poll
+
+/* ---- mini-card hover (delegated on #forest; survives 4s poll re-renders) --- */
+(function(){
+  const host = document.getElementById('forest');
+  if(!host) return;
+  function findFile(pid, rel){
+    if(!forest || !forest.projects) return null;
+    const p = forest.projects.find(x=>x.id===pid);
+    if(!p || !p.files) return null;
+    return p.files.find(f=>f.rel===rel) || null;
+  }
+  function resolveFromEvent(ev){
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-mc="leaf"]') : null;
+    if(!t || !host.contains(t)) return null;
+    const pid = t.dataset.pid, rel = t.dataset.rel;
+    const f = findFile(pid, rel);
+    if(!f) return null;
+    const hot = f.hotness>=0.3 ? ('hot '+Math.round(f.hotness*100)) : 'quiet';
+    const funcs = f.funcs || [];
+    const expand = funcs.slice(0,8).map(fn=>({label:fn.kind, value:fn.name+':'+fn.line}));
+    if(funcs.length>8) expand.push({label:'', value:'… '+(funcs.length-8)+' more'});
+    return {
+      id:'leaf:'+pid+':'+rel,
+      title:f.name,
+      subtitle:f.rel,
+      facts:[
+        {label:'', value:hot},
+        {label:'', value:f.dirty?'uncommitted change':'clean'},
+        {label:'', value:funcs.length+' function'+(funcs.length===1?'':'s')},
+      ],
+      expand,
+      sensitive:false,
+    };
+  }
+  getCards().then(cards=>{
+    host.addEventListener('pointermove', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    host.addEventListener('pointerdown', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    host.addEventListener('pointerleave', ()=>cards.hide());
+  });
+})();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

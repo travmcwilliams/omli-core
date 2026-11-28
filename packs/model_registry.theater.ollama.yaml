@@ -1,0 +1,85 @@
+# Theater registry — REAL local models (adapter: ollama).
+#
+# Same three model_ids as the echo registry, so the theater pack is unchanged: pass
+# `--registry packs/model_registry.theater.ollama.yaml` to run the negotiation on real
+# local models. Agents use llama3.2:3b, the mediator uses the larger llama3.1:8b.
+#
+# pin.ref must be a sha256 digest for local-ollama (the "no moving tags" rule). The digests
+# below are PLACEHOLDERS — the default provider table runs with verify_digest=False, so the
+# call is made by serving_tag and the placeholder is never checked. To enable drift
+# verification, replace each ref with the real digest from `ollama show <tag> --modelfile`
+# (or `/api/tags`) and construct the provider with verify_digest=True.
+metadata:
+  registry_id: "theater_registry_ollama"
+  registry_version: "1.1.0"
+  authored_at: "2026-06-30T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "staging"
+  description: "Theater local registry: two llama3.2:3b agents + a llama3.1:8b mediator."
+
+models:
+  - model_id: "agent-a"
+    display_name: "Agent A (llama3.2:3b)"
+    family: "llama3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llama3.2:3b"
+    pin:
+      ref: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      quant: "Q4_K_M"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 4096
+      native_tool_calling: true
+      parallel_tool_calls: false
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.2, top_p: 0.9, max_tokens: 400 }
+
+  - model_id: "agent-b"
+    display_name: "Agent B (llama3.2:3b)"
+    family: "llama3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llama3.2:3b"
+    pin:
+      ref: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      quant: "Q4_K_M"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 4096
+      native_tool_calling: true
+      parallel_tool_calls: false
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.3, top_p: 0.9, max_tokens: 400 }
+
+  - model_id: "mediator"
+    display_name: "Mediator (llama3.1:8b)"
+    family: "llama3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llama3.1:8b"
+    pin:
+      ref: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      quant: "Q4_K_M"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: false
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.1, top_p: 0.9, max_tokens: 500 }

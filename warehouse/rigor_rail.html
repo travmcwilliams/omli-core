@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rigor Rail</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--bad:#ff6b6b;--rail:#7c9cff;
+  --grid:#141d2b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:0 14px;height:50px;background:#101820cc;backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:15px}#top h1 b{color:var(--rail)}
+#top .sp{flex:1}
+#top a{color:var(--dim);text-decoration:none;font-size:12px;margin-left:12px}
+#top a:hover{color:var(--accent)}
+#top .pack{font-size:11px;color:var(--dim);border:1px solid var(--line);
+  padding:3px 10px;border-radius:12px}
+#resetBtn{background:transparent;border:1px solid var(--line);color:var(--dim);
+  border-radius:10px;padding:5px 12px;font-size:11px;cursor:pointer}
+#resetBtn:hover{border-color:var(--warn);color:var(--warn)}
+
+#d2{margin:12px 14px 0;padding:9px 14px;border:1px solid #3a4a2a;background:#161d12;
+  border-radius:10px;color:#c9d8a8;font-size:11.5px}
+#d2 b{color:#e6f0cf}
+
+#grid{display:grid;grid-template-columns:230px 1fr 320px;gap:14px;padding:14px;
+  align-items:start}
+@media(max-width:1050px){#grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 10px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+
+/* ---- stage rail ---- */
+.chip{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--line);margin-bottom:8px;font-size:12.5px;background:#0e1622}
+.chip .ic{width:20px;text-align:center;flex:none}
+.chip .nm{text-transform:capitalize}
+.chip.done{border-color:#1f4a37;color:var(--good)}
+.chip.done .ic{color:var(--good)}
+.chip.current{border-color:var(--rail);box-shadow:0 0 0 1px var(--rail) inset;color:var(--ink)}
+.chip.current .ic{color:var(--rail)}
+.chip.locked{opacity:.5}
+.chip.locked .nm{color:var(--dim)}
+
+/* ---- current stage ---- */
+#stageName{font-size:18px;font-weight:700;text-transform:capitalize;margin:0 0 4px}
+#stageSub{color:var(--dim);font-size:11.5px;margin-bottom:12px}
+.rule{border:1px solid #33405a;background:#0f1826;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.rule .rid{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--warn);font-weight:700}
+.rule .msg{margin-top:4px;font-size:12px}
+.rule .ref{margin-top:5px;font-size:10.5px;color:var(--dim)}
+.norule{color:var(--dim);font-style:italic;font-size:12px;margin-bottom:10px}
+
+/* ---- related methodology debates (link to the reason-about-it theater) ---- */
+#debates{margin:2px 0 12px}
+#debates .dbgh{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin-bottom:6px}
+#debates a.dbg{display:flex;align-items:center;gap:8px;text-decoration:none;
+  border:1px dashed #4a5f7a;background:#0f1a26;border-radius:10px;padding:9px 12px;margin-bottom:7px;
+  color:#cfe0f5;font-size:12px}
+#debates a.dbg:hover{border-color:var(--rail);background:#12203180}
+#debates a.dbg .arw{margin-left:auto;color:var(--rail);font-size:11px;white-space:nowrap}
+
+#form .field{margin-bottom:10px}
+#form label{display:block;font-size:11px;color:var(--dim);margin-bottom:3px}
+#form label b{color:var(--ink);font-family:ui-monospace,Consolas,monospace}
+#form input[type=text],#form select{width:100%;background:#0e1622;border:1px solid var(--line);
+  color:var(--ink);border-radius:9px;padding:8px 10px;font-size:12.5px}
+#form .chkrow{display:flex;align-items:center;gap:8px}
+#form .chkrow input{width:16px;height:16px}
+#form .hint{font-size:10.5px;color:var(--dim);margin-top:3px}
+#advanceBtn{margin-top:6px;background:var(--rail);border:1px solid var(--rail);color:#0a1024;
+  border-radius:11px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:13px}
+#advanceBtn:hover{filter:brightness(1.08)}
+#block{display:none;border:1px solid #5a2a2a;background:#1e1212;border-radius:11px;
+  padding:11px 13px;margin-bottom:12px}
+#block.show{display:block}
+#block h4{margin:0 0 6px;color:var(--bad);font-size:12px}
+#block .v{font-size:12px;margin-bottom:6px}
+#block .v .rid{color:var(--bad);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+#done{display:none;text-align:center;padding:20px}
+#done.show{display:block}
+#done .seal{font-size:34px}
+#done h2{margin:8px 0 4px;color:var(--good);font-size:17px}
+#done p{color:var(--dim);font-size:12px}
+
+/* ---- playbook depth ---- */
+#pbTitle{font-size:13px;font-weight:700;margin-bottom:6px}
+#pbText{font-size:11.8px;color:#c4d2e6;line-height:1.5}
+#pbFile{margin-top:8px;font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+
+/* ---- chain ---- */
+.node{border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:8px;
+  background:#0e1622;position:relative}
+.node .kind{font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);font-weight:700}
+.node.k-CanonicalInput .kind{color:var(--dim)}
+.node.k-OutcomeRecord .kind{color:var(--good)}
+.node .st{font-size:12px;text-transform:capitalize;margin-top:2px}
+.node .facts{font-size:10.5px;color:var(--dim);margin-top:4px;font-family:ui-monospace,Consolas,monospace;word-break:break-word}
+.node .id{position:absolute;top:8px;right:10px;font-size:9px;color:#4a5a70;font-family:ui-monospace,monospace}
+.link{color:#3a4a63;text-align:center;font-size:11px;margin:-4px 0 4px}
+#acc{font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;
+  word-break:break-word;margin-top:6px}
+.empty{color:var(--dim);font-style:italic;font-size:11.5px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>🛤 <b>Rigor Rail</b> — gated DS-methodology walkthrough</h1>
+  <span class="sp"></span>
+  <span id="packChip" class="pack">pack…</span>
+  <button id="resetBtn" onclick="reset()">↺ Start over</button>
+  <a href="/">🧠 Mind</a><a href="/omlion">🦁 OMLion</a>
+</div>
+
+<div id="d2"><b>Design invariant:</b> <span id="d2note"></span></div>
+
+<div id="grid">
+  <div class="card" id="railCard">
+    <h3>Lifecycle · locked steps</h3>
+    <div id="chips"></div>
+  </div>
+
+  <div class="card" id="stageCard">
+    <div id="active">
+      <h2 id="stageName">…</h2>
+      <div id="stageSub">This stage enforces the playbook rule(s) below before you can advance.</div>
+      <div id="block"><h4>⛔ Gate block — not advanced</h4><div id="blockBody"></div></div>
+      <div id="rules"></div>
+      <div id="debates"></div>
+      <form id="form" onsubmit="return false"></form>
+      <button id="advanceBtn" onclick="advance()">Confirm &amp; advance →</button>
+    </div>
+    <div id="done">
+      <div class="seal">🔗✅</div>
+      <h2>Chain sealed</h2>
+      <p>Every stage passed its gate. The append-only chain below is your auditable record —
+         methodologically clean, not a claim of correctness.</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card" style="margin-bottom:14px">
+      <h3>Playbook depth</h3>
+      <div id="pbTitle" class="empty">—</div>
+      <div id="pbText"></div>
+      <div id="pbFile"></div>
+    </div>
+    <div class="card">
+      <h3>Artifact chain</h3>
+      <div id="chain" class="empty">nothing yet</div>
+      <div id="acc"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let STATE = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function load(){
+  try{ const r = await fetch('/api/rail/state'); render(await r.json()); }
+  catch(e){ $('stageName').textContent = 'offline'; }
+}
+
+async function advance(){
+  const cur = STATE && STATE.current;
+  if(!cur) return;
+  const facts = collectFacts(cur.fields);
+  const btn = $('advanceBtn'); btn.disabled = true; btn.textContent = 'gating…';
+  try{
+    const r = await fetch('/api/rail/act', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({stage: cur.stage, facts})});
+    render(await r.json());
+  } finally { btn.disabled = false; btn.textContent = 'Confirm & advance →'; }
+}
+
+async function reset(){
+  const r = await fetch('/api/rail/act', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({reset:true})});
+  render(await r.json());
+}
+
+function collectFacts(fields){
+  const out = {};
+  (fields||[]).forEach(f=>{
+    const el = $('fld_'+f.field);
+    if(!el) return;
+    if(f.control==='bool') out[f.field] = el.checked;
+    else { const v = el.value.trim(); if(v!=='') out[f.field] = v; }
+  });
+  return out;
+}
+
+function render(s){
+  STATE = s;
+  if(!s || s.ok===false){ if(s && s.error){ showBlockError(s.error); } if(s && s.stages){} }
+  const pack = s.pack || {};
+  $('packChip').textContent = (pack.catalog_id||'pack')+' v'+(pack.version||'?')+' · '+(pack.status||'');
+  $('d2note').textContent = s.d2_note || '';
+
+  // stage chips
+  $('chips').innerHTML = (s.stages||[]).map(st=>{
+    const ic = st.status==='done' ? '✓' : st.status==='current' ? '▸' : '🔒';
+    return `<div class="chip ${st.status}"><span class="ic">${ic}</span><span class="nm">${esc(st.stage)}</span></div>`;
+  }).join('');
+
+  // block banner (from an act response)
+  const blk = $('block');
+  if(s.blocked && s.violations){
+    $('blockBody').innerHTML = s.violations.map(v=>
+      `<div class="v"><span class="rid">${esc(v.rule_id)}</span><br>${esc(v.message)}`
+      + (v.playbook_ref?`<div class="ref" style="font-size:10px;color:#8aa0bd;margin-top:3px">${esc(v.playbook_ref)}</div>`:'')
+      + `</div>`).join('');
+    blk.classList.add('show');
+  } else { blk.classList.remove('show'); $('blockBody').innerHTML=''; }
+
+  // current stage panel vs done
+  if(s.complete || !s.current){
+    $('active').style.display='none'; $('done').classList.add('show');
+    $('pbTitle').textContent='—'; $('pbTitle').className='empty'; $('pbText').textContent=''; $('pbFile').textContent='';
+  } else {
+    $('active').style.display=''; $('done').classList.remove('show');
+    const c = s.current;
+    $('stageName').textContent = c.stage;
+    // enforced rules
+    const rulesEl = $('rules');
+    if(c.rules && c.rules.length){
+      rulesEl.innerHTML = c.rules.map(r=>
+        `<div class="rule"><div class="rid">enforces · ${esc(r.rule_id)}</div>`
+        + `<div class="msg">${esc(r.message)}</div>`
+        + `<div class="ref">📖 ${esc(r.playbook_ref)}</div></div>`).join('');
+    } else {
+      rulesEl.innerHTML = `<div class="norule">No mechanical gate at this stage — confirm to record the step.</div>`;
+    }
+    // related methodology debate(s) — the do-it Rail links out to the reason-about-it theater
+    const dbg = $('debates');
+    if(c.debates && c.debates.length){
+      dbg.innerHTML = `<div class="dbgh">Related methodology debate${c.debates.length>1?'s':''}</div>`
+        + c.debates.map(d=>
+          `<a class="dbg" href="${esc(d.stream)}" target="_blank" rel="noopener" title="Open the grounded, convergence-gated debate">`
+          + `<span>🎭 ${esc(d.title)}</span><span class="arw">open debate →</span></a>`).join('');
+      dbg.style.display='';
+    } else { dbg.innerHTML=''; dbg.style.display='none'; }
+    // facts form
+    $('form').innerHTML = (c.fields||[]).map(f=>{
+      if(f.control==='bool')
+        return `<div class="field"><div class="chkrow"><input type="checkbox" id="fld_${esc(f.field)}"/>`
+          + `<label for="fld_${esc(f.field)}" style="margin:0"><b>${esc(f.field)}</b></label></div>`
+          + `<div class="hint">${esc(f.help)}</div></div>`;
+      if(f.control==='select'){
+        const opts = ['<option value="">— choose —</option>']
+          .concat((f.options||[]).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`)).join('');
+        return `<div class="field"><label><b>${esc(f.field)}</b> (${esc(f.op)})</label>`
+          + `<select id="fld_${esc(f.field)}">${opts}</select><div class="hint">${esc(f.help)}</div></div>`;
+      }
+      const exp = f.expected!=null ? ` expected: ${esc(f.expected)}` : '';
+      return `<div class="field"><label><b>${esc(f.field)}</b> (${esc(f.op)})${exp}</label>`
+        + `<input type="text" id="fld_${esc(f.field)}" placeholder="${esc(f.expected||'')}"/>`
+        + `<div class="hint">${esc(f.help)}</div></div>`;
+    }).join('');
+    // playbook depth
+    const pb = c.playbook || {};
+    if(pb.title || pb.text){
+      $('pbTitle').textContent = pb.title || ''; $('pbTitle').className='';
+      $('pbText').textContent = pb.text || '';
+      $('pbFile').textContent = pb.file ? ('source · '+pb.file) : '';
+    } else { $('pbTitle').textContent='—'; $('pbTitle').className='empty'; $('pbText').textContent=''; $('pbFile').textContent=''; }
+  }
+
+  // artifact chain
+  const nodes = s.chain || [];
+  if(!nodes.length){ $('chain').className='empty'; $('chain').textContent='nothing yet'; }
+  else {
+    $('chain').className='';
+    $('chain').innerHTML = nodes.map((n,i)=>{
+      const factStr = Object.keys(n.facts||{}).length ? JSON.stringify(n.facts) : '';
+      const label = n.kind==='WorkResult' && n.stage ? n.stage : n.kind;
+      const arrow = i>0 ? `<div class="link">↓</div>` : '';
+      return arrow + `<div class="node k-${esc(n.kind)}"><span class="id">${esc(n.id)}</span>`
+        + `<div class="kind">${esc(n.kind)}</div><div class="st">${esc(label)}</div>`
+        + (factStr?`<div class="facts">${esc(factStr)}</div>`:'') + `</div>`;
+    }).join('');
+  }
+  const acc = s.accumulated_state || {};
+  $('acc').textContent = Object.keys(acc).length ? ('accumulated state · '+JSON.stringify(acc)) : '';
+}
+
+function showBlockError(msg){
+  $('blockBody').innerHTML = `<div class="v">${esc(msg)}</div>`;
+  $('block').classList.add('show');
+}
+
+load();
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AIMLi">
+  <!-- Compact mark from Aimli logo bold.png: navy field + rising gold arrow. -->
+  <rect width="64" height="64" rx="14" fill="#0a2342"/>
+  <path d="M8 44 C22 40 36 28 50 10 L56 16 C40 30 28 40 16 46 Z" fill="#f0c429"/>
+  <path d="M44 8 L58 8 L58 22 L52.5 16.5 Z" fill="#f0c429"/>
+</svg>

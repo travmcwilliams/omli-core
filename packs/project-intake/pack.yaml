@@ -1,0 +1,28 @@
+# Project-intake pack (DATA, not code) — governs which model OMLi uses to guide the
+# new-project creation center's adaptive interview and bundle synthesis.
+#
+# Mirrors the Router's model_selection contract: a local model by default, with an
+# escalation target for hard/ambiguous goals. omli/genesis/model.py reads these ids;
+# at runtime it escalates per goal complexity and degrades to deterministic templates
+# whenever neither model is reachable (the wizard never dead-ends).
+
+name: project-intake
+version: "0.1.0"
+description: >
+  Interviews a new project (5 base questions + 10 adaptive questions) and synthesizes
+  its agent context profile: base system prompt, context overlay, roadmap, SRS,
+  domain + I/O schemas, and a seeded mind-map board.
+
+model_selection:
+  model_id: "llama3.1:8b"        # local Ollama — the default driver
+  escalation:
+    model_id: "claude"           # Claude *CLI* (subscription login) — never the metered
+                                 # Anthropic API; the API-key env is stripped before it runs.
+    when: "type in {agent, infra, data-ml, research} or goal is long/open-ended"
+
+model_requirements:
+  - text-generation
+
+notes: >
+  Local-first and human-in-the-loop: every synthesized artifact is shown for review and
+  edit before anything is written into the hub registry or a project directory.

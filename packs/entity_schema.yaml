@@ -1,0 +1,120 @@
+# AIMLi Entity Schema — the 20-field metadata stamp (Primitive 1: this is DATA).
+#
+# "Metadata Is Law": every persisted AIMLi artifact carries this block. This is the in-repo,
+# version-pinned source of truth for the stamp's fields, enums, and which fields a model may
+# propose vs. which are set deterministically by the pre-gate. omli/dump/ holds zero field
+# names — it reads them from here. Mirrors ~/.claude/shared/entity_schema.json (the crew skill
+# `entity-stamp`), copied in so the code and its schema version together (never edited in place
+# once published — a change is a new schema_version).
+#
+# Tags_Terms is NOT enumerated here: the controlled tag vocabulary is the Tag Registry
+# (packs/tag_registry.example.yaml, the third universal config registry). The classifier
+# consumes it read-only and only ever applies an already-approved tag_id.
+
+metadata:
+  schema_id: aimli_entity_schema
+  schema_version: "1.0.0"
+  status: draft
+  authored_by: aimli@local
+  mirrors: "~/.claude/shared/entity_schema.json"
+
+# The full 20-field set, in canonical order.
+fields:
+  - Entity_Type
+  - Entity_Name
+  - Purpose
+  - Input
+  - Process_Logic
+  - Output
+  - Owner
+  - Pod
+  - Linked_Entities
+  - Tags_Terms
+  - Sensitivity
+  - Visibility
+  - Source_System
+  - Lineage_ID
+  - Audit_Log_ID
+  - First_Principles_Root
+  - AIMLi_Loop_Stage
+  - AI_Enhancement_Level
+  - Last_Reviewed
+  - Status
+
+# The minimum block that must be present for any artifact to persist.
+required:
+  - Entity_Type
+  - Entity_Name
+  - Purpose
+  - Input
+  - Output
+  - Owner
+  - Sensitivity
+  - Source_System
+  - Lineage_ID
+  - AIMLi_Loop_Stage
+  - Status
+
+# Closed vocabularies. Entity_Type extends the crew list with Image/Media for dropped media.
+entity_types:
+  - Document
+  - Dataset
+  - Image
+  - Media
+  - Model
+  - Script
+  - Prompt
+  - App
+  - Workflow
+  - Task
+  - Agent
+  - Objective
+  - Metric
+  - Policy Document
+
+enums:
+  Sensitivity: [Public, Internal, Confidential, CUI, PII, Restricted]
+  AIMLi_Loop_Stage: [Observe, Orient, Decide, Act, Reflect]
+  AI_Enhancement_Level: [None, Assisted, Augmented, Autonomous]
+  Status: [Draft, Active, Blocked, Approved, Retired]
+
+# The gate split (Primitive 2). Deterministic fields are filled by the pre-gate with NO model.
+# The model only proposes the interpretive fields; the post-gate validates them against the
+# enums/vocab above and clamps lengths. Everything else is TBD until a human edits the stamp.
+classify:
+  model_proposes:
+    - Entity_Type
+    - Purpose
+    - Process_Logic
+    - Output
+    - First_Principles_Root
+    - AI_Enhancement_Level
+    - Sensitivity        # a SUGGESTION only; a human confirms CUI/PII (skill rule)
+    - Tags_Terms         # closed set = the Tag Registry
+  deterministic:
+    - Entity_Name
+    - Input
+    - Owner
+    - Source_System
+    - Lineage_ID
+    - AIMLi_Loop_Stage
+    - Status
+    - Visibility
+    - Last_Reviewed
+  clamp:
+    Purpose: 200
+    Process_Logic: 300
+    Output: 200
+    First_Principles_Root: 200
+    Entity_Name: 120
+  max_tags: 5
+
+# Deterministic defaults the pre-gate stamps for a mind-map dump.
+defaults:
+  Source_System: "OMLi mind-dump"
+  AIMLi_Loop_Stage: Observe        # a dump is an Observe-stage capture
+  Status: Draft
+  Sensitivity: Internal            # conservative default; escalated, never lowered, by suggestion
+  Visibility: Internal
+  AI_Enhancement_Level: Assisted
+  Owner: "unassigned"

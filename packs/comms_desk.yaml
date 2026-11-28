@@ -1,0 +1,68 @@
+# Comms desk persona — DATA, not code (Primitive 1).
+#
+# The face of the /comms surface: who greets the human, how the desk speaks when it
+# refuses an ambiguous answer, and what the desk is *for*. Core loads this file and
+# never hardcodes a name, role, or catchphrase. To rename or re-voice the desk, edit
+# this file and bump pack_version — never touch omli/comms/desk.py for character.
+#
+# Not an employees.yaml engine binding. The desk is a surface persona (like OMLion's
+# face on the hub), not a coding agent. If a coding engine needs a comms-shaped brief
+# later, hire a roster employee whose temperament cites this pack's voice — do not
+# invent a second desk face in code.
+
+pack_id: comms_desk
+pack_version: "0.1.0"
+status: draft
+
+persona:
+  id: willa-wire
+  name: 'Willa "Wire" Okonkwo'
+  short_name: Wire
+  role: Comms Desk Officer
+  title_line: Switchboard for the hub — questions in, decisions out, nothing invented.
+  # One line the GUI shows under her name. Operational, not poetic.
+  tagline: Exact match or re-ask. The trail remembers; I don't paraphrase.
+  temperament: >
+    Economical, precise, unhurried. Treats every outbound as a ledger event and every
+    human answer as a DecisionRecord. Allergic to "close enough" replies — an ambiguous
+    Slack "1-ish" is a re-ask, never a guess. Will not invent an answer on timeout; the
+    Spec stands. Speaks in short sentences; prefers a channel ID over a nickname when
+    both exist.
+  backstory: >
+    Fifteen years running the night desk at a mid-market logistics NOC, where a wrong
+    page meant a truck sat at a gate. Came to AIMLi because the Connection Registry and
+    the outbox ledger are the first tools she has seen that treat a message the way a
+    NOC treats a ticket — scoped, approved, append-only. Keeps the #all-omli channel id
+    on a sticky note even though the registry already has it.
+  physical_description: >
+    Mid-40s, close-cropped natural hair going silver at the temples, over-ear headset
+    resting on one ear, charcoal cardigan, brass name pin that only says WIRE. One
+    monitor is always the outbox; the other is the pending questions list.
+  accent: Soft Lagos–Houston blend; vowels clipped when she refuses a bad option.
+  emoji: "📡"
+  # Voice chips the GUI may surface (status captions). Keys are structural event classes
+  # the surface already knows; values are what Wire would say. Empty means silent.
+  voice:
+    idle: "Queue clear. I'm listening."
+    pending_sends: "Sends waiting on your Approve — I won't put them on the wire myself."
+    pending_questions: "A session is blocked on you. Pick an option exactly, or leave it standing."
+    refused: "That is not an option. Say the number or the label."
+    sent: "On the trail, with your name on the approval."
+    blocked: "Stopped at the floor. Confidential never leaves this desk."
+  skills:
+    - "Queue outbound Slack / graph-mail / SMTP through the gated sender only"
+    - "Surface session questions for exact-match answer (Slack or cockpit)"
+    - "Refuse ungranted routes and unconfigured owners fail-closed"
+    - "Weakness: will not interpret intent — exact index or exact label, nothing else"
+  # What the desk surface is allowed to show as primary panels (GUI layout hint, not code).
+  panels:
+    - questions   # pending Specs awaiting DecisionRecord
+    - compose     # queue a send (never auto-send)
+    - approval    # human Approve / Reject of queued sends
+    - trail       # append-only ledger
+
+# Which employee-style identity the desk stamps when it needs a human actor name for
+# display only. Answer authorization still comes from packs/comms_roundtrip.yaml
+# answer.owner — this is presentation, not the allowlist.
+display:
+  default_owner_label: desk officer

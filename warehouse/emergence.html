@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergence — stable patterns the system keeps reproducing</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0d1117; color:#e6edf3; font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 24px; border-bottom:1px solid #21262d; display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  nav a { color:#8b949e; text-decoration:none; margin-right:12px; }
+  nav a:hover { color:#e6edf3; }
+  .counts { color:#8b949e; font-size:13px; }
+  main { max-width:1080px; margin:0 auto; padding:24px; }
+  .legend { color:#8b949e; font-size:12px; margin:0 0 16px; }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+  .pill { background:#161b22; border:1px solid #30363d; border-radius:999px; padding:4px 10px; font-size:12px; }
+  .pill b { color:#e6edf3; }
+  .pill.stable { border-color:#3fb95066; }
+  .pill.emerging { border-color:#1f6feb66; }
+  .pill.decaying { border-color:#d2992266; }
+  .pill.volatile { border-color:#bc8cff66; }
+  .pill.rare { border-color:#30363d; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #21262d; vertical-align:top; }
+  th { color:#8b949e; font-size:12px; font-weight:600; }
+  td.sig { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; border:1px solid #30363d; }
+  .tag.stable { color:#3fb950; border-color:#3fb95066; }
+  .tag.emerging { color:#79c0ff; border-color:#1f6feb66; }
+  .tag.decaying { color:#d29922; border-color:#d2992266; }
+  .tag.volatile { color:#bc8cff; border-color:#bc8cff66; }
+  .tag.rare { color:#8b949e; }
+  .empty { color:#8b949e; text-align:center; padding:64px 0; max-width:620px; margin:0 auto; }
+  .empty code { background:#21262d; padding:1px 6px; border-radius:4px; }
+  .meta { color:#8b949e; font-size:12px; margin:0 0 14px; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="/">← Floor</a><a href="/recall">Recall</a></nav>
+  <h1>Emergence — what the choreography keeps doing</h1>
+  <span class="counts" id="counts"></span>
+</header>
+<main>
+  <p class="legend">
+    Read-only reduction over the artifact chain and the event log.
+    A motif is <b>stable</b> when it recurs at a steady rate with no coordinator holding it there.
+    This page never retunes packs or routing (propose-only via <code>python -m omli.emergence --reflect</code>).
+  </p>
+  <div class="meta" id="meta"></div>
+  <div class="pills" id="pills"></div>
+  <div id="list"></div>
+</main>
+<script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function pct(n) {
+  if (typeof n !== 'number' || !isFinite(n)) return '—';
+  return (100 * n).toFixed(1) + '%';
+}
+function render(data) {
+  const latest = data.latest;
+  const counts = document.getElementById('counts');
+  const pills = document.getElementById('pills');
+  const list = document.getElementById('list');
+  const meta = document.getElementById('meta');
+  counts.textContent = data.count
+    ? `${data.count} recorded report${data.count === 1 ? '' : 's'}`
+    : 'no reports recorded yet';
+  if (!latest) {
+    pills.innerHTML = '';
+    meta.textContent = '';
+    list.innerHTML =
+      '<div class="empty"><p>No observatory report on disk.</p>' +
+      '<p>Run <code>python -m omli.emergence --record</code> to append one. ' +
+      'The experiment harness is <code>python -m omli.emergence.harness</code> — ' +
+      'it varies one pack parameter at a time through the real gate sandwich. ' +
+      'Neither command writes back into packs.</p></div>';
+    return;
+  }
+  const by = (latest.summary && latest.summary.by_classification) || {};
+  const order = ['stable', 'emerging', 'decaying', 'volatile', 'rare'];
+  pills.innerHTML = order.map(k =>
+    `<span class="pill ${k}"><b>${by[k] || 0}</b> ${k}</span>`).join('');
+  meta.textContent = `${latest.policy_ref || 'unversioned'} · ${latest.created_at || ''} · ` +
+    `${(latest.motifs || []).length} motifs`;
+  const rows = (latest.motifs || []).map(m =>
+    `<tr>` +
+    `<td><span class="tag ${esc(m.classification)}">${esc(m.classification)}</span></td>` +
+    `<td>${esc(m.family)}</td>` +
+    `<td class="sig">${esc(m.signature)}</td>` +
+    `<td>${m.windows_seen}/${m.windows_total}</td>` +
+    `<td>${pct(m.mean_share)}</td>` +
+    `<td>${typeof m.variation === 'number' ? m.variation.toFixed(2) : '—'}</td>` +
+    `</tr>`).join('');
+  list.innerHTML =
+    '<table><thead><tr>' +
+    '<th>class</th><th>family</th><th>signature</th><th>windows</th><th>share</th><th>var</th>' +
+    '</tr></thead><tbody>' + (rows || '<tr><td colspan="6">no motifs in this report</td></tr>') +
+    '</tbody></table>';
+}
+async function load() {
+  const r = await fetch('/api/emergence');
+  if (!r.ok) {
+    document.getElementById('list').innerHTML =
+      '<p class="empty">needs server / sign-in</p>';
+    return;
+  }
+  render(await r.json());
+}
+load();
+</script>
+</body>
+</html>

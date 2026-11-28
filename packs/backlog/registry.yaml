@@ -1,0 +1,180 @@
+# Model registry for the backlog processor (HARD CONSTRAINT #1: the only place a concrete
+# model is named). Local Ollama models are pinned by their REAL sha256 digest; the hosted
+# Kimi entry names only the ENV VAR holding its API key, never the key itself.
+metadata:
+  registry_id: "backlog_registry"
+  registry_version: "1.3.0"
+  authored_at: "2026-11-26T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "staging"
+  description: "Local Ollama (default) + a local Qwen served by KoboldCpp (set up by the installer) + an offline echo model + hosted Kimi and Claude Fable 5 (opt-in)."
+
+models:
+  # --- offline, deterministic — for tests / dry runs (no server needed) -------
+  - model_id: "echo"
+    display_name: "Echo (offline)"
+    family: "echo"
+    provider_kind: "openai-compatible"
+    adapter: "echo"
+    endpoint: "echo://local"
+    pin: { ref: "echo-2026-06", quant: null }
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 8192
+      max_output_tokens: 2048
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.0 }
+
+  # --- local default brain (what we run): llama3.2 3B via Ollama ---------------
+  - model_id: "llama3.2-3b"
+    display_name: "Llama 3.2 3B (local)"
+    family: "llama3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llama3.2:3b"
+    pin:
+      ref: "sha256:a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+      quant: null
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: false
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.2, num_ctx: 8192, keep_alive: "30m" }
+
+  # --- local Qwen 3.5 2B served by KoboldCpp (CPU) — what the desktop installer sets up ---
+  # KoboldCpp v1.125.1 serves an OpenAI-compatible API on loopback only. This registry treats
+  # every openai-compatible entry as hosted, so the pin is a LABEL naming the exact file; the
+  # installer and the launcher verify the GGUF's sha256 on disk before every start
+  # (aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223). The key is generated
+  # per install and handed to both processes in LOCAL_QWEN_API_KEY; it is never stored here.
+  - model_id: "local-qwen35-2b"
+    display_name: "Qwen 3.5 2B (local, KoboldCpp)"
+    family: "qwen3.5"
+    provider_kind: "openai-compatible"
+    adapter: "openai-compatible"
+    endpoint: "http://127.0.0.1:5011/v1"
+    serving_tag: "Qwen3.5-2B-Q4_K_M"
+    pin: { ref: "unsloth/Qwen3.5-2B-GGUF@f6d5376:Qwen3.5-2B-Q4_K_M.gguf", quant: null }
+    api_key_env: "LOCAL_QWEN_API_KEY"
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 2048
+      max_output_tokens: 128
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.2 }
+
+  # --- local escalation brain: llama3.1 8B via Ollama -------------------------
+  - model_id: "llama3.1-8b"
+    display_name: "Llama 3.1 8B (local)"
+    family: "llama3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llama3.1:8b"
+    pin:
+      ref: "sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e"
+      quant: null
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: false
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.2, num_ctx: 4096 }
+
+  # --- local vision brain: LLaVA via Ollama -----------------------------------
+  # Reads images on the mind-map board (POST /api/mindmap/interpret). Pin is the
+  # REAL manifest digest from `ollama pull llava` (verified via /api/tags).
+  - model_id: "llava"
+    display_name: "LLaVA (local vision)"
+    family: "llava"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    serving_tag: "llava:latest"
+    pin:
+      ref: "sha256:8dd30f6b0cb19f555f2c7a7ebda861449ea2cc76bf1f44e262931f45fc81d081"
+      quant: null
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 32768
+      max_output_tokens: 4096
+      native_tool_calling: false
+      parallel_tool_calls: false
+      structured_output: "none"
+      thinking_mode: false
+      vision: true
+    params_default: { temperature: 0.2, num_ctx: 4096 }
+
+  # --- hosted option: Kimi (Moonshot), OpenAI-compatible API ------------------
+  # Opt-in only (--model kimi-k2). Needs MOONSHOT_API_KEY in the environment; the key is
+  # never stored here. Verify the model id / endpoint against current Moonshot docs.
+  - model_id: "kimi-k2"
+    display_name: "Kimi K2 (Moonshot, hosted)"
+    family: "kimi"
+    provider_kind: "openai-compatible"
+    adapter: "openai-compatible"
+    endpoint: "https://api.moonshot.ai/v1"
+    serving_tag: "kimi-k2-0711-preview"   # sent as the API `model` field
+    pin: { ref: "kimi-k2-0711-preview", quant: null }
+    api_key_env: "MOONSHOT_API_KEY"
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 131072
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: true
+      structured_output: "json_mode"
+      thinking_mode: false
+      vision: false
+    params_default: { temperature: 0.3 }
+
+  # --- hosted ideation brain: Claude Fable 5 via Anthropic's OpenAI-compatible
+  #     endpoint. The mind-map recommender/analyze/ask select this by default
+  #     (override with $OMLI_MINDMAP_MODEL). Opt-in: needs ANTHROPIC_API_KEY in the
+  #     environment — the key is never stored here; a missing key degrades the
+  #     canvas to the deterministic offline expansion. Weights are not ours, so
+  #     reproducible:false and the pin is a dated id, not a sha256 digest.
+  - model_id: "claude-fable-5"
+    display_name: "Claude Fable 5 (hosted, ideation)"
+    family: "claude-fable"
+    provider_kind: "openai-compatible"
+    adapter: "openai-compatible"
+    endpoint: "https://api.anthropic.com/v1"
+    serving_tag: "claude-fable-5"          # sent as the API `model` field
+    pin: { ref: "claude-fable-5", quant: null }
+    api_key_env: "ANTHROPIC_API_KEY"
+    reproducible: false
+    status: "staging"
+    capabilities:
+      context_window: 200000
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: true
+      structured_output: "json_mode"
+      thinking_mode: true
+      vision: true
+    params_default: { temperature: 0.4 }

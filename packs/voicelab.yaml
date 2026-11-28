@@ -1,0 +1,48 @@
+# Voice Lab — review a picture cut for spoken parts, write a script, replace
+# the actor's voice. Domain (catalog roots, silence thresholds, default voice)
+# lives HERE. omli/voicelab/* names no clip library and no character.
+
+pack_id: "voicelab"
+pack_version: "0.1.0"
+description: "Studio surface for speech review + local TTS replacement on stitched shorts."
+
+# Picture cuts and their source clips. Extra roots are allow-listed for FileResponse.
+catalog:
+  shorts_root: "var/voicelab/shorts"
+  movies_manifest: "var/voicelab/shorts/movies.json"
+  source_root: "var/clips/media"
+  extra_roots: []
+
+# Where scripts, rendered wavs, and muxed pictures land (next to the cut, not in var/).
+output:
+  script_dir: "var/voicelab/voice"
+  ledger: "var/voicelab/runs.jsonl"
+
+# Speech-band detector (ffmpeg silencedetect). Not ASR — it finds WHERE they
+# spoke, not WHAT they said. Text is a human field unless an ASR binary is set.
+speech:
+  noise_db: -32
+  min_silence_s: 0.30
+  min_speech_s: 0.40
+  stitch_fade_s: 0.18          # must match shorts.py's stitch dissolve
+
+# Local-first TTS. Model is named only in the Model Registry; this pack selects it.
+tts:
+  model_id: "kokoro-82m"
+  voice: "af_heart"
+  speed: 1.0
+  lang_code: "a"
+  # A short roster for the picker. Full 54-voice list is Kokoro's, not ours.
+  voices:
+    - { id: "af_heart", label: "Heart (default)" }
+    - { id: "af_bella", label: "Bella" }
+    - { id: "af_nicole", label: "Nicole" }
+    - { id: "am_adam", label: "Adam" }
+    - { id: "am_michael", label: "Michael" }
+    - { id: "bm_george", label: "George" }
+    - { id: "bf_emma", label: "Emma" }
+
+# Optional ASR. Empty command = skip (text stays human-authored).
+# Example: ["faster-whisper", "--model", "base", "--language", "en"]
+asr:
+  command: []

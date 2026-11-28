@@ -1,0 +1,63 @@
+# Dump-zone file-type rules (Primitive 1: DATA). Maps a dropped file's extension / MIME to a
+# default Entity_Type and a handling mode. omli/dump/ holds zero file-type strings — it reads
+# them here. Additive: to support a new type, add a rule, never edit code.
+#
+#   handling: extract-text  -> pull the text so the classifier reads real content
+#             metadata-only -> classify from filename + type + size only (content = TBD)
+#
+# First matching rule wins; `default` applies when nothing matches (fail closed to metadata-only).
+
+metadata:
+  pack_id: dump_filetypes
+  pack_version: "1.0.0"
+  status: draft
+  authored_by: aimli@local
+
+rules:
+  - match: { ext: [pdf], mime: ["application/pdf"] }
+    entity_type: Document
+    handling: extract-text
+
+  - match: { ext: [txt, text, log], mime: ["text/plain"] }
+    entity_type: Document
+    handling: extract-text
+
+  - match: { ext: [md, markdown], mime: ["text/markdown", "text/x-markdown"] }
+    entity_type: Document
+    handling: extract-text
+
+  - match:
+      ext: [docx]
+      mime: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+    entity_type: Document
+    handling: extract-text
+
+  - match: { ext: [csv, tsv], mime: ["text/csv", "text/tab-separated-values"] }
+    entity_type: Dataset
+    handling: extract-text
+
+  - match: { ext: [json, ndjson], mime: ["application/json"] }
+    entity_type: Dataset
+    handling: extract-text
+
+  - match:
+      ext: [xlsx, xlsm]
+      mime: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+    entity_type: Dataset
+    handling: extract-text
+
+  - match: { ext: [png, jpg, jpeg, gif, webp, bmp, svg], mime_prefix: "image/" }
+    entity_type: Image
+    handling: metadata-only          # images render inline on the board; content isn't text
+
+  - match: { ext: [mp3, wav, m4a, aac, ogg, flac], mime_prefix: "audio/" }
+    entity_type: Media
+    handling: metadata-only
+
+  - match: { ext: [mp4, mov, webm, mkv, avi], mime_prefix: "video/" }
+    entity_type: Media
+    handling: metadata-only
+
+default:
+  entity_type: Document
+  handling: metadata-only

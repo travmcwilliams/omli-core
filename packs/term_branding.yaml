@@ -1,0 +1,17 @@
+# Embedded-terminal branding (data, not code) — controls the OMLi banner rewrite that
+# omli/viz/term_branding.py applies to the live `claude` PTY stream before it reaches the
+# in-page xterm (omli/viz/server.py :: term_ws / pty_to_ws).
+#
+# What it does: Claude Code paints its startup pixel-logo as three literal block-glyph
+# runs, while every text token (version, model, cwd) is placed by ABSOLUTE column. So we
+# swap only the logo glyph-runs for an equal-width OMLi wordmark; the "Claude Code
+# vX / Opus 4.8 · Claude Max / <cwd>" text is left untouched (honest provenance — we brand
+# the surface, we do not masquerade as a different product).
+#
+# Safety: width-exact substitution (cursor lands on the same column afterward, so the
+# absolute-positioned text still aligns), stateless glyph-run matching (survives repaints),
+# and fail-open (unmatched input passes through byte-for-byte). Default OFF.
+
+enabled: true          # master switch; env OMLI_TERM_BRAND=1/0 overrides this
+wordmark: "OMLi"       # shown where the pixel-Claude was; clipped/padded to the logo width
+color: [120, 170, 255] # RGB for the wordmark (truecolor SGR)

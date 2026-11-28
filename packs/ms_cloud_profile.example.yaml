@@ -1,0 +1,53 @@
+# Microsoft sovereign-cloud profile pack — endpoints and authorities as DATA (P1).
+# Loaded by omli/msprovision/cloud_profile.py. No cloud branches in agent code.
+#
+# Immutable per pack_version. Values verified against Microsoft Learn 2026-07-19
+# (see docs/design/dynamics-gcch-integration.md). Recheck aka.ms/bapfunctionalparity
+# before promoting status beyond draft.
+metadata:
+  pack_id: "ms_cloud_profile"
+  pack_version: "0.1.0"
+  authored_at: "2026-08-09T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "draft"
+  description: "Commercial / GCC / GCC High endpoint and authority sets for Dataverse + Graph."
+
+clouds:
+  commercial:
+    label: "Microsoft 365 commercial (public cloud)"
+    signin_authority: "https://login.microsoftonline.com"
+    graph_host: "graph.microsoft.com"
+    dataverse_host_suffixes:
+      - ".crm.dynamics.com"
+      - ".api.crm.dynamics.com"
+    # Feature-gap flags (true = available in this cloud at authoring time; recheck parity list)
+    features:
+      copilot: true
+      power_pages: true
+      ai_builder: true
+
+  gcc:
+    label: "Microsoft 365 US Government Community Cloud (GCC)"
+    # GCC uses public Entra, not Entra Government
+    signin_authority: "https://login.microsoftonline.com"
+    graph_host: "graph.microsoft.com"
+    dataverse_host_suffixes:
+      - ".crm.microsoftdynamics.us"
+      - ".api.crm.microsoftdynamics.us"
+      - ".crm9.dynamics.com"
+    features:
+      copilot: false
+      power_pages: true
+      ai_builder: false
+
+  gcch:
+    label: "Microsoft 365 GCC High (Azure Government / Entra Government)"
+    signin_authority: "https://login.microsoftonline.us"
+    graph_host: "graph.microsoft.us"
+    dataverse_host_suffixes:
+      - ".crm.microsoftdynamics.us"
+      - ".api.crm.microsoftdynamics.us"
+    features:
+      copilot: false
+      power_pages: false
+      ai_builder: false

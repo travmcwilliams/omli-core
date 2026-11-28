@@ -1,0 +1,2171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Project</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff; --todo:#5a708f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.5 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+  /* header */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:34px;line-height:1}
+  .pico img{width:36px;height:36px;object-fit:contain;border-radius:8px;vertical-align:middle}
+  h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px;word-break:break-all}
+  .chip{display:inline-block;font-size:10.5px;padding:3px 8px;border-radius:999px;
+    border:1px solid var(--line);color:var(--dim);background:#0e1622;white-space:nowrap}
+  .chip.good{color:var(--good);border-color:#1d5b46} .chip.warn{color:var(--warn);border-color:#6b4a1c}
+  .chip.bad{color:var(--bad);border-color:#6b2727} .chip.doing{color:var(--accent);border-color:#1d4a6b}
+  .grow{flex:1}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 13px;min-width:96px}
+  .stat .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+  .stat .v{font-size:17px;font-weight:700;margin-top:2px}
+  /* layout */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:15px 16px;margin-bottom:16px}
+  .card h2{font-size:12px;margin:0 0 12px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;
+    display:flex;align-items:center;gap:8px}
+  /* collapsible cards: click the header to fold a card's body away */
+  .card>h2{cursor:pointer;user-select:none}
+  .card>h2:hover{color:var(--ink)}
+  .card>h2::before{content:'▾';flex:0 0 auto;font-size:9px;color:var(--dim);transition:transform .15s ease}
+  .card>h2:hover::before{color:var(--accent)}
+  .card.collapsed>h2{margin-bottom:0}
+  .card.collapsed>h2::before{transform:rotate(-90deg)}
+  .card.collapsed>*:not(h2){display:none!important}
+  /* live activity strip chart (replaces the recent-activity list) */
+  .strip{margin-top:14px;border-top:1px solid #18212f;padding-top:12px}
+  .strip-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .strip-title{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+  .strip-live{font-size:10px;color:var(--good);display:inline-flex;align-items:center;gap:5px}
+  .strip-live .lb-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:liveBlink 1.2s infinite}
+  .strip-per{margin-left:auto;display:flex;gap:4px}
+  .sp-per{background:#0e1622;border:1px solid var(--line);color:var(--dim);border-radius:7px;
+    padding:4px 9px;font-size:11px;cursor:pointer}
+  .sp-per:hover{color:var(--ink)} .sp-per.on{color:var(--ink);border-color:var(--accent);background:#13202f}
+  #stripChart{display:block;width:100%;height:150px;background:#0a0f18;border:1px solid var(--line);border-radius:9px}
+  .strip-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .sp-leg{display:inline-flex;align-items:center;gap:6px;background:#0e1622;border:1px solid var(--line);
+    color:var(--dim);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;opacity:.55}
+  .sp-leg:hover{opacity:.85} .sp-leg.on{opacity:1;color:var(--ink);border-color:#2c3d55}
+  .sp-leg i{width:9px;height:9px;border-radius:2px;background:var(--c);display:inline-block;flex:0 0 auto}
+  .sp-leg b{font-weight:600;color:var(--ink)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:880px){.cols{grid-template-columns:1fr}}
+  /* progress bar */
+  .pbar{height:9px;border-radius:6px;background:#0c1320;overflow:hidden;display:flex}
+  .pbar i{display:block;height:100%} .pbar .d{background:var(--good)} .pbar .g{background:var(--accent)}
+  .pbar .b{background:var(--bad)} .pbar .t{background:#243245}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;color:var(--dim);font-size:11px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  /* gauges (scope thermometer + health dial) */
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  @media(max-width:620px){.gauges{grid-template-columns:1fr}}
+  .gwrap{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px}
+  .glabel{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+  .gbig{font-size:26px;font-weight:800;line-height:1.1}
+  .gsub{font-size:11px;text-align:center}
+  .parts{width:100%;max-width:230px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .prow{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--dim)}
+  .prow .pn{width:62px;text-transform:capitalize}
+  .prow .pb{flex:1;height:6px;background:#0c1320;border-radius:4px;overflow:hidden}
+  .prow .pb i{display:block;height:100%;background:var(--brain)}
+  .prow .pv{width:30px;text-align:right;color:var(--ink)}
+  /* timeline */
+  .timeline{display:flex;gap:0;overflow-x:auto;padding:4px 2px 10px}
+  .sprint{min-width:230px;max-width:260px;flex:0 0 auto;position:relative;padding:0 10px}
+  .sprint:not(:last-child)::after{content:"";position:absolute;top:13px;right:-2px;width:14px;height:2px;
+    background:linear-gradient(90deg,var(--line),transparent)}
+  .node{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);background:#0c1320;flex:0 0 auto}
+  .dot.done{background:var(--good);border-color:var(--good)} .dot.doing{background:var(--accent);border-color:var(--accent)}
+  .dot.blocked{background:var(--bad);border-color:var(--bad)} .dot.todo{background:#0c1320;border-color:var(--todo)}
+  .sname{font-weight:600;font-size:12.5px}
+  .sgoal{color:var(--dim);font-size:11px;margin:0 0 9px 1px;min-height:15px}
+  .reqs{display:flex;flex-direction:column;gap:5px}
+  .req{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;background:#0e1622;
+    border:1px solid var(--line);border-left-width:3px;border-radius:7px;padding:6px 8px}
+  .req .rd{width:7px;height:7px;border-radius:50%;margin-top:4px;flex:0 0 auto}
+  .req.done{border-left-color:var(--good)} .req.done .rd{background:var(--good)} .req.done .rt{color:var(--dim);text-decoration:line-through}
+  .req.doing{border-left-color:var(--accent)} .req.doing .rd{background:var(--accent)}
+  .req.todo{border-left-color:var(--todo)} .req.todo .rd{background:var(--todo)}
+  .req.blocked{border-left-color:var(--bad)} .req.blocked .rd{background:var(--bad)}
+  .req.wontdo{border-left-color:#6b7280} .req.wontdo .rd{background:#6b7280} .req.wontdo .rt{color:var(--dim);text-decoration:line-through;opacity:.85}
+  .req-click{cursor:pointer;transition:background .12s,border-color .12s}
+  .req-click:hover{background:#13202f;border-left-color:var(--accent)}
+  /* collapsible sprints */
+  .sp-head{cursor:pointer;border-radius:7px;padding:2px 4px;margin:0 -4px 8px;transition:background .12s}
+  .sp-head:hover{background:#13202f}
+  .caret{display:inline-block;color:var(--dim);font-size:10px;transition:transform .15s;flex:0 0 auto}
+  .sprint.open .caret{transform:rotate(90deg)}
+  .sprint .reqs{display:none}
+  .sprint.open .reqs{display:flex}
+  /* plan analytics */
+  .pl-sec{margin-bottom:16px}
+  .pl-h{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--dim);margin:0 0 8px;font-weight:600}
+  .pl-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .vibe{font-size:8.5px;letter-spacing:.5px;color:var(--gov);border:1px solid #3b2b5a;border-radius:6px;
+    padding:1px 6px;margin-left:6px;text-transform:uppercase;vertical-align:1px}
+  .vel{display:flex;align-items:baseline;gap:8px}
+  .vel-big{font-size:30px;font-weight:800;color:var(--brain)}
+  .vel-u{font-size:11px;color:var(--dim)}
+  .risk-main{display:flex;gap:8px;align-items:flex-start;background:#1b1410;border:1px solid #6b4a1c;
+    border-radius:9px;padding:9px 11px;font-size:11.5px;color:#f0d9b8}
+  .risk-ic{color:var(--warn);flex:0 0 auto;margin-top:1px}
+  .risk-b{display:flex;gap:7px;align-items:center;font-size:11px;padding:4px 0;border-bottom:1px solid #18212f}
+  .lesson{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #18212f;font-size:11px}
+  .lesson-cat{flex:0 0 auto;font-size:8.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);
+    border:1px solid var(--line);border-radius:6px;padding:1px 6px;height:fit-content}
+  .lesson-t{flex:1;color:#cfe0f0;line-height:1.45}
+  /* task action dialog */
+  .tm-back{position:fixed;inset:0;background:rgba(2,6,12,.62);display:none;align-items:center;
+    justify-content:center;z-index:50}
+  .tm-back.on{display:flex}
+  .tm{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(540px,92vw);
+    padding:18px 20px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+  .tm h3{margin:0 0 4px;font-size:16px;line-height:1.3;padding-right:20px}
+  .tm .meta{color:var(--dim);font-size:11.5px;margin-bottom:8px;display:flex;gap:8px;
+    align-items:center;flex-wrap:wrap}
+  .tm .sec{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}
+  .tm .row{display:flex;gap:8px;flex-wrap:wrap}
+  .tm button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    padding:7px 12px;font-size:12px;cursor:pointer}
+  .tm button:hover{border-color:var(--accent)} .tm button:disabled{opacity:.4;cursor:not-allowed}
+  .tm button.b-done{border-color:var(--good)} .tm button.b-doing{border-color:var(--accent)}
+  .tm button.b-blocked{border-color:var(--bad)}
+  .tm button.b-primary{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:600}
+  .tm .note{color:var(--warn);font-size:11px;margin-top:6px}
+  .tm .msg{font-size:11.5px;color:var(--good);margin-top:12px;min-height:15px}
+  .tm .x{float:right;color:var(--dim);cursor:pointer;font-size:18px;line-height:1;margin:-2px -4px 0 0}
+  .spct{font-size:10px;color:var(--dim);margin-left:auto}
+  /* context */
+  .kv{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .sect{display:flex;align-items:center;gap:9px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #18212f}
+  .sect .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sect .bar{width:120px;height:6px;background:#0c1320;border-radius:4px;overflow:hidden}
+  .sect .bar i{display:block;height:100%;background:var(--brain)}
+  .sect .ln{color:var(--dim);width:46px;text-align:right}
+  pre.preview{background:#0a0f18;border:1px solid var(--line);border-radius:9px;padding:11px 12px;
+    font:11px/1.45 ui-monospace,Consolas,monospace;color:#b9c8dd;max-height:240px;overflow:auto;white-space:pre-wrap;margin:10px 0 0}
+  /* fingerprint */
+  .fp{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start}
+  @media(max-width:760px){.fp{grid-template-columns:1fr}}
+  canvas{display:block}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{background:#0e1622;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .tile .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .tile .v{font-size:15px;font-weight:700;margin-top:3px}
+  .act{display:flex;gap:8px;align-items:center;font-size:11.5px;padding:4px 0;border-bottom:1px solid #18212f}
+  .act .ad{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .muted{color:var(--dim)} .empty{color:var(--dim);font-size:11.5px;padding:6px 2px}
+  .gspark{display:block;margin:2px 0 10px}
+  .dstat{color:var(--dim);font-size:10px;font-family:ui-monospace,monospace;flex:0 0 auto;white-space:nowrap}
+  .churn-row{display:flex;gap:8px;align-items:center;font-size:11px;padding:2px 0}
+  .churn-k{flex:0 0 96px;color:var(--dim);font-family:ui-monospace,monospace;font-size:10.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .churn-bar{flex:1;height:6px;background:#0e1622;border-radius:3px;overflow:hidden}
+  .churn-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+  .churn-v{flex:0 0 52px;text-align:right;color:var(--dim);font-size:10px;font-family:ui-monospace,monospace}
+  .wip-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  .wip-dot.staged{background:var(--good)} .wip-dot.modified{background:var(--warn)}
+  .wip-dot.untracked{background:var(--accent)}
+  .err{color:var(--bad);padding:40px;text-align:center}
+  /* Claude console */
+  .cl-term{float:right;font-size:10px;padding:3px 8px;background:#0e1622;border:1px solid var(--line);
+    color:var(--dim);border-radius:7px;cursor:pointer;font-weight:400}
+  .cl-term:hover{color:var(--ink);border-color:var(--accent)}
+  .cl-out{background:#0a0f18;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
+    height:240px;overflow:auto;font:12px/1.55 ui-monospace,Consolas,monospace;margin-bottom:9px}
+  .cl-hint{color:var(--dim)} .cl-hint code{color:var(--brain)}
+  .cl-msg{margin:7px 0;display:flex;gap:9px}
+  .cl-who{color:var(--dim);flex:0 0 auto;min-width:64px;text-align:right}
+  .cl-txt{white-space:pre-wrap;word-break:break-word}
+  .cl-msg.user .cl-who{color:var(--accent)} .cl-msg.user .cl-txt{color:var(--ink)}
+  .cl-msg.reply .cl-who{color:var(--good)} .cl-msg.reply .cl-txt{color:#cfe0f0}
+  .cl-msg.pending .cl-txt{color:var(--warn)}
+  .cl-msg.err .cl-txt{color:var(--bad)} .cl-msg.sys .cl-who{color:var(--brain)}
+  .cl-row{display:flex;gap:8px;align-items:center}
+  .cl-ps{color:var(--accent);font:12px ui-monospace,monospace;white-space:nowrap}
+  .cl-in{flex:1;min-width:0;background:#0e1622;border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace}
+  .cl-in:focus{outline:none;border-color:var(--accent)}
+  .cl-go{background:var(--accent);color:#04121f;border:0;font-weight:700;border-radius:8px;
+    padding:8px 16px;cursor:pointer}
+  .cl-go:disabled{opacity:.5;cursor:default}
+  /* ---- CI/CD delivery pipeline (live) ---- */
+  .live-badge{float:right;font-size:10px;font-weight:600;padding:3px 10px;border-radius:999px;
+    border:1px solid var(--line);color:var(--dim);background:#0e1622;letter-spacing:.4px}
+  .live-badge.on{color:var(--good);border-color:#1d5b46}
+  .live-badge.on .lb-dot{animation:liveBlink 1.2s infinite}
+  .lb-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}
+  @keyframes liveBlink{50%{opacity:.25}}
+  .pipeline{display:flex;align-items:flex-start;gap:0;margin:4px 0 2px;overflow-x:auto;padding:4px 0 8px}
+  .pstage{flex:1 1 0;min-width:94px;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .pstage::before{content:'';position:absolute;top:19px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0;border-radius:2px}
+  .pstage:first-child::before{display:none}
+  .pstage.filled::before{background:var(--good)}
+  .pstage.flowing::before{background:linear-gradient(90deg,var(--good),var(--accent));
+    background-size:200% 100%;animation:cicdFlow 1.1s linear infinite}
+  @keyframes cicdFlow{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .pnode{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;border:2px solid var(--line);background:#0c1320;
+    color:var(--todo);font-size:15px;font-weight:800}
+  .pstage.done .pnode{border-color:var(--good);color:var(--good);background:#0c1f1a}
+  .pstage.doing .pnode{border-color:var(--accent);color:var(--accent);background:#0c1a2a}
+  .pstage.blocked .pnode{border-color:var(--bad);color:var(--bad);background:#1f1113}
+  .pstage.todo .pnode{border-color:var(--todo)}
+  .pstage.live .pnode{animation:cicdPulse 1.1s infinite}
+  @keyframes cicdPulse{0%,100%{box-shadow:0 0 0 0 rgba(70,177,255,.55)}50%{box-shadow:0 0 0 9px rgba(70,177,255,0)}}
+  .pname{font-size:11px;color:var(--ink);margin-top:8px;font-weight:600;line-height:1.25;max-width:118px}
+  .pst{font-size:10px;color:var(--dim);margin-top:3px}
+  .pstage.done .pst{color:var(--good)} .pstage.doing .pst{color:var(--accent)} .pstage.blocked .pst{color:var(--bad)}
+  /* each stage is a startable step — click to open a seeded Claude terminal */
+  .pstage{cursor:pointer;border-radius:8px;padding:2px 2px 4px;transition:background .15s}
+  .pstage:hover{background:rgba(70,177,255,.06)}
+  .pstage:hover .pnode{border-color:var(--accent);box-shadow:0 0 0 3px rgba(70,177,255,.12)}
+  .pstage:focus-visible{outline:2px solid var(--accent);outline-offset:2px;background:rgba(70,177,255,.06)}
+  .pstart{font-size:9px;font-weight:700;letter-spacing:.4px;color:var(--accent);margin-top:4px;
+    opacity:0;transition:opacity .15s;pointer-events:none}
+  .pstage:hover .pstart,.pstage:focus-visible .pstart{opacity:1}
+  .pipefoot{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:11px;
+    color:var(--dim);flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
+  .pipefoot b{color:var(--ink);font-weight:600}
+  /* ---- real CI/CD pipeline (parsed from .github/workflows) ---- */
+  .live-badge.on{color:var(--good);border-color:#1d5b46}
+  .cipipe{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:6px 0 4px}
+  .cist{flex:1 1 0;min-width:80px;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .cist::before{content:'';position:absolute;top:18px;left:-50%;width:100%;height:3px;
+    background:linear-gradient(90deg,var(--accent),var(--brain));opacity:.55;z-index:0;border-radius:2px}
+  .cist:first-child::before{display:none}
+  .cist.deploy::before{background:linear-gradient(90deg,var(--brain),var(--good))}
+  .cinode{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;border:2px solid var(--accent);background:#0c1a2a;font-size:16px}
+  .cist.deploy .cinode{border-color:var(--good);background:#0c1f1a}
+  .cist.security .cinode{border-color:var(--gov);background:#160c26}
+  .cilabel{font-size:11px;font-weight:600;margin-top:7px}
+  .cicount{font-size:10px;color:var(--dim);margin-top:2px}
+  .citag{background:#0c1320;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:11px;color:var(--brain)}
+  .citag.dep{color:var(--good);border-color:#1d5b46}
+  .cinote{color:var(--dim);font-size:11px;font-style:italic;margin-top:6px}
+  /* ---- quick actions toolbar ---- */
+  .qa{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .qa button{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:9px 13px;
+    font-size:12.5px;cursor:pointer;transition:border-color .12s,background .12s}
+  .qa button:hover{border-color:var(--accent);background:#16202e}
+  .qa button:disabled{opacity:.5;cursor:wait}
+  .qa button .ic{font-size:14px;line-height:1}
+  .qa-msg{font-size:11.5px;color:var(--dim);margin-top:10px;min-height:15px}
+  .qa-msg.ok{color:var(--good)} .qa-msg.bad{color:var(--bad)} .qa-msg.work{color:var(--warn)}
+  /* next-step suggestions */
+  .sg-ai{float:right;font-size:10px;padding:3px 9px;background:#0e1622;border:1px solid var(--line);
+    color:var(--accent);border-radius:7px;cursor:pointer;font-weight:600}
+  .sg-ai:hover{border-color:var(--accent)} .sg-ai:disabled{opacity:.5;cursor:default}
+  .sg-sub{color:var(--dim);font-size:10.5px;margin:-6px 0 10px}
+  .sp-row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+  .sp-in{flex:1;min-width:120px;padding:7px 9px;background:#0e1622;border:1px solid var(--line);color:var(--ink);border-radius:8px;font-size:12px}
+  .sp-btn{border:0;cursor:pointer;font-weight:700;font-size:12px;padding:8px 12px;border-radius:8px;background:#1d3a6b;color:#cfe0ff;transition:.12s}
+  .sp-btn:hover{background:#264d8c} .sp-btn:disabled{opacity:.5;cursor:default}
+  .sp-btn.go{background:#15643a;color:#d6ffe9} .sp-btn.go:hover{background:#1c7d49}
+  .sp-steps{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+  .sp-step{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#0e1622}
+  .sp-step input{margin:0;flex:none}
+  /* extend-roadmap form: appends a sprint to the hub YAML plan-of-record */
+  .xr{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+  .xr-ta{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;padding:7px 9px;background:#0e1622;
+    border:1px solid var(--line);color:var(--ink);border-radius:8px;font-size:12px;font-family:inherit;line-height:1.5}
+  .xr-warn{color:var(--warn);font-size:10.5px;margin:6px 0 0;line-height:1.5}
+  .sg{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#0e1622;
+    border:1px solid var(--line);border-left-width:3px;border-radius:9px}
+  .sg-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:0 0 auto;background:var(--dim)}
+  .sg-p1{border-left-color:var(--bad)} .sg-p1 .sg-dot{background:var(--bad)}
+  .sg-p2{border-left-color:var(--warn)} .sg-p2 .sg-dot{background:var(--warn)}
+  .sg-p3{border-left-color:var(--accent)} .sg-p3 .sg-dot{background:var(--accent)}
+  .sg-main{flex:1;min-width:0}
+  .sg-t{font-size:12.5px;color:var(--ink);font-weight:600}
+  .sg-w{font-size:11px;color:var(--dim);margin-top:1px}
+  .sg-tag{flex:0 0 auto;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);
+    border:1px solid var(--line);border-radius:6px;padding:2px 6px;height:fit-content}
+  .t-blocked{color:var(--bad);border-color:#5a2a2a} .t-doing{color:var(--accent);border-color:#1d4a6b}
+  .t-sprint{color:var(--brain);border-color:#2b4a63} .t-context{color:var(--gov)}
+  /* scrum-style card details: severity/time/risk badges + add-to-pool */
+  .sg-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+  .sg-bdg{font-size:9px;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+  .sg-bdg.b-sev{color:var(--bad);border-color:#5a2a2a}
+  .sg-bdg.b-time{color:var(--warn);border-color:#5a4420}
+  .sg-bdg.b-risk{color:var(--gov);border-color:#3b2b5a}
+  .sg-bdg.b-total{color:#04121f;background:var(--accent);border-color:var(--accent)}
+  .sg-ref{font-size:9.5px;color:var(--dim);border:1px dashed var(--line);border-radius:6px;padding:1px 6px}
+  .sg-add{flex:0 0 auto;align-self:center;font-size:10.5px;font-weight:700;padding:6px 11px;border-radius:8px;
+    background:var(--accent);color:#04121f;border:0;cursor:pointer;white-space:nowrap}
+  .sg-add:hover{filter:brightness(1.08)} .sg-add:disabled{opacity:.75;cursor:default}
+  .sg-add.done{background:#15643a;color:#d6ffe9}
+  .sg-actions{flex:0 0 auto;align-self:center;display:flex;flex-direction:column;gap:5px}
+  .sg-start{font-size:10.5px;font-weight:700;padding:6px 11px;border-radius:8px;
+    background:transparent;color:var(--accent);border:1px solid var(--accent);cursor:pointer;white-space:nowrap}
+  .sg-start:hover{background:rgba(70,168,255,.12)} .sg-start:disabled{opacity:.75;cursor:default}
+  .sg-start.done{background:#15643a;color:#d6ffe9;border-color:#15643a}
+  .sg-aiout{margin-top:10px;background:#0a0f18;border:1px solid var(--line);border-radius:9px;
+    padding:11px 12px;font:12px/1.55 ui-monospace,Consolas,monospace;color:#cfe0f0;white-space:pre-wrap}
+  .sg-aiout.err{color:var(--bad)}
+  /* run detail (analysis) card */
+  #run-detail-card{border-color:var(--accent);box-shadow:0 0 0 3px rgba(70,177,255,.08)}
+  .rd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .rd-when{color:var(--dim);font-size:10.5px}
+  .rd-title{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:8px}
+  .rd-narr{margin:0;background:#0a0f18;border:1px solid var(--line);border-radius:9px;
+    padding:11px 12px;font:12px/1.55 ui-monospace,Consolas,monospace;color:#cfe0f0;
+    white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
+  /* cross-project conversation suggestions */
+  .cv{background:#0e1622;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:6px 0}
+  .cv-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .cv-id{font-size:12.5px;color:var(--ink);font-weight:600}
+  .cv-score{font-size:9.5px;color:var(--dim);font-weight:400;margin-left:6px;
+    border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .cv-go{flex:0 0 auto;font-size:10.5px;padding:5px 11px;background:var(--accent);color:#04121f;
+    border:0;border-radius:7px;cursor:pointer;font-weight:700}
+  .cv-go:hover{filter:brightness(1.08)}
+  .cv-reasons{display:flex;flex-direction:column;gap:3px;margin-top:7px}
+  .cv-reasons>span.cv-tag{margin-top:2px}
+  .cv-tag{display:inline-block;font-size:8.5px;text-transform:uppercase;letter-spacing:.5px;
+    color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:6px}
+  .cv-rz{font-size:11px;color:var(--dim)}
+  /* fingerprint legend with measurement tooltips */
+  .fp-legend{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+  .fp-leg{display:flex;align-items:center;gap:7px;font-size:10.5px;cursor:help;
+    padding:1px 0;border-radius:5px}
+  .fp-leg:hover{background:#101a28}
+  .fp-leg .fp-k{flex:0 0 66px;color:var(--ink);text-transform:capitalize}
+  .fp-leg .fp-bar{flex:1;height:5px;background:#0a0f18;border-radius:3px;overflow:hidden}
+  .fp-leg .fp-bar i{display:block;height:100%;background:var(--accent)}
+  .fp-leg .fp-v{flex:0 0 28px;text-align:right;font-family:ui-monospace,monospace;color:var(--dim)}
+  .fp-leg .fp-q{flex:0 0 13px;text-align:center;color:var(--dim);border:1px solid var(--line);
+    border-radius:50%;font-size:8px;line-height:11px;height:12px}
+  /* schematic / DoDAF views */
+  .sch-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .sch-tab{font-size:11px;padding:5px 11px;background:#0e1622;border:1px solid var(--line);
+    color:var(--dim);border-radius:8px;cursor:pointer;font-weight:600}
+  .sch-tab:hover{border-color:var(--accent);color:var(--ink)}
+  .sch-tab.on{background:var(--accent);color:#04121f;border-color:var(--accent)}
+  .sch-mm{float:right;font-size:10px;padding:3px 9px;background:#0e1622;border:1px solid var(--line);
+    color:var(--gov);border-radius:7px;cursor:pointer;font-weight:600}
+  .sch-mm:hover{border-color:var(--gov)}
+  .sch-stage{margin-top:11px;background:#0a0f18;border:1px solid var(--line);border-radius:10px;
+    padding:12px;min-height:120px;overflow:auto;text-align:center}
+  .sch-stage svg{max-width:100%;height:auto}
+  .sch-meta{color:var(--dim);font-size:10.5px;margin-top:8px;word-break:break-all}
+  .sch-raw{background:#0a0f18;border:1px solid var(--line);border-radius:9px;padding:11px 12px;
+    font:11px/1.45 ui-monospace,Consolas,monospace;color:#b9c8dd;white-space:pre-wrap;
+    text-align:left;margin:0}
+  /* embedded Claude terminal (xterm.js over a ConPTY WebSocket) */
+  .tk-back{position:fixed;inset:0;background:rgba(2,6,12,.72);display:none;z-index:60;
+    align-items:center;justify-content:center;padding:24px}
+  .tk-back.on{display:flex}
+  .tk{background:#0a0f18;border:1px solid var(--line);border-radius:14px;
+    width:min(1080px,96vw);height:min(78vh,760px);display:flex;flex-direction:column;
+    box-shadow:0 24px 70px rgba(0,0,0,.6);overflow:hidden}
+  .tk-bar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);
+    background:var(--panel)}
+  .tk-title{font-weight:700;font-size:13px}
+  .tk-sub{color:var(--dim);font-size:11px;word-break:break-all;max-width:46ch;overflow:hidden;
+    white-space:nowrap;text-overflow:ellipsis}
+  .tk-bar .grow{flex:1}
+  .tk-bar button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+    border-radius:8px;font-size:11px;padding:5px 10px;cursor:pointer}
+  .tk-bar button:hover{color:var(--ink);border-color:var(--accent)}
+  .tk-body{flex:1;min-height:0;padding:8px 6px 6px 10px;background:#0a0f18}
+  .tk-body .xterm{height:100%}
+  .tk-foot{padding:6px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px;
+    background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* liveness tint: green border while the PTY process runs, ember when it has exited */
+  .tk.term-live{border-color:#2f9e63;box-shadow:0 0 0 1px rgba(58,208,122,.25),0 24px 70px rgba(0,0,0,.6)}
+  .tk.term-live .tk-foot{color:#7fd8a4}
+  .tk.term-exited{border-color:#9e4a3a;box-shadow:0 0 0 1px rgba(224,110,83,.25),0 24px 70px rgba(0,0,0,.6)}
+  .tk.term-exited .tk-foot{color:#e0917a}
+  /* ---- scrolly page --------------------------------------------------------
+     one modern vertical page: a sticky scroll-spy nav, big section intros,
+     and cards/charts that rise in with a stagger as they enter the viewport  */
+  .deck-nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;
+    flex-wrap:wrap;margin:0 -20px 18px;padding:10px 20px;
+    background:rgba(8,11,18,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(36,50,69,.55)}
+  .dn-tab{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;
+    padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    color:var(--dim);cursor:pointer;user-select:none;transition:color .15s,border-color .15s}
+  .dn-tab:hover{color:var(--ink);border-color:var(--accent)}
+  .dn-tab.on{color:var(--ink);border-color:var(--accent);background:#13202f}
+  .slide{scroll-margin-top:64px;margin-bottom:40px}
+  .slide-cover{display:flex;flex-direction:column;gap:4px;padding:6px 0 16px}
+  .sc-hd{display:flex;align-items:center;gap:12px}
+  .sc-ic{font-size:30px;line-height:1;filter:drop-shadow(0 0 14px rgba(70,177,255,.35))}
+  .sc-t{font-size:24px;font-weight:800;letter-spacing:.3px;
+    background:linear-gradient(92deg,var(--ink) 30%,var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sc-stat{font-size:12px;color:var(--accent);margin-left:2px}
+  .slide-cover::after{content:'';height:2px;margin-top:12px;border-radius:2px;
+    background:linear-gradient(90deg,var(--accent),rgba(70,177,255,0) 60%);opacity:.55}
+  /* reveal-on-scroll: .rv starts hidden, .in animates it up; --d staggers children */
+  .rv{opacity:0;transform:translateY(26px)}
+  .rv.in{opacity:1;transform:none;
+    transition:opacity .7s cubic-bezier(.16,1,.3,1) var(--d,0s),
+               transform .7s cubic-bezier(.16,1,.3,1) var(--d,0s)}
+  .slide-cover.rv{transform:translateX(-30px)}
+  /* charts grow when their card reveals */
+  .pbar i,.churn-bar i,.prow .pb i,.fp-leg .fp-bar i{transform-origin:0 50%}
+  .in .pbar i,.in .churn-bar i,.in .prow .pb i,.in .fp-leg .fp-bar i{
+    animation:growX .9s cubic-bezier(.16,1,.3,1) .15s both}
+  @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .gspark rect{transform-box:fill-box;transform-origin:50% 100%}
+  .in .gspark rect{animation:riseY .7s cubic-bezier(.16,1,.3,1) both;
+    animation-delay:calc(.1s + var(--i,0)*.012s)}
+  @keyframes riseY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @media (prefers-reduced-motion: reduce){
+    .rv,.slide-cover.rv{opacity:1;transform:none;transition:none}
+    .in .pbar i,.in .churn-bar i,.in .prow .pb i,.in .fp-leg .fp-bar i,
+    .in .gspark rect{animation:none}
+  }
+</style>
+<link rel="stylesheet" href="/assets/vendor/xterm/xterm.css"/>
+<script src="/assets/vendor/xterm/xterm.js"></script>
+<script src="/assets/vendor/xterm/addon-fit.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header>
+    <a class="back" href="/">← Mind</a>
+    <div class="pico" id="pico">📦</div>
+    <div>
+      <h1 id="ptitle">Loading…</h1>
+      <div class="sub" id="psub"></div>
+    </div>
+    <div class="grow"></div>
+    <span class="chip" id="poutcome"></span>
+  </header>
+  <div class="stats" id="pstats"></div>
+  <details id="forestPanel" style="margin:2px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden">
+    <summary style="cursor:pointer;padding:11px 14px;color:var(--dim);font-size:12.5px;list-style:none">
+      🌳 Repo forest — every scoped codebase, leaves glow when recent or active
+      <span style="float:right;color:var(--accent)">open in full ↗</span>
+    </summary>
+    <iframe id="forestFrame" title="Repo forest" style="width:100%;height:340px;border:0;border-top:1px solid var(--line);background:transparent" loading="lazy"></iframe>
+  </details>
+  <div class="deck-nav" id="deckNav" style="display:none"></div>
+  <div id="body"></div>
+</div>
+<script>
+  // lazy-load the embedded forest only when the panel is first opened
+  (function(){
+    var p=document.getElementById('forestPanel'), f=document.getElementById('forestFrame');
+    var sum=p.querySelector('summary');
+    sum.addEventListener('click',function(){ if(!f.src) f.src='/tree?embed=1'; });
+    sum.querySelector('span').addEventListener('click',function(e){e.stopPropagation();location.href='/tree';});
+  })();
+</script>
+
+<div class="tm-back" id="taskBack">
+  <div class="tm" id="taskModal">
+    <span class="x" id="taskClose">✕</span>
+    <h3 id="tmTitle">Task</h3>
+    <div class="meta" id="tmMeta"></div>
+    <div class="sec">Set status</div>
+    <div class="row" id="tmStatus">
+      <button class="b-done"    data-set="done">✓ Done</button>
+      <button class="b-doing"   data-set="doing">◐ In progress</button>
+      <button class="b-blocked" data-set="blocked">⛔ Blocked</button>
+      <button                   data-set="todo">○ To do</button>
+    </div>
+    <div class="note" id="tmNote" style="display:none"></div>
+    <div class="sec">Related context</div>
+    <div id="tmRag"></div>
+    <div class="sec">Act on it</div>
+    <div class="row">
+      <button class="b-primary" id="tmLaunch">⚡ Open terminal (Claude)</button>
+      <button id="tmCopy">⧉ Copy prompt</button>
+    </div>
+    <div class="msg" id="tmMsg"></div>
+  </div>
+</div>
+
+<div class="tk-back" id="termBack">
+  <div class="tk" id="termModal">
+    <div class="tk-bar">
+      <span class="tk-title" id="termTitle">🖥️ Claude terminal</span>
+      <span class="tk-sub" id="termSub"></span>
+      <div class="grow"></div>
+      <button id="termPop" title="Open in a separate OS window instead">⧉ pop out</button>
+      <button id="termClose">✕ close</button>
+    </div>
+    <div class="tk-body"><div id="xterm" class="xterm-mount" style="height:100%"></div></div>
+    <div class="tk-foot" id="termFoot">idle</div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+const qs = new URLSearchParams(location.search);
+const PID = qs.get('id') || '';
+const RUN_ID = qs.get('run') || '';   // deep-link from the Mind's run-summary card (analysis)
+const $ = (id)=>document.getElementById(id);
+const esc = (s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function netFail(err){
+  const offline = !navigator.onLine || (err && (err.name==='TypeError' || err.message==='Failed to fetch'));
+  return offline
+    ? '⚠ viz server not running — start with python -m omli.viz'
+    : '⚠ request failed';
+}
+const SEV = {done:'good',doing:'doing',blocked:'bad',todo:'',shipped:'good',incomplete:'warn',blocked_:'bad'};
+const FP_MEASURE = {
+  'throughput': 'Pipeline activity: events this project generated through the chain, normalized (min(1, events/14)).',
+  'gate rigor': 'Quality bar: share of post-gate checks the model output passed (passed / total post_gates).',
+  'confidence': 'Average model-reported confidence across the steps that emitted one (0–1).',
+  'autonomy': 'Did the chain complete on its own — 1.0 shipped, 0.5 incomplete, 0.25 if blocked by a gate.',
+  'escalation': 'How often it needed a stronger model: escalations / model calls, scaled ×2 (capped at 1).',
+  'context': 'Size of the hub context fed to this project (min(1, context_chars/6000)).',
+};
+
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js')
+    .then(m => { _cards = m.createMiniCard(); return _cards; })
+    .catch(() => { _cards = {schedule(){},suppress(){},hide(){},destroy(){},attachFocus(){}}; return _cards; });
+}
+
+/* ---- inline RAG (shared widget — blg-96e7fa9cec76 rollout: one line per form) ----
+   ragForm() is the whole per-form cost: call it after the form's DOM exists and the
+   cheap always-on retrieval list attaches (gated summarize stays off). Forms that live
+   inside #body are re-created on every render(), so render() calls ragReset() first. */
+let _ragMod=null, _ragCtls=[], _ragTask=null;
+function ragMod(){ return _ragMod ? Promise.resolve(_ragMod)
+  : import('/assets/js/rag-inline.js').then(m=>(_ragMod=m)).catch(()=>null); }
+function ragForm(fields, opts){
+  ragMod().then(m=>{ if(m) _ragCtls.push(m.attachRagToForm(fields, opts)); });
+}
+function ragReset(){ _ragCtls.forEach(c=>{ try{ c.detach(); }catch(_){} }); _ragCtls=[]; }
+
+document.title = 'OMLi · ' + PID;
+
+let PROF = null;
+
+function load(){
+  return fetch(`${API}/api/project/${encodeURIComponent(PID)}`)
+    .then(r=>{ if(!r.ok) throw new Error('not found'); return r.json(); })
+    .then(render)
+    .catch(()=>{ renderNoProfile(); });
+}
+load();
+
+/* ---- no profile yet: offer to generate one (ingest the registered project) --- */
+function renderNoProfile(){
+  $('ptitle').textContent = PID || '(unknown)';
+  $('body').innerHTML = `<div class="err" style="padding:34px 24px">
+    <div style="font-size:15px;margin-bottom:6px">No profile for «${esc(PID)}» yet.</div>
+    <div class="muted" style="max-width:520px;margin:0 auto 18px;color:var(--dim);font-size:12.5px;line-height:1.55">
+      This project is registered but hasn't been ingested into the hub, so there's no
+      artifact chain to profile from. Generating one writes its <code>CanonicalInput</code>
+      root — the same thing a full ingest does — then loads the page.
+    </div>
+    <button id="genProfBtn" class="cl-go" style="padding:9px 18px;font-size:13px">⚡ Generate profile</button>
+    <div id="genProfMsg" style="margin-top:14px;min-height:16px;font-size:12px"></div>
+    <div style="margin-top:16px"><a href="/">← back to the Mind</a></div>
+  </div>`;
+  const btn = $('genProfBtn'); if(btn) btn.addEventListener('click', genProfile);
+}
+async function genProfile(){
+  const btn = $('genProfBtn'), msg = $('genProfMsg');
+  if(btn){ btn.disabled = true; }
+  if(msg){ msg.style.color = 'var(--warn)'; msg.textContent = 'generating profile — ingesting the project…'; }
+  try{
+    const r = await fetch(`${API}/api/project/${encodeURIComponent(PID)}/ingest`, {method:'POST'});
+    const j = await r.json();
+    if(!j.ok){
+      if(msg){ msg.style.color = 'var(--bad)'; msg.textContent = j.error || 'could not generate a profile.'; }
+      if(btn){ btn.disabled = false; }
+      return;
+    }
+    if(msg){ msg.style.color = 'var(--good)';
+             msg.textContent = j.ingested ? '✓ profile generated — loading…' : '✓ already ingested — loading…'; }
+    setTimeout(()=>location.reload(), 500);   // re-fetch the now-buildable profile
+  }catch(e){
+    if(msg){ msg.style.color = 'var(--bad)'; msg.textContent = 'generate failed: ' + e; }
+    if(btn){ btn.disabled = false; }
+  }
+}
+
+let PROFILE = null;
+function render(p){
+  PROFILE = p; PROF = p;   // pipeline uses PROFILE; task-modal uses PROF — keep both in sync
+  { const ic=p.icon||'📦';
+    if(typeof ic==='string' && (ic.charAt(0)==='/' || /\.(svg|png|jpe?g|webp|ico)$/i.test(ic))){
+      $('pico').textContent=''; const im=new Image(); im.src=ic; im.alt=''; $('pico').appendChild(im);
+    } else { $('pico').textContent=ic; } }
+  $('ptitle').textContent = p.label || p.id;
+  $('psub').innerHTML = `<span class="chip">${esc(p.role||'product')}</span> ${esc(p.path||'(path unknown)')}`;
+  const oc = p.fingerprint.outcome;
+  const ocChip = $('poutcome'); ocChip.textContent = 'last run · '+oc;
+  ocChip.className = 'chip ' + (oc==='shipped'?'good':oc==='blocked'?'bad':'warn');
+
+  const rs = p.roadmap.stats;
+  const hs = (p.health||{}).score;
+  $('pstats').innerHTML = [
+    ['plan complete', rs.total? rs.pct+'%' : '—'],
+    ['health', hs==null? '—' : hs],
+    ['requirements', `${rs.done}/${rs.total}`],
+    ['sprints', `${rs.sprints_done}/${rs.sprints}`],
+    ['size', p.size_gb!=null? p.size_gb+' GB':'—'],
+    ['30-day use', p.uses!=null? p.uses+'':'—'],
+  ].map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('');
+
+  // the 14 cards are grouped into 5 themed sections on one scrolly page;
+  // each section intro + card reveals as it scrolls into view
+  const slides = [
+    {id:'status', icon:'📊', title:'Status',
+     stat:`health ${hs==null?'—':hs} · last run ${oc}`,
+     cards:(RUN_ID?['Run detail · analysis']:[]).concat(['Quick actions','CI/CD pipeline','Scope & health']),
+     html:(RUN_ID ? runDetailCard() : '')+actionsCard(p)+cicdRealCard(p)+cicdCard(p)+scopeHealthCard(p)},
+    {id:'work', icon:'🧭', title:'Work',
+     stat:`${(p.suggestions||[]).length} suggested next steps`,
+     cards:['Suggested next steps','Plan & run next sprint'],
+     html:suggestCard(p)+sprintCard(p)},
+    {id:'plan', icon:'🗺️', title:'Plan',
+     stat:rs.total?`${rs.pct}% · ${rs.done}/${rs.total} requirements · ${rs.sprints_done}/${rs.sprints} sprints`:'no roadmap yet',
+     cards:['Plan analytics','Project plan · sprints & requirements'],
+     html:timelineCard(p)+planCard(p)},
+    {id:'collab', icon:'🗣️', title:'Collab',
+     stat:'talk to other projects · Claude in this repo',
+     cards:['Conversations with other projects','Claude · this project'],
+     html:conversationsCard(p)+claudeCard(p)},
+    {id:'code', icon:'🧬', title:'Code',
+     stat:`${(p.vcs.commits||[]).length} recent commits · ${p.size_gb!=null?p.size_gb+' GB':'size —'}`,
+     cards:['Context fed by the hub','Work in progress','Recent activity · git','How it works · schematic','Read the code','Agent fingerprint'],
+     html:`<div class="cols">${contextCard(p.context)}${wipCard(p.vcs.dirty)}</div>`
+       +vcsCard(p.vcs)+schematicCard(p)+readCodeCard(p)+fingerprintCard(p.fingerprint)},
+  ];
+  ragReset();   // forms below are about to be re-created — drop their stale RAG hooks
+  $('body').innerHTML = slides.map(s=>
+    `<section class="slide" id="slide-${s.id}" data-slide="${s.id}">
+      <div class="slide-cover">
+        <div class="sc-hd"><span class="sc-ic">${s.icon}</span><span class="sc-t">${s.title}</span></div>
+        <div class="sc-stat">${esc(s.stat)}</div>
+      </div>${s.html}</section>`).join('');
+  DECK_SLIDES = slides.map(({id,icon,title})=>({id,icon,title}));
+  initScrolly();
+
+  drawRadar(p.fingerprint.dims);
+  bootPipelineLive();
+  applyCollapseState();
+  bootStrip();
+  wireStrip();
+  ragForm(['#xr-name','#xr-goal','#xr-tasks']);   // extend-roadmap authoring gets related context
+  maybeAutoOpenTask();   // if we arrived from an Up-Next hand-off, open the seeded terminal
+  if(RUN_ID) loadRunDetail();   // deep-linked run → fill + reveal the analysis card
+}
+
+/* ---- run detail (deep-linked from the Mind's run-summary card) ------------ */
+function runDetailCard(){
+  return `<div class="card" id="run-detail-card" data-card="run"><h2>🔬 Run detail · analysis</h2>
+    <div class="sg-sub">the completed run you opened from the Mind — reviewed here in the project's full context</div>
+    <div id="run-detail-body" class="rd-body"><div class="cl-hint">loading run…</div></div></div>`;
+}
+function loadRunDetail(){
+  const body = $('run-detail-body'); if(!body) return;
+  fetch(`${API}/api/runs?limit=80`).then(r=>r.json()).then(d=>{
+    const run = (d.runs||[]).find(r=>r.id===RUN_ID)
+      || (d.runs||[]).find(r=>r.project===PID);   // fallback: latest run for this project
+    if(!run){ body.innerHTML = `<div class="cl-hint">This run is no longer in recent history. `
+      + `It may have aged out — trigger it again from the Mind to re-capture it.</div>`; return; }
+    const okCls = run.ok ? 'good' : 'bad';
+    const when = String(run.when||'').replace('T',' ').slice(0,19);
+    body.innerHTML =
+      `<div class="rd-head">
+         <span class="chip ${okCls}">${run.ok?'✓ completed':'⚠ error'}</span>
+         <span class="chip">${esc(run.source||'run')}</span>
+         ${when?`<span class="rd-when">${esc(when)} UTC</span>`:''}
+       </div>
+       <div class="rd-title">${esc(run.title||'(untitled run)')}</div>
+       <pre class="rd-narr">${esc(run.narrative||'(no narrative captured)')}</pre>`;
+    const card = $('run-detail-card'); if(card) card.scrollIntoView({behavior:'smooth', block:'start'});
+  }).catch(()=>{ body.innerHTML = `<div class="cl-hint err">Could not load run history — is the server running?</div>`; });
+}
+
+/* ---- collapsible cards (state persisted per project) --------------------- */
+const COLLAPSE_KEY = 'omli.collapsed.' + PID;
+function collapsedSet(){
+  try{ return new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]')); }
+  catch(e){ return new Set(); }
+}
+function saveCollapsed(s){ try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...s])); }catch(e){} }
+function applyCollapseState(){
+  const s = collapsedSet();
+  document.querySelectorAll('#body .card').forEach(c=>{
+    const k = c.dataset.card || c.id;
+    if(k && s.has(k)) c.classList.add('collapsed');
+  });
+}
+document.addEventListener('click', (e)=>{
+  const h2 = e.target.closest && e.target.closest('h2');
+  if(!h2 || !h2.parentElement || !h2.parentElement.classList.contains('card')) return;
+  if(e.target.closest('button,a,.live-badge,input,select,textarea')) return;  // ignore header controls
+  const card = h2.parentElement, k = card.dataset.card || card.id; if(!k) return;
+  card.classList.toggle('collapsed');
+  const s = collapsedSet();
+  card.classList.contains('collapsed') ? s.add(k) : s.delete(k);
+  saveCollapsed(s);
+});
+
+/* ---- scrolly navigation ----------------------------------------------------
+   One vertical page. A sticky nav scroll-spies the 5 sections; section intros
+   and cards reveal with a stagger as they enter the viewport, charts grow on
+   first sight, and the hero stats count up. Deep links keep working:
+   #<section> hash, ?run= → Status, task hand-off → Work. */
+let DECK_SLIDES = [], _scrollyBooted = false;
+function markTab(id){
+  document.querySelectorAll('.dn-tab').forEach(el=>el.classList.toggle('on', el.dataset.slide===id));
+}
+function goSlide(id, instant){
+  const el = document.getElementById('slide-'+id); if(!el) return;
+  el.scrollIntoView({behavior:instant?'auto':'smooth', block:'start'});
+  try{ history.replaceState(null,'','#'+id); }catch(_){}
+  markTab(id);
+}
+const REDUCED_MOTION = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el, ms){
+  // animate every number inside the element's text from 0 → target, keeping
+  // the surrounding text (so "16/22" or "73%" or "3.2 GB" all work)
+  const target = el.textContent;
+  if(REDUCED_MOTION || !/\d/.test(target)) return;
+  const t0 = performance.now();
+  (function tick(now){
+    const k = Math.min(1, (now-t0)/(ms||800));
+    const e = 1-Math.pow(1-k,3);   // ease-out cubic
+    el.textContent = target.replace(/\d+(?:\.\d+)?/g, m=>{
+      const v = parseFloat(m)*e;
+      return m.includes('.') ? v.toFixed(m.split('.')[1].length) : String(Math.round(v));
+    });
+    if(k<1) requestAnimationFrame(tick); else el.textContent = target;
+  })(t0);
+}
+function initScrolly(){
+  const nav = $('deckNav');
+  nav.style.display = 'flex';
+  nav.innerHTML = DECK_SLIDES.map(s=>
+    `<span class="dn-tab" data-slide="${s.id}" onclick="goSlide('${s.id}')">${s.icon} ${s.title}</span>`).join('');
+
+  // tag reveal targets: the section intro + each card, staggered per section
+  document.querySelectorAll('#body .slide').forEach(sec=>{
+    let i = 0;
+    sec.querySelectorAll(':scope > .slide-cover, :scope .card').forEach(el=>{
+      el.classList.add('rv');
+      el.style.setProperty('--d', Math.min(i++*0.09, 0.45)+'s');
+    });
+  });
+  // index sparkline bars so they rise left→right
+  document.querySelectorAll('#body .gspark rect').forEach((r,i)=>r.style.setProperty('--i', i));
+
+  const reveal = new IntersectionObserver((entries)=>{
+    entries.forEach(en=>{
+      if(!en.isIntersecting) return;
+      en.target.classList.add('in');
+      reveal.unobserve(en.target);
+    });
+  }, {rootMargin:'0px 0px -8% 0px', threshold: 0.12});
+  document.querySelectorAll('#body .rv').forEach(el=>reveal.observe(el));
+
+  // scroll-spy: light the tab of the section occupying the viewport
+  const spy = new IntersectionObserver((entries)=>{
+    const vis = entries.filter(e=>e.isIntersecting)
+      .sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+    if(!vis) return;
+    const id = vis.target.dataset.slide;
+    markTab(id);
+    try{ history.replaceState(null,'','#'+id); }catch(_){}
+  }, {rootMargin:'-15% 0px -55% 0px', threshold:[0,.15,.4]});
+  document.querySelectorAll('#body .slide').forEach(sec=>spy.observe(sec));
+
+  if(!_scrollyBooted){
+    _scrollyBooted = true;
+    document.querySelectorAll('#pstats .stat .v').forEach((el,i)=>
+      setTimeout(()=>countUp(el, 900), 150+i*90));
+  }
+  // landing: deep links go straight to their section. The hash can carry explicit
+  // opt-in flags after the slide id, e.g. #collab&term=1 (auto pop-out with context).
+  const hparts = (location.hash||'').slice(1).split('&').filter(Boolean);
+  const hslide = hparts[0]||'';
+  if(hslide && DECK_SLIDES.some(s=>s.id===hslide)) setTimeout(()=>goSlide(hslide, true), 30);
+  else if(RUN_ID) setTimeout(()=>goSlide('status', true), 30);
+  else if(qs.get('task')==='1') setTimeout(()=>goSlide('work', true), 30);
+  if(hparts.indexOf('term=1')>=0) maybeAutoPopOut();
+}
+
+/* ---- quick actions: predefined per-project buttons ----------------------- */
+function actionsCard(p){
+  return `<div class="card" data-card="actions"><h2>⚡ Quick actions</h2>
+    <div class="qa">
+      <button id="qa-sync"    title="Pull the hub's composed context into this project's .aimli/ working copy">
+        <span class="ic">🔄</span> Sync context</button>
+      <button id="qa-summary" title="Headless Claude summarizes this project's recent git changes, in the console below">
+        <span class="ic">📝</span> Summarize recent changes</button>
+      <button id="qa-specs"   title="Download this project's plan-of-record + dependency manifests as Markdown">
+        <span class="ic">📦</span> Export specs &amp; dependencies</button>
+      <button id="qa-context" title="Download the composed hub context this project receives, as Markdown">
+        <span class="ic">🧩</span> Export project context</button>
+    </div>
+    <div class="qa-msg" id="qa-msg"></div></div>`;
+}
+function qaMsg(text, cls){ const m=$('qa-msg'); if(!m) return; m.textContent=text||''; m.className='qa-msg '+(cls||''); }
+function qaBusy(id, on){ const b=$(id); if(b) b.disabled=on; }
+
+async function qaSync(){
+  qaBusy('qa-sync', true); qaMsg('syncing hub context into the project…', 'work');
+  try{
+    const r = await fetch(`${API}/api/project/${encodeURIComponent(PID)}/sync`, {method:'POST'});
+    const j = await r.json();
+    if(!j.ok){ qaMsg('sync failed: '+(j.error||'unknown'), 'bad'); }
+    else { qaMsg(j.changed ? `✓ synced — version ${j.version} written to .aimli/`
+                           : `✓ already up to date (version ${j.version})`, 'ok');
+           load(); }   // refresh so the context card's sync chip updates
+  }catch(e){ qaMsg('sync error: '+e, 'bad'); }
+  finally{ qaBusy('qa-sync', false); }
+}
+
+function qaDownload(kind){
+  // a plain anchor hit lets the browser stream the attachment straight to disk
+  const url = `${API}/api/project/${encodeURIComponent(PID)}/export/${kind}`;
+  const a = document.createElement('a'); a.href = url; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  qaMsg(`✓ exporting ${kind==='specs'?'specs & dependencies':'project context'} — check your downloads`, 'ok');
+}
+
+function qaSummary(){
+  const prompt = `Summarize this project's recent changes. Run \`git log --stat -n 15\` and `
+    + `\`git status\`, then give: (1) a 2-3 sentence narrative of what's been happening lately, `
+    + `(2) a bullet list of the most significant recent commits, and (3) any uncommitted work in `
+    + `progress. Be concise and concrete — name files and features, not generic phrases.`;
+  qaMsg('running headless Claude — see the console below…', 'work');
+  const card = $('cl-out'); if(card) card.scrollIntoView({behavior:'smooth', block:'center'});
+  clRun(prompt);
+}
+
+/* ---- CI/CD delivery pipeline (live status) ------------------------------- */
+const _PMARK = {done:'✓', doing:'⟳', blocked:'✗', todo:''};
+function pipeStagesHTML(rm){
+  const sps = rm.sprints || [];
+  if(!sps.length) return `<div class="empty" style="padding:10px 2px">No pipeline yet — author
+    <code>context/projects/${esc(PID)}.roadmap.yaml</code> to populate it.</div>`;
+  return `<div class="pipeline">` + sps.map((sp,i)=>{
+    const reqs = sp.requirements || [];
+    const done = reqs.filter(r=>r.status==='done'||r.status==='wontdo').length;
+    const pct = reqs.length ? Math.round(100*done/reqs.length) : (sp.status==='done'?100:0);
+    const cls = [sp.status||'todo'];
+    if(i>0 && (sps[i-1].status==='done')) cls.push('filled');   // upstream green
+    const mark = _PMARK[sp.status] || String(i+1);
+    const openN = reqs.filter(r=>r.status!=='done'&&r.status!=='wontdo').length;
+    const hint = openN ? `▶ start (${openN})` : (reqs.length ? '▶ review' : '▶ plan');
+    return `<div class="pstage ${cls.join(' ')}" data-st="${sp.status||'todo'}" data-i="${i}"
+        role="button" tabindex="0"
+        title="Start this step — opens a seeded Claude terminal in the project">
+        <div class="pnode">${mark}</div>
+        <div class="pname">${esc(sp.name||('Stage '+(i+1)))}</div>
+        <div class="pst">${reqs.length?pct+'% · ':''}${esc(sp.status||'todo')}</div>
+        <div class="pstart">${hint}</div>
+      </div>`;
+  }).join('') + `</div>`;
+}
+/* Start one plan-progress step: open the embedded Claude terminal (the pop-out
+   prompt) seeded to work that sprint's open tasks. The same handoff the task
+   dialog and Up-Next runner use, so a step reads identically wherever it launches. */
+function startStageStep(i){
+  const rm = PROFILE && PROFILE.roadmap;
+  const sp = rm && rm.sprints && rm.sprints[i];
+  if(!sp) return;
+  const reqs = sp.requirements || [];
+  const open = reqs.filter(r=>r.status!=='done'&&r.status!=='wontdo');
+  const goal = sp.goal || sp.name;
+  let prompt;
+  if(open.length){
+    const tasks = open.map((r,n)=>`  ${n+1}. ${r.title}`).join('\n');
+    prompt = `Work the "${sp.name}" step for the "${PID}" project.\n\n`
+      + `Goal: ${goal}\n\nTasks:\n${tasks}\n\n`
+      + `Read CLAUDE.md first. Implement each task following the project's conventions, `
+      + `committing as you go; each maps to a requirement in the OMLi plan-of-record.`;
+  } else if(reqs.length){
+    prompt = `Review the completed "${sp.name}" step for the "${PID}" project.\n\n`
+      + `Goal: ${goal}\n\n`
+      + `Every requirement is marked done. Read CLAUDE.md, then verify each one actually `
+      + `holds in the code and flag anything that regressed or was missed.`;
+  } else {
+    prompt = `Plan the "${sp.name}" step for the "${PID}" project.\n\n`
+      + `Goal: ${goal}\n\n`
+      + `This step has no requirements yet. Read CLAUDE.md, then propose concrete tasks `
+      + `to deliver the goal and, once agreed, implement them.`;
+  }
+  openEmbeddedTerminal(prompt, {title:'Step · '+(sp.name||PID)});
+}
+function pipeFootHTML(p){
+  const s = p.roadmap.stats, oc = p.fingerprint.outcome;
+  return `<span>stages <b>${s.sprints_done}/${s.sprints}</b> · requirements <b>${s.done}/${s.total}</b></span>
+    <span>last run <b>${esc(oc)}</b> · plan <b>${s.total?s.pct+'%':'—'}</b></span>`;
+}
+function cicdCard(p){
+  return `<div class="card" id="cicd-card" data-card="pipeline">
+    <h2>🗺️ Plan progress · roadmap
+      <span style="color:var(--dim);font-size:10px;font-weight:400">· sprint/requirement completion, not CI</span>
+      <span class="live-badge" id="cicd-live"><span class="lb-dot"></span>idle</span></h2>
+    <div id="cicd-pipe">${pipeStagesHTML(p.roadmap)}</div>
+    <div class="pipefoot" id="cicd-foot">${pipeFootHTML(p)}</div></div>`;
+}
+
+/* ---- real CI/CD pipeline, parsed from the project's .github/workflows --------- */
+function cicdRealCard(p){
+  const c = p.cicd || {status:'none'};
+  const active = c.status==='active';
+  const badge = active
+    ? `<span class="live-badge on"><span class="lb-dot"></span>${esc(c.provider||'CI')}</span>`
+    : `<span class="live-badge">no CI</span>`;
+  let body;
+  if(active){
+    const stages = (c.stages||[]).map(s=>{
+      const n=(s.jobs||[]).length;
+      return `<div class="cist ${esc(s.key)}"><div class="cinode">${s.icon||'⚙️'}</div>
+        <div class="cilabel">${esc(s.label)}</div><div class="cicount">${n} job${n===1?'':'s'}</div></div>`;
+    }).join('');
+    const s = c.summary||{};
+    const trg = [...new Set((c.workflows||[]).flatMap(w=>w.triggers||[]))];
+    const dep = (s.deploy_targets||[]).map(t=>`<span class="citag dep">🚀 ${esc(t)}</span>`).join(' ');
+    const files = (c.workflows||[]).map(w=>w.file).join(', ');
+    body = `<div class="cipipe">${stages}</div>
+      <div class="pipefoot">
+        <span><b>${s.workflows||0}</b> workflow${s.workflows===1?'':'s'} · <b>${s.jobs||0}</b> jobs${
+          trg.length?` · on ${trg.map(t=>`<span class="citag">${esc(t)}</span>`).join(' ')}`:''}</span>
+        ${dep?`<span>${dep}</span>`:''}
+      </div>
+      <div class="cinote">Configured stages parsed from ${esc(files)} — the pipeline as defined.
+        Live pass/fail per run needs the GitHub Actions API (not wired).</div>`;
+  } else {
+    const other = (c.other_ci&&c.other_ci.length)
+      ? ` Detected instead: <b>${c.other_ci.map(esc).join(', ')}</b>.` : '';
+    body = `<div class="empty" style="padding:12px 2px">No CI/CD configured — no
+      <code>.github/workflows</code> in this project.${other}
+      <div class="cinote">Add a workflow to give this project a real pipeline.</div></div>`;
+  }
+  return `<div class="card" data-card="cicd-real"><h2>⚙️ CI/CD pipeline ${badge}
+    <span style="color:var(--dim);font-size:10px;font-weight:400">· real GitHub Actions</span></h2>
+    ${body}</div>`;
+}
+function renderPipeline(){
+  if(!PROFILE) return;
+  const pipe=$('cicd-pipe'), foot=$('cicd-foot');
+  if(pipe) pipe.innerHTML = pipeStagesHTML(PROFILE.roadmap);
+  if(foot) foot.innerHTML = pipeFootHTML(PROFILE);
+}
+let _liveOn=false;
+function applyLive(on, note){
+  const b=$('cicd-live'); if(!b) return; _liveOn=on;
+  b.className = 'live-badge' + (on?' on':'');
+  b.innerHTML = `<span class="lb-dot"></span>${on ? esc(note||'running') : 'idle'}`;
+  // pulse the in-progress stage(s) + flow their inbound connector while live
+  document.querySelectorAll('.pstage').forEach(el=>{
+    const doing = el.getAttribute('data-st')==='doing';
+    el.classList.toggle('live', on && doing);
+    el.classList.toggle('flowing', on && doing);
+  });
+}
+let _liveBooted=false;
+function bootPipelineLive(){
+  if(_liveBooted) return; _liveBooted=true;
+  const poll=()=>fetch(`${API}/api/status`).then(r=>r.json()).then(s=>{
+    const live = (s.inflight_projects||[]).includes(PID) || (s.incoming||[]).includes(PID);
+    let note='running';
+    if(s.requests){ const rq=s.requests.find(r=>r&&(r.from===PID||r.to===PID)); if(rq&&rq.summary) note=rq.summary; }
+    applyLive(live, note);
+  }).catch(()=>{});
+  poll(); setInterval(poll, 3000);
+  // refresh the plan itself so stages that finish/start light up without a reload
+  setInterval(()=>{ fetch(`${API}/api/project/${encodeURIComponent(PID)}`)
+    .then(r=>r.ok?r.json():null).then(p=>{ if(p){ PROFILE=p; renderPipeline(); applyLive(_liveOn); } })
+    .catch(()=>{}); }, 20000);
+}
+
+/* ---- How it works: model-generated Mermaid schematic + DoDAF SV-1/SV-4 ---- */
+let schView = 'flow';
+const SCH_LABELS = {flow:'Workflow', sv1:'SV-1 · Systems Interface', sv4:'SV-4 · Functionality Flow'};
+function schematicCard(p){
+  const tabs = [['flow','Workflow'],['sv1','SV-1'],['sv4','SV-4']].map(([v,l])=>
+    `<button class="sch-tab${v===schView?' on':''}" data-view="${v}" onclick="pickView('${v}')">${l}</button>`).join('');
+  return `<div class="card"><h2>🧠 How it works · schematic
+      <span style="color:var(--dim);font-size:10px;font-weight:400">· local model reads real source → Mermaid</span>
+      <button class="sch-mm" onclick="openMindMap()" title="Open the Mind Map focused on this project">🗺️ Open in Mind Map</button></h2>
+    <div class="sch-tabs">${tabs}
+      <button id="sch-go" class="cl-go" style="padding:5px 14px;font-size:11px" onclick="genSchematic()">Generate</button></div>
+    <div id="sch-stage" class="sch-stage"><span class="muted">Pick a view and hit Generate — the local model reads the code and draws it (can take ~1 min).</span></div>
+    <div id="sch-meta" class="sch-meta"></div></div>`;
+}
+function pickView(v){
+  schView = v;
+  document.querySelectorAll('.sch-tab').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+}
+let schBusy=false, schSeq=0;
+function genSchematic(){
+  if(schBusy) return; schBusy=true; const seq=++schSeq;
+  const go=$('sch-go'); if(go) go.disabled=true;
+  const stage=$('sch-stage'), meta=$('sch-meta');
+  stage.innerHTML = `<span class="muted">🧠 reading source and drawing ${esc(SCH_LABELS[schView]||schView)}… (can take ~1 min)</span>`;
+  meta.textContent='';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/workflow`,{method:'POST',
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify({view:schView})})
+    .then(r=>r.json()).then(d=>{
+      if(seq!==schSeq) return;  // a newer request superseded this one
+      if(!d.ok){ stage.innerHTML = `<span class="err" style="padding:0">⚠ ${esc(d.error||'failed')}</span>`; return; }
+      renderMermaid(d.mermaid, d.view);
+      meta.textContent = `${d.model||''} · ${(d.files||[]).length} file(s)` + (d.chars?` · ${d.chars.toLocaleString()} chars`:'');
+    }).catch((e)=>{ if(seq===schSeq) stage.innerHTML='<span class="err" style="padding:0">'+esc(netFail(e))+'</span>'; })
+    .finally(()=>{ schBusy=false; if(go) go.disabled=false; });
+}
+function renderMermaid(text, view){
+  const stage=$('sch-stage');
+  // Fallback: if the CDN/JS never loaded, show the raw Mermaid source.
+  if(!window.mermaid || typeof window.mermaid.render!=='function'){
+    stage.innerHTML = `<pre class="sch-raw">${esc(text)}</pre>`; return;
+  }
+  try{ window.mermaid.initialize({startOnLoad:false, theme:'dark', securityLevel:'strict'}); }catch(e){}
+  const id = 'mmd-'+view+'-'+Date.now();
+  try{
+    const out = window.mermaid.render(id, text);
+    Promise.resolve(out).then(res=>{ stage.innerHTML = (res&&res.svg)||res; })
+      .catch(()=>{ stage.innerHTML = `<pre class="sch-raw">${esc(text)}</pre>`; });
+  }catch(e){ stage.innerHTML = `<pre class="sch-raw">${esc(text)}</pre>`; }
+}
+function openMindMap(){
+  // The mind map seeds a root idea from ?project=<id> (falls back to a blank canvas).
+  location.href = `${API}/mindmap?project=${encodeURIComponent(PID)}`;
+}
+
+/* ---- Read the code: OMLi's local model reads real source ----------------- */
+function readCodeCard(p){
+  return `<div class="card"><h2>🔍 Read the code <span style="color:var(--dim);font-size:10px;font-weight:400">· OMLi's local model reads real source</span></h2>
+    <div class="cl-row"><span class="cl-ps">read ▸</span>
+      <input id="rc-in" class="cl-in" placeholder="what to read? e.g. the scoring engine, the data pipeline, auth — blank = meatiest modules" autocomplete="off"/>
+      <button id="rc-go" class="cl-go" onclick="runReadCode()">Read</button></div>
+    <div id="rc-out" class="cl-out sg-aiout" style="display:none;margin-top:10px"></div></div>`;
+}
+let rcBusy=false;
+function runReadCode(){
+  if(rcBusy) return; const out=$('rc-out'); const query=($('rc-in').value||'').trim();
+  rcBusy=true; const go=$('rc-go'); if(go) go.disabled=true;
+  out.style.display='block'; out.className='cl-out sg-aiout';
+  out.textContent='🔍 selecting source files and reading them with the local model… (can take ~1 min)';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/read_code`,{method:'POST',
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify({query})})
+    .then(r=>r.json()).then(d=>{
+      if(d.ok){
+        const hdr = `[${d.model} read ${d.files.length} file(s), ${d.chars.toLocaleString()} chars]\n`
+          + d.files.map(f=>'  • '+f).join('\n') + '\n\n';
+        out.textContent = hdr + d.analysis;
+      } else { out.textContent = '⚠ '+(d.error||'failed'); out.className='cl-out sg-aiout err'; }
+    }).catch((e)=>{ out.textContent=netFail(e); out.className='cl-out sg-aiout err'; })
+    .finally(()=>{ rcBusy=false; if(go) go.disabled=false; out.scrollTop=0; });
+}
+
+/* ---- procedural, context-aware next-step suggestions --------------------- */
+function suggestCard(p){
+  // ranked by the severity/time/risk composite so the most consequential cards lead
+  const s = (p.suggestions||[]).slice().sort((a,b)=>((b.scores||{}).total||0)-((a.scores||{}).total||0));
+  window._sugg = s;   // addToPool() indexes into this sorted view
+  const rows = s.length ? s.map((x,i)=>{
+    const sc=x.scores||{};
+    const badges=`<span class="sg-bdg b-sev" data-mc="sgbdg" data-meaning="severity" data-val="${esc(sc.severity??'–')}">SEV ${sc.severity??'–'}</span>`
+      +`<span class="sg-bdg b-time" data-mc="sgbdg" data-meaning="time-sensitivity" data-val="${esc(sc.time_sensitivity??'–')}">⏱ ${sc.time_sensitivity??'–'}</span>`
+      +`<span class="sg-bdg b-risk" data-mc="sgbdg" data-meaning="risk" data-val="${esc(sc.risk??'–')}">⚠ ${sc.risk??'–'}</span>`
+      +`<span class="sg-bdg b-total" data-mc="sgbdg" data-meaning="priority score (0–100)" data-val="${esc(sc.total??0)}">${sc.total??0}</span>`;
+    const ref=x.ref?`<span class="sg-ref">▣ ${esc(x.ref)}</span>`:'';
+    return `<div class="sg sg-p${x.priority||3}">
+      <span class="sg-dot"></span>
+      <div class="sg-main">
+        <div class="sg-t">${esc(x.title)}</div>
+        <div class="sg-w">${esc(x.why||'')}</div>
+        <div class="sg-meta">${badges}${ref}<span class="sg-tag t-${esc(x.tag||'')}">${esc(x.tag||'')}</span></div>
+      </div>
+      <div class="sg-actions">
+        <button class="sg-start" onclick="startStep(${i},this)" title="Start this task now — opens a seeded Claude terminal in the project">▶ Start</button>
+        <button class="sg-add" onclick="addToPool(${i},this)" title="Add to the Mind's Up-Next pool">➕ Up next</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">No suggestions yet — add a roadmap to generate them.</div>`;
+  return `<div class="card"><h2>🧭 Suggested next steps
+      <button class="sg-ai" onclick="refineAI(this)" title="Ground a local model on this project's plan + context">✨ refine with AI</button></h2>
+    <div class="sg-sub">ranked by severity · time-sensitivity · risk — add the ones to work to the Mind's Up-Next pool</div>
+    <div id="sg-list">${rows}</div>
+    <div id="sg-ai" class="sg-aiout" style="display:none"></div></div>`;
+}
+function addToPool(i, btn){
+  const card=(window._sugg||[])[i]; if(!card) return;
+  // Stamp the card with this project so the pool (and, for a sprint card, the roadmap
+  // writer that runs when it's worked) knows which project's plan-of-record to touch.
+  if(!card.project) card.project = PID;
+  setScreenSel(card.title||'');   // remember what the user just acted on
+  btn.disabled=true; btn.textContent='⏳ adding…';
+  fetch(`${API}/api/pool/add`,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(card)})
+    .then(r=>r.json()).then(d=>{
+      if(d.ok){ btn.textContent='✓ in Up-Next'; btn.classList.add('done'); }
+      else { btn.textContent='⚠ failed'; btn.disabled=false; }
+    }).catch((e)=>{ btn.textContent=netFail(e); btn.disabled=false; });
+}
+/* ---- report current screen to presence so the assistant can ground 'this'/'here' ----
+   The Brain Cockpit reads the caller's latest presence surface+selection, so keeping this
+   page's surface alive lets a question there resolve against what you're looking at. */
+let _screenSel = '';
+function setScreenSel(s){ _screenSel = (s||'').toString().slice(0,120); }
+async function screenBeat(){
+  if(!PID) return;
+  try{
+    await fetch(`${API}/api/presence/heartbeat`,{method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({surface:'project:'+PID, selection:_screenSel||null, editing:false})});
+  }catch(_){}
+}
+if(PID){ screenBeat(); setInterval(screenBeat, 8000); }
+
+function startStep(i, btn){
+  const card=(window._sugg||[])[i]; if(!card) return;
+  setScreenSel(card.title||'');
+  btn.disabled=true; const was=btn.textContent; btn.textContent='⏳ starting…';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/start_step`,{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:card.title, why:card.why, ref:card.ref, tag:card.tag})})
+    .then(r=>r.json()).then(d=>{
+      if(d.ok){ btn.textContent='✓ started'; btn.classList.add('done'); }
+      else { btn.textContent='⚠ '+(d.error||'failed'); btn.disabled=false; setTimeout(()=>btn.textContent=was,2500); }
+    }).catch((e)=>{ btn.textContent=netFail(e); btn.disabled=false; setTimeout(()=>btn.textContent=was,2500); });
+}
+function refineAI(btn){
+  const out=$('sg-ai'); out.style.display='block'; out.textContent='✨ grounding a local model on this project…';
+  if(btn) btn.disabled=true;
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/suggest_ai`,{method:'POST'})
+    .then(r=>r.json()).then(d=>{ out.textContent = d.ok ? d.text : ('⚠ '+(d.error||'failed'));
+      out.className = 'sg-aiout '+(d.ok?'':'err'); })
+    .catch((e)=>{ out.textContent=netFail(e); })
+    .finally(()=>{ if(btn) btn.disabled=false; });
+}
+
+/* ---- plan & run next sprint: recommend → build → run --------------------- */
+let SP_BUILT = null;   // name of the sprint written to the roadmap, once built
+function sprintCard(p){
+  return `<div class="card" data-card="sprint"><h2>🚀 Plan &amp; run next sprint</h2>
+    <div class="sg-sub">recommend concrete next steps → build them into a sprint on the roadmap → run it with Claude</div>
+    <div class="sp-row">
+      <input id="sp-name" class="sp-in" placeholder="sprint name" value="Next sprint">
+      <button class="sp-btn" id="sp-rec" onclick="sprintRecommend()">① Recommend steps</button>
+    </div>
+    <div id="sp-steps" class="sp-steps"></div>
+    <div id="sp-actions" class="sp-row" style="display:none">
+      <button class="sp-btn" id="sp-build" onclick="sprintBuild()">② Build sprint</button>
+      <button class="sp-btn go" id="sp-run" onclick="sprintRun()" disabled>③ Run sprint ▶</button>
+    </div>
+    <div id="sp-out" class="sg-aiout" style="display:none"></div></div>`;
+}
+function sprintRecommend(){
+  const btn=$('sp-rec'), out=$('sp-out'); btn.disabled=true; btn.textContent='① recommending…';
+  out.style.display='block'; out.className='sg-aiout'; out.textContent='🧠 recommending next steps from the plan + context… (~1 min)';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/recommend_steps`,{method:'POST'})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok){ out.textContent='⚠ '+(d.error||'failed'); out.className='sg-aiout err'; return; }
+      const steps=(d.steps||[]);
+      if(!steps.length){ out.textContent='no steps parsed from the model — try again'; return; }
+      out.style.display='none';
+      $('sp-steps').innerHTML = steps.map(s=>`<label class="sp-step">
+        <input type="checkbox" checked data-step="${esc(s)}"><span>${esc(s)}</span></label>`).join('');
+      $('sp-actions').style.display='flex'; $('sp-run').disabled=true; SP_BUILT=null;
+    }).catch((e)=>{ out.textContent=netFail(e); })
+    .finally(()=>{ btn.disabled=false; btn.textContent='① Recommend steps'; });
+}
+function _checkedSteps(){ return [...document.querySelectorAll('#sp-steps input:checked')]
+    .map(c=>c.getAttribute('data-step')).filter(Boolean); }
+function sprintBuild(){
+  const out=$('sp-out'), steps=_checkedSteps();
+  if(!steps.length){ out.style.display='block'; out.className='sg-aiout err'; out.textContent='select at least one step'; return; }
+  const name=($('sp-name').value||'Next sprint').trim(), btn=$('sp-build');
+  btn.disabled=true; btn.textContent='② building…';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/build_sprint`,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({name,steps})})
+    .then(r=>r.json()).then(d=>{
+      out.style.display='block';
+      if(!d.ok){ out.className='sg-aiout err'; out.textContent='⚠ '+(d.error||'failed'); return; }
+      SP_BUILT=d.sprint.name; out.className='sg-aiout';
+      out.textContent=`✓ built sprint “${d.sprint.name}” with ${d.sprint.requirements.length} task(s) — added to the roadmap. Reload to see it on the timeline.`;
+      const run=$('sp-run'); run.disabled=false; run.textContent=`③ Run “${d.sprint.name}” ▶`;
+    }).catch((e)=>{ out.style.display='block'; out.textContent=netFail(e); })
+    .finally(()=>{ btn.disabled=false; btn.textContent='② Build sprint'; });
+}
+function sprintRun(){
+  if(!SP_BUILT) return;
+  const out=$('sp-out'), btn=$('sp-run'); btn.disabled=true; btn.textContent='③ launching…';
+  out.style.display='block'; out.className='sg-aiout'; out.textContent=`▶ launching Claude to work “${SP_BUILT}”…`;
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/run_sprint`,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({name:SP_BUILT})})
+    .then(r=>r.json()).then(d=>{
+      out.className='sg-aiout '+(d.ok?'':'err');
+      out.textContent = d.ok
+        ? `✓ Claude launched in the project dir for “${d.sprint}” with ${d.tasks.length} task(s):\n`
+          + d.tasks.map(t=>'  • '+t).join('\n')
+        : '⚠ '+(d.error||'failed');
+    }).catch((e)=>{ out.textContent=netFail(e); })
+    .finally(()=>{ btn.disabled=false; btn.textContent=`③ Run “${SP_BUILT}” ▶`; });
+}
+
+/* ---- cross-project conversation suggestions ------------------------------ */
+const CONV_KIND = {
+  shared_dependencies:{tag:'shared deps', cls:'t-doing'},
+  shared_stack:{tag:'shared stack', cls:'t-sprint'},
+  complementary_stack:{tag:'lessons', cls:'t-context'},
+};
+function conversationsCard(p){
+  const list = p.conversations||[];
+  const rows = list.length ? list.map(c=>{
+    const reasons = (c.reasons||[]).map(r=>{
+      const k = CONV_KIND[r.kind]||{tag:r.kind,cls:''};
+      return `<span class="cv-tag ${k.cls}">${esc(k.tag)}</span><span class="cv-rz">${esc(r.label)}</span>`;
+    }).join('');
+    return `<div class="cv">
+      <div class="cv-head">
+        <div class="cv-id">${esc(c.label||c.id)} <span class="cv-score">affinity ${esc(c.score)}</span></div>
+        <button class="cv-go" onclick="launchConverse('${encodeURIComponent(c.id)}')">🗣️ converse →</button>
+      </div>
+      <div class="cv-reasons">${reasons}</div></div>`;
+  }).join('')
+    : `<div class="empty">No overlapping projects yet — ingest more, or this one shares no deps/stack with others.</div>`;
+  return `<div class="card"><h2>🗣️ Conversations with other projects</h2>
+    <div class="sg-sub">other ingested projects this one shares the most with — launch a two-project planning session</div>
+    <div id="cv-list">${rows}</div></div>`;
+}
+function launchConverse(target){
+  // Hand off to the existing two-project converse flow, prefilled with both sides.
+  const qs = new URLSearchParams({a:PID, b:decodeURIComponent(target)});
+  location.href = `/converse?${qs.toString()}`;
+}
+
+/* ---- Claude console (runs `claude -p` in this project's dir) -------------- */
+function claudeCard(p){
+  return `<div class="card" data-card="claude"><h2>🖥️ Claude · this project
+      <button class="cl-term" onclick="popOutWithContext()" title="Switch to the live session already working in ${esc(p.path||PID)}, or open a real OS terminal seeded with the project overview, active sprint, and hub context">⇱ pop out with context</button>
+      <button class="cl-term" onclick="openTerm()" title="Open a full interactive terminal in ${esc(p.path||PID)}">⧉ full terminal</button></h2>
+    <div class="muted" id="pw-msg" style="font-size:11px;min-height:14px;margin:2px 0 4px"></div>
+    <div id="cl-out" class="cl-out"><div class="cl-hint">Ask Claude about <b>${esc(p.label||PID)}</b> — it runs headless in <code>${esc(p.path||PID)}</code> and answers here.</div></div>
+    <div class="cl-row"><span class="cl-ps">${esc(PID)} ▸</span>
+      <input id="cl-in" class="cl-in" placeholder="e.g. summarize this repo's architecture and the next step" autocomplete="off"/>
+      <button id="cl-go" class="cl-go" onclick="runClaude()">Run</button></div></div>`;
+}
+let clBusy=false;
+function clAppend(who,text,cls){
+  const out=$('cl-out'); const d=document.createElement('div'); d.className='cl-msg '+(cls||'');
+  d.innerHTML=`<span class="cl-who">${esc(who)}</span><span class="cl-txt"></span>`;
+  d.querySelector('.cl-txt').textContent=text; out.appendChild(d); out.scrollTop=out.scrollHeight; return d;
+}
+function runClaude(){
+  const inp=$('cl-in'); const prompt=(inp.value||'').trim(); if(!prompt) return;
+  inp.value=''; clRun(prompt);
+}
+function clRun(prompt){
+  if(clBusy || !prompt) return; clBusy=true; const go=$('cl-go'); if(go) go.disabled=true;
+  clAppend(PID+' ▸', prompt, 'user');
+  const pend=clAppend('claude','…thinking (headless run can take a bit)','pending');
+  fetch(`${API}/api/claude`,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({target:PID,prompt})}).then(r=>r.json()).then(d=>{
+      pend.querySelector('.cl-txt').textContent = d.ok ? (d.output||'(no output)') : ('⚠ '+(d.error||d.output||'failed'));
+      pend.className='cl-msg '+(d.ok?'reply':'err');
+    }).catch((e)=>{ pend.querySelector('.cl-txt').textContent=netFail(e); pend.className='cl-msg err'; })
+    .finally(()=>{ clBusy=false; if(go) go.disabled=false; $('cl-out').scrollTop=$('cl-out').scrollHeight; });
+}
+function openTerm(){
+  // Embedded interactive Claude terminal in this page (plain shell — no seeded task).
+  openEmbeddedTerminal('', {title:'Terminal · '+PID});
+}
+
+/* ---- pop out with context: focus the live session, else spawn a seeded OS terminal.
+   NEVER runs on bare page load — only from the button, or the explicit #collab&term=1
+   opt-in (spawning OS processes as a navigation side effect is unacceptable). */
+function pwMsg(t, ok){ const m=$('pw-msg'); if(!m) return; m.textContent=t||'';
+  m.style.color = ok===false ? 'var(--bad)' : ok ? 'var(--good)' : 'var(--dim)'; }
+const _normPath = (p)=>String(p||'').replace(/\\/g,'/').replace(/\/+$/,'').toLowerCase();
+async function popOutWithContext(){
+  // 1) A live Claude session already in this project's dir? Raise its window instead
+  //    of spawning a duplicate. Focus can honestly fail (Windows Terminal tabs are
+  //    unaddressable) — then we still fall through to a fresh seeded terminal.
+  const here = _normPath(PROF && PROF.path);
+  pwMsg('checking for a live session…');
+  try{
+    const s = await fetch(`${API}/api/sessions`).then(r=>r.json());
+    const live = here && (s.open||[]).find(o=>_normPath(o.cwd)===here);
+    if(live){
+      const f = await fetch(`${API}/api/sessions/focus`,{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({session:live.session})}).then(r=>r.json()).catch(()=>null);
+      if(f && f.ok){ pwMsg('✓ switched to the live session already working here', true); return; }
+    }
+  }catch(_){}
+  // 2) Spawn, seeded with the FULL project hand-off (overview + active sprint + hub
+  //    context pointer) built server-side by the one shared task_prompt builder.
+  pwMsg('opening a terminal seeded with this project’s context…');
+  try{
+    const d = await fetch(`${API}/api/project/${encodeURIComponent(PID)}/handoff`)
+      .then(r=>r.json()).catch(()=>null);
+    const prompt = (d && d.ok && d.prompt) || '';
+    const l = await fetch(`${API}/api/launch`,{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({target:PID, prompt})}).then(r=>r.json());
+    if(l && l.ok) pwMsg('✓ terminal opened with the full project context', true);
+    else pwMsg('⚠ could not open a terminal'+((l&&l.error)?': '+l.error:''), false);
+  }catch(_){ pwMsg('⚠ could not open a terminal', false); }
+}
+let _autoPopped=false;
+function maybeAutoPopOut(){   // gated behind #collab&term=1 — an explicit ask, not navigation
+  if(_autoPopped) return; _autoPopped=true;
+  popOutWithContext();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && document.activeElement && document.activeElement.id==='cl-in') runClaude(); });
+
+/* ---- gauges: scope thermometer + health dial ----------------------------- */
+function healthColor(score){
+  if(score==null) return 'var(--dim)';
+  if(score>=75) return 'var(--good)';
+  if(score>=50) return 'var(--accent)';
+  if(score>=30) return 'var(--warn)';
+  return 'var(--bad)';
+}
+function thermoColor(pct){ return pct>=80?'var(--good)':pct>=40?'var(--accent)':'var(--warn)'; }
+function polar(cx,cy,r,a){ return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+function arcPath(cx,cy,r,a0,a1){
+  const [x0,y0]=polar(cx,cy,r,a0), [x1,y1]=polar(cx,cy,r,a1);
+  const large = (a1-a0)>Math.PI?1:0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function thermoSVG(pct, scoped){
+  const W=128,H=210, cx=42, tube=22, r=tube/2, top=18, bot=150, h=bot-top, bulbCy=176, bulbR=18;
+  pct = Math.max(0,Math.min(100,pct||0));
+  const fillTop = bot - h*pct/100;
+  const col = scoped? thermoColor(pct):'#2a3950';
+  const ticks=[0,25,50,75,100].map(t=>{ const y=bot-h*t/100;
+    return `<line x1="${cx+r+4}" y1="${y}" x2="${cx+r+9}" y2="${y}" stroke="#2a3950"/>`+
+      `<text x="${cx+r+13}" y="${y+3}" fill="#5a708f" font-size="9">${t}</text>`; }).join('');
+  const fill = scoped? `<circle cx="${cx}" cy="${bulbCy}" r="${bulbR-3}" fill="${col}"/>`+
+    `<rect x="${cx-r+3}" y="${fillTop}" width="${tube-6}" height="${(bot-fillTop+6).toFixed(1)}" rx="${r-3}" fill="${col}"/>`:'';
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <rect x="${cx-r}" y="${top}" width="${tube}" height="${bot-top+6}" rx="${r}" fill="#0c1320" stroke="#243245"/>
+    <circle cx="${cx}" cy="${bulbCy}" r="${bulbR}" fill="#0c1320" stroke="#243245"/>
+    ${fill}${ticks}</svg>`;
+}
+function gaugeSVG(score){
+  const W=200,H=120, cx=100, cy=104, r=76, known=score!=null;
+  const a1 = Math.PI + Math.PI*(Math.max(0,Math.min(100,score||0))/100);
+  const col = healthColor(score);
+  const [nx,ny]=polar(cx,cy,r-12,a1);
+  const bg = arcPath(cx,cy,r,Math.PI,2*Math.PI);
+  const val = known? `<path d="${arcPath(cx,cy,r,Math.PI,a1)}" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="${col}" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="${col}"/>`
+    : `<text x="${cx}" y="${cy-16}" text-anchor="middle" fill="#5a708f" font-size="11">unscoped</text>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <path d="${bg}" fill="none" stroke="#1a2433" stroke-width="13" stroke-linecap="round"/>
+    ${val}
+    <text x="${cx-r}" y="${cy+14}" text-anchor="middle" fill="#5a708f" font-size="9">0</text>
+    <text x="${cx+r}" y="${cy+14}" text-anchor="middle" fill="#5a708f" font-size="9">100</text></svg>`;
+}
+function partsRows(parts){
+  const labels = {progress:'progress', freshness:'freshness', delivery:'delivery'};
+  const keys = Object.keys(labels).filter(k=>parts && parts[k]!=null);
+  if(!keys.length) return '';
+  return `<div class="parts">`+keys.map(k=>{ const v=Math.round(100*parts[k]);
+    return `<div class="prow"><span class="pn">${labels[k]}</span>
+      <span class="pb"><i style="width:${v}%"></i></span><span class="pv">${v}</span></div>`;
+  }).join('')+`</div>`;
+}
+function scopeHealthCard(p){
+  const pct = p.completion||0, scoped = !!p.scoped, h = p.health||{};
+  const hc = healthColor(h.score);
+  return `<div class="card" data-card="scope"><h2>📊 Scope &amp; health</h2>
+    <div class="gauges">
+      <div class="gwrap">
+        ${thermoSVG(pct, scoped)}
+        <div class="glabel">plan completion</div>
+        <div class="gbig" style="color:${scoped?thermoColor(pct):'var(--dim)'}">${scoped? pct+'%':'—'}</div>
+        <div class="gsub muted">${scoped? rs_label(p.roadmap.stats):'no roadmap — author one'}</div>
+      </div>
+      <div class="gwrap">
+        ${gaugeSVG(h.score)}
+        <div class="glabel">project health</div>
+        <div class="gbig" style="color:${hc}">${h.score==null?'—':h.score}</div>
+        <div class="gsub" style="color:${hc}">${esc(h.label||'unscoped')}</div>
+        ${partsRows(h.parts)}
+      </div>
+    </div></div>`;
+}
+function rs_label(s){ return `${s.done}/${s.total} requirements · ${s.sprints_done}/${s.sprints} sprints`; }
+
+/* ---- timeline ------------------------------------------------------------ */
+/* Expanded/collapsed state per sprint, keyed by name, survives a re-render. */
+const SP_OPEN = {};
+function toggleSprint(name){ SP_OPEN[name] = !SP_OPEN[name];
+  const el = document.querySelector(`.sprint[data-sn="${cssAttr(name)}"]`);
+  if(el) el.classList.toggle('open', !!SP_OPEN[name]); }
+function cssAttr(s){ return String(s).replace(/"/g,'\\"'); }
+function sprintPoints(p, name){
+  const sp = ((p.plan&&p.plan.points&&p.plan.points.sprints)||[]).find(x=>x.name===name);
+  return sp ? sp.points : null;
+}
+function timelineCard(p){
+  const rm = p.roadmap, s = rm.stats;
+  const seg = (cls,n)=> n? `<i class="${cls}" style="width:${100*n/Math.max(1,s.total)}%"></i>`:'';
+  const bar = s.total ? `<div class="pbar">${seg('d',s.done)}${seg('g',s.doing)}${seg('b',s.blocked)}${seg('t',s.todo)}</div>
+     <div class="legend">
+       <span><i style="background:var(--good)"></i>${s.done} done</span>
+       <span><i style="background:var(--accent)"></i>${s.doing} in progress</span>
+       <span><i style="background:var(--bad)"></i>${s.blocked} blocked</span>
+       <span><i style="background:#243245"></i>${s.todo} to do</span>
+       <span class="muted">source: ${esc(rm.source)}</span>
+       <span class="muted">click a sprint to expand its requirements</span>
+     </div>` : '';
+  let lanes;
+  if(!rm.sprints.length){
+    lanes = `<div class="empty">No plan yet for this project.
+      Author <code>context/projects/${esc(PID)}.roadmap.yaml</code> to populate the timeline.</div>`;
+  } else {
+    lanes = `<div class="timeline">` + rm.sprints.map((sp,i)=>{
+      const reqs = sp.requirements||[];
+      const done = reqs.filter(r=>r.status==='done'||r.status==='wontdo').length;
+      const pct = reqs.length? Math.round(100*done/reqs.length):0;
+      const pts = sprintPoints(p, sp.name);
+      const open = !!SP_OPEN[sp.name];
+      const rows = reqs.length ? reqs.map(r=>`<div class="req ${r.status} req-click" title="Click to act on this task"
+          data-sp="${esc(sp.name)}" data-ti="${esc(r.title)}" data-st="${esc(r.status)}">
+          <span class="rd"></span><span class="rt">${esc(r.title)}</span></div>`).join('')
+        : `<div class="empty" style="padding:2px">—</div>`;
+      return `<div class="sprint${open?' open':''}" data-sn="${esc(sp.name)}">
+        <div class="node sp-head" onclick="toggleSprint('${esc(sp.name).replace(/'/g,"\\'")}')"
+             title="${reqs.length} requirement(s) — click to ${open?'collapse':'expand'}">
+          <span class="caret">▸</span>
+          <span class="dot ${sp.status}"></span><span class="sname">${esc(sp.name)}</span>
+          ${pts!=null?`<span class="chip" style="font-size:9px;padding:1px 6px">${pts} pts</span>`:''}
+          ${reqs.length?`<span class="spct">${pct}%</span>`:''}</div>
+        <div class="sgoal">${esc(sp.goal||'')}</div>
+        <div class="reqs">${rows}</div></div>`;
+    }).join('') + `</div>`;
+  }
+  return `<div class="card" data-card="plan"><h2>🗺️ Project plan · sprints & requirements
+    <button class="cl-term" id="xr-toggle" onclick="toggleExtend()"
+      title="Append a sprint to this project's hub roadmap (context/projects/${esc(PID)}.roadmap.yaml)">＋ extend roadmap</button></h2>
+    ${bar}${lanes}${extendForm(rm)}</div>`;
+}
+
+/* ---- extend the roadmap: append a sprint to the hub YAML plan-of-record ----
+   The Work slide's sprint card builds a sprint from *model* recommendations. This is the
+   hand-authored path, on the slide where the plan actually lives: you name the sprint and
+   type its task titles. Both land in the same place via /build_sprint, so the same
+   deterministic title gate applies (Primitive 2) — the server is the boundary, not this form. */
+function extendForm(rm){
+  // A hub YAML roadmap wins over a markdown scan in load_roadmap(), so seeding one for a
+  // 'scanned' project silently retires the plan currently on screen. Say so before they write.
+  const warn = rm.source==='scanned'
+    ? `<div class="xr-warn">⚠ This plan is scanned from the project's own markdown. Adding a sprint
+         creates a hub roadmap YAML, which takes priority — the scanned sprints above will stop
+         showing until you port them into it.</div>` : '';
+  return `<div class="xr" id="xr-form" style="display:none">
+    <div class="sg-sub" style="margin:0 0 8px">appends to <code>context/projects/${esc(PID)}.roadmap.yaml</code> — the plan of record</div>
+    <div class="sp-row">
+      <input id="xr-name" class="sp-in" placeholder="sprint name" value="">
+      <input id="xr-goal" class="sp-in" placeholder="sprint goal (optional)" value="">
+    </div>
+    <textarea id="xr-tasks" class="xr-ta" placeholder="One task title per line — short and imperative, e.g.&#10;Add CLI entrypoint&#10;Backfill the release calendar"></textarea>
+    <div class="sp-row">
+      <button class="sp-btn go" id="xr-add" onclick="extendRoadmap()">＋ Add sprint to roadmap</button>
+      <span class="muted" style="font-size:10.5px">new tasks start as “to do”</span>
+    </div>${warn}
+    <div id="xr-out" class="sg-aiout" style="display:none"></div></div>`;
+}
+function toggleExtend(){
+  const f=$('xr-form'), b=$('xr-toggle'); if(!f) return;
+  const open = f.style.display==='none';
+  f.style.display = open?'block':'none';
+  b.textContent = open?'× cancel':'＋ extend roadmap';
+  if(open){ const n=$('xr-name'); if(n) n.focus(); }
+}
+function extendRoadmap(){
+  const out=$('xr-out'), btn=$('xr-add');
+  const name=($('xr-name').value||'').trim();
+  const goal=($('xr-goal').value||'').trim();
+  const steps=($('xr-tasks').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const fail = m => { out.style.display='block'; out.className='sg-aiout err'; out.textContent='⚠ '+m; };
+  if(!name) return fail('name the sprint');
+  if(!steps.length) return fail('add at least one task title');
+  btn.disabled=true; btn.textContent='adding…';
+  out.style.display='block'; out.className='sg-aiout'; out.textContent='writing the sprint to the roadmap…';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/build_sprint`,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({name,goal,steps})})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok){
+        const dropped=(d.dropped||[]).length?'\n\nrejected: '+d.dropped.join(' · '):'';
+        fail((d.error||'failed')+dropped); return;
+      }
+      // Re-fetch the profile so the timeline, stats and burndown all reflect the new sprint.
+      SP_OPEN[d.sprint.name] = true;   // land with the sprint you just wrote already expanded
+      load();
+    })
+    .catch((e)=>fail(netFail(e)))
+    .finally(()=>{ if(btn){ btn.disabled=false; btn.textContent='＋ Add sprint to roadmap'; } });
+}
+
+/* ---- interactive plan: points · burndown · velocity · risks · lessons ---- */
+function planCard(p){
+  const plan = p.plan;
+  if(!plan) return '';
+  return `<div class="card"><h2>📐 Plan analytics
+      <span style="color:var(--dim);font-size:10px;font-weight:400">· story points · burndown · velocity · risks · lessons</span></h2>
+    <div class="cols">
+      <div>${pointsBlock(plan)}${burndownBlock(plan)}</div>
+      <div>${velocityBlock(plan)}${risksBlock(plan)}${lessonsBlock(plan)}</div>
+    </div></div>`;
+}
+function pointsBlock(plan){
+  const pts = plan.points||{total:0,done:0,remaining:0,sprints:[]};
+  const max = Math.max(1, ...(pts.sprints||[]).map(s=>s.points||0));
+  const rows = (pts.sprints||[]).length ? (pts.sprints||[]).map(s=>{
+    const dp = s.points? Math.round(100*(s.done_points||0)/s.points):0;
+    return `<div class="prow"><span class="pn" style="width:auto;flex:0 0 96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-mc="pts" data-name="${esc(s.name)}" data-done="${s.done_points||0}" data-total="${s.points||0}">${esc(s.name)}</span>
+      <span class="pb" style="position:relative"><i style="width:${100*(s.points||0)/max}%;background:#243245"></i>
+        <i style="position:absolute;left:0;top:0;width:${dp*(s.points||0)/max}%;background:var(--good)"></i></span>
+      <span class="pv">${s.done_points||0}/${s.points||0}</span></div>`;
+  }).join('') : `<div class="empty">No requirements to estimate.</div>`;
+  return `<div class="pl-sec"><div class="pl-h">STORY POINTS <span class="muted" style="font-weight:400;text-transform:none">· deterministic size×status heuristic</span></div>
+    <div class="pl-tiles">
+      <div class="tile"><div class="k">total</div><div class="v">${pts.total||0}</div></div>
+      <div class="tile"><div class="k">done</div><div class="v" style="color:var(--good)">${pts.done||0}</div></div>
+      <div class="tile"><div class="k">remaining</div><div class="v" style="color:var(--warn)">${pts.remaining||0}</div></div>
+    </div>
+    <div class="parts" style="max-width:none;margin-top:10px">${rows}</div></div>`;
+}
+function burndownBlock(plan){
+  const bd = plan.burndown||{labels:[],ideal:[],actual:[],n:0};
+  if(!bd.n) return `<div class="pl-sec"><div class="pl-h">BURNDOWN</div><div class="empty">No points to burn down.</div></div>`;
+  return `<div class="pl-sec"><div class="pl-h">BURNDOWN <span class="muted" style="font-weight:400;text-transform:none">· remaining points across sprints</span></div>
+    ${burndownSVG(bd)}
+    <div class="legend" style="margin-top:4px">
+      <span><i style="background:var(--accent)"></i>actual remaining</span>
+      <span><i style="background:#5a708f"></i>ideal</span></div></div>`;
+}
+function burndownSVG(bd){
+  const W=320,H=150, padL=30, padR=10, padT=12, padB=26;
+  const n = bd.ideal.length;            // points 0..N -> n samples
+  const maxV = Math.max(1, bd.total||0);
+  const x = i => padL + (W-padL-padR) * (n<=1?0:i/(n-1));
+  const y = v => padT + (H-padT-padB) * (1 - Math.max(0,v)/maxV);
+  const line = arr => arr.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const grid = [0,0.5,1].map(f=>{ const yy=padT+(H-padT-padB)*(1-f);
+    return `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#1a2433"/>`
+      +`<text x="${padL-4}" y="${yy+3}" text-anchor="end" fill="#5a708f" font-size="8">${Math.round(maxV*f)}</text>`;}).join('');
+  const dots = bd.actual.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.4" fill="var(--accent)"/>`).join('');
+  const xlabels = bd.labels.map((lb,i)=> i===0||i===n-1
+    ? `<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="${i?'end':'start'}" fill="#5a708f" font-size="8">${esc((lb||'').slice(0,12))}</text>` : '').join('');
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    ${grid}
+    <path d="${line(bd.ideal)}" fill="none" stroke="#5a708f" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="${line(bd.actual)}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    ${dots}${xlabels}</svg>`;
+}
+function velocityBlock(plan){
+  const v = plan.velocity||{};
+  const pw = v.per_week==null? '—' : v.per_week;
+  const ppw = v.points_per_week==null? '' : ` · ${v.points_per_week} pts/wk`;
+  return `<div class="pl-sec"><div class="pl-h">VELOCITY <span class="vibe">vibe-coded</span></div>
+    <div class="vel"><span class="vel-big">${pw}</span><span class="vel-u">req/week${ppw}</span></div>
+    <div class="muted" style="font-size:10.5px;margin-top:3px">${esc(v.basis||'')}</div>
+    <div class="muted" style="font-size:10px;margin-top:2px;font-style:italic">${esc(v.note||'')}</div></div>`;
+}
+function risksBlock(plan){
+  const r = plan.risks||{main_risk:null,blocked:[]};
+  const main = r.main_risk ? `<div class="risk-main"><span class="risk-ic">▲</span><div>${esc(r.main_risk)}
+      <div class="muted" style="font-size:9.5px;margin-top:1px">from the latest assessment</div></div></div>` : '';
+  const blocked = (r.blocked||[]).length ? `<div style="margin-top:6px">`+(r.blocked||[]).map(b=>
+      `<div class="risk-b"><span class="risk-ic" style="color:var(--bad)">⛔</span>
+        <span style="flex:1">${esc(b.title)}</span><span class="muted" style="font-size:9.5px">${esc(b.sprint)}</span></div>`).join('')+`</div>` : '';
+  const body = (main||blocked) ? main+blocked
+    : `<div class="empty">No assessed risk and no blocked requirements — clear runway.</div>`;
+  return `<div class="pl-sec"><div class="pl-h">RISKS <span class="muted" style="font-weight:400;text-transform:none">· assessment + blocked work</span></div>${body}</div>`;
+}
+function lessonsBlock(plan){
+  const ls = plan.lessons||[];
+  if(!ls.length) return `<div class="pl-sec"><div class="pl-h">LESSONS LEARNED</div><div class="empty">No lessons recorded yet.</div></div>`;
+  const anyRel = ls.some(l=>l.relevant);
+  const rows = ls.map(l=>`<div class="lesson">
+      <span class="lesson-cat t-${esc(l.category||'')}">${esc(l.category||'note')}</span>
+      <span class="lesson-t">${esc(l.text)}</span>
+      ${l.relevant?'<span class="chip good" style="font-size:8.5px;padding:1px 5px">this project</span>':''}</div>`).join('');
+  return `<div class="pl-sec"><div class="pl-h">LESSONS LEARNED
+      <span class="muted" style="font-weight:400;text-transform:none">· ${anyRel?'for this project':'latest across the hub'}</span></div>${rows}</div>`;
+}
+
+/* ---- context ------------------------------------------------------------- */
+function contextCard(c){
+  const sy = c.synced;
+  let syncChip;
+  if(!sy.in_project) syncChip = `<span class="chip warn">not synced into project</span>`;
+  else if(sy.up_to_date) syncChip = `<span class="chip good">synced · up to date</span>`;
+  else syncChip = `<span class="chip warn">synced · stale (${esc(sy.project_version)})</span>`;
+  const maxLines = Math.max(1, ...c.sections.map(s=>s.lines), 1);
+  const sects = c.sections.length ? c.sections.map(s=>`<div class="sect">
+      <span class="nm">${esc(s.title)}</span>
+      <span class="bar"><i style="width:${100*s.lines/maxLines}%"></i></span>
+      <span class="ln">${s.lines} ln</span></div>`).join('')
+    : `<div class="empty">No hub context composed for this project.</div>`;
+  return `<div class="card" data-card="context"><h2>🧩 Context fed by the hub
+    <button class="cl-term" onclick="regenContext(this)"
+      title="Regenerate this project's hub-managed overlay (context/projects/${esc(PID)}.md) from OMLi's ingest + assessment + roadmap">↻ regenerate</button></h2>
+    <div class="kv"><span class="chip">version ${esc(c.version)}</span>
+      <span class="chip">${esc(c.parts.join(' + ')||'(none)')}</span>
+      <span class="chip">${c.chars.toLocaleString()} chars</span>${syncChip}</div>
+    ${sects}
+    ${c.preview?`<pre class="preview">${esc(c.preview)}${c.truncated?'\n…':''}</pre>`:''}</div>`;
+}
+let ctxBusy=false;
+function regenContext(btn){
+  if(ctxBusy) return; ctxBusy=true;
+  btn.disabled=true; const old=btn.textContent; btn.textContent='↻ generating…';
+  fetch(`${API}/api/project/${encodeURIComponent(PID)}/generate_context`,{method:'POST'})
+    .then(r=>r.json()).then(d=>{
+      if(d.ok){ ctxBusy=false; return load(); }   // re-fetch profile -> compose() now includes the overlay
+      btn.textContent='⚠ '+(d.error||'failed'); btn.disabled=false; ctxBusy=false;
+    })
+    .catch((e)=>{ btn.textContent=netFail(e); btn.disabled=false; ctxBusy=false; });
+}
+
+/* ---- vcs ----------------------------------------------------------------- */
+function sparkBars(daily){
+  // zero-filled 30-day strip; one bar per day, hover = date + count
+  const byDay = Object.fromEntries((daily||[]).map(d=>[d.day, d.n]));
+  const days=[], now=new Date();
+  for(let i=29;i>=0;i--){ const t=new Date(now); t.setDate(now.getDate()-i);
+    const k=t.toISOString().slice(0,10); days.push([k, byDay[k]||0]); }
+  const max=Math.max(1,...days.map(d=>d[1]));
+  const W=days.length*7-2, H=34;
+  const bars=days.map(([k,n],i)=>{
+    const h=n?Math.max(3,Math.round(n/max*(H-4))):1;
+    return `<rect x="${i*7}" y="${H-h}" width="5" height="${h}" rx="1"
+      fill="${n?'var(--accent)':'var(--line)'}" data-mc="gspark" data-day="${k}" data-n="${n}"></rect>`;
+  }).join('');
+  return `<div class="muted" style="font-size:10px;margin-bottom:2px">COMMITS / DAY · LAST 30 DAYS</div>
+    <svg class="gspark" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none"
+      role="img" aria-label="commits per day, last 30 days">${bars}</svg>`;
+}
+function diffBar(c){
+  const a=c.adds||0, d=c.dels||0, t=a+d;
+  if(!t) return `<span style="flex:0 0 52px"></span>`;
+  const W=52, gap=(a&&d)?2:0;
+  const wa = a ? Math.max(2, Math.round(a/t*(W-gap))) : 0;
+  const wd = d ? W-gap-wa : 0;
+  return `<svg width="${W}" height="8" viewBox="0 0 ${W} 8" style="flex:0 0 ${W}px">
+    ${a?`<rect x="0" y="1" width="${wa}" height="6" rx="2" fill="var(--good)"/>`:''}
+    ${d?`<rect x="${wa+gap}" y="1" width="${wd}" height="6" rx="2" fill="var(--bad)"/>`:''}</svg>`;
+}
+function churnBars(commits){
+  const agg={};
+  (commits||[]).forEach(c=>Object.entries(c.dirs||{}).forEach(([k,v])=>agg[k]=(agg[k]||0)+v));
+  const entries=Object.entries(agg).sort((x,y)=>y[1]-x[1]);
+  if(!entries.length) return '';
+  const top=entries.slice(0,5), other=entries.slice(5).reduce((s,e)=>s+e[1],0);
+  if(other) top.push(['other …', other]);
+  const max=top[0][1]||1;
+  const rows=top.map(([k,v])=>`<div class="churn-row"><span class="churn-k" data-mc="churn" data-k="${esc(k)}" data-v="${v}">${esc(k)}</span>
+     <span class="churn-bar"><i style="width:${Math.max(2,Math.round(v/max*100))}%"></i></span>
+     <span class="churn-v">${v.toLocaleString()}</span></div>`).join('');
+  return `<div class="muted" style="margin:10px 0 2px;font-size:10px">CHURN BY AREA · LINES TOUCHED, LAST ${(commits||[]).length} COMMITS</div>${rows}`;
+}
+function vcsCard(v){
+  const commits = v.commits||[];
+  const spark = (v.daily||[]).length ? sparkBars(v.daily) : '';
+  const rows = commits.length ? commits.map(c=>{
+    const subj = String(c.subject||'');
+    const subjShort = subj.length>80 ? subj.slice(0,80)+'…' : subj;
+    return `<div class="act" data-mc="commit" data-hash="${esc(c.hash||'')}" data-author="${esc(c.author||'')}"
+      data-when="${esc((c.when||'').slice(0,10))}" data-files="${c.files||0}" data-adds="${c.adds||0}" data-dels="${c.dels||0}"
+      data-subject="${esc(subjShort)}">
+      <span class="chip" style="font-family:ui-monospace,monospace">${esc(c.hash)}</span>
+      <span class="nm" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.subject)}</span>
+      ${diffBar(c)}
+      <span class="dstat">+${(c.adds||0).toLocaleString()} −${(c.dels||0).toLocaleString()}</span>
+      <span class="muted" style="font-size:10.5px">${esc((c.when||'').slice(0,10))}</span></div>`;
+  }).join('')
+    : `<div class="empty">No git history (or not a git repo).</div>`;
+  return `<div class="card" data-card="vcs"><h2>📜 Recent activity · git</h2>${spark}${rows}${churnBars(commits)}</div>`;
+}
+function wipCard(d){
+  d = d || {};
+  if(!d.total) return `<div class="card" data-card="wip"><h2>🧪 Work in progress</h2>
+    <div class="empty">Working tree clean — no uncommitted changes.</div></div>`;
+  const chips = [['staged',d.staged,'good'],['modified',d.modified,'warn'],['untracked',d.untracked,'doing']]
+    .filter(([,n])=>n).map(([k,n,cls])=>`<span class="chip ${cls}">${n} ${k}</span>`).join(' ');
+  const groups={};
+  (d.files||[]).forEach(f=>{ const dir=f.path.includes('/')?f.path.split('/')[0]+'/':'(root)';
+    (groups[dir]=groups[dir]||[]).push(f); });
+  const list=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([dir,fs])=>
+    `<div style="margin-top:7px"><div class="muted" style="font-size:10px;font-family:ui-monospace,monospace">${esc(dir)} · ${fs.length}</div>`
+    + fs.slice(0,8).map(f=>`<div class="act" style="border-bottom:0;padding:2px 0">
+        <span class="wip-dot ${f.state}"></span>
+        <span class="nm" style="flex:1;font-family:ui-monospace,monospace;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.path)}</span>
+        <span class="muted" style="font-size:9.5px">${f.state}</span></div>`).join('')
+    + (fs.length>8?`<div class="muted" style="font-size:10px;padding-left:16px">… ${fs.length-8} more</div>`:'')
+    + `</div>`).join('');
+  const cap = d.total>(d.files||[]).length
+    ? `<div class="muted" style="font-size:10px;margin-top:6px">showing ${(d.files||[]).length} of ${d.total} paths</div>` : '';
+  return `<div class="card" data-card="wip"><h2>🧪 Work in progress
+      <span style="color:var(--dim);font-size:10px;font-weight:400">· uncommitted changes, live from git status</span></h2>
+    <div style="margin-bottom:2px">${chips}</div>${list}${cap}</div>`;
+}
+
+/* ---- fingerprint --------------------------------------------------------- */
+function fingerprintCard(f){
+  const tiles = [
+    ['outcome', f.outcome],
+    ['model calls', f.model_calls],
+    ['escalations', f.escalations],
+    ['blocks', f.blocks],
+    ['avg conf', f.avg_confidence==null?'—':f.avg_confidence.toFixed(2)],
+    ['gate pass', f.gate_pass_rate==null?'—':Math.round(f.gate_pass_rate*100)+'%'],
+    ['tokens in', f.tokens.in.toLocaleString()],
+    ['tokens out', f.tokens.out.toLocaleString()],
+    ['events', f.events],
+  ].map(([k,v])=>`<div class="tile"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('');
+  const models = f.models.length ? f.models.map(m=>`<span class="chip">${esc(m.id)} ·${m.calls}</span>`).join(' ')
+    : `<span class="muted">none</span>`;
+  const legend = Object.entries(f.dims||{}).map(([k,v])=>
+    `<div class="fp-leg" data-mc="fpleg" data-mc-key="${esc(k)}" data-v="${(v||0).toFixed(2)}"><span class="fp-k">${esc(k)}</span>`
+    +`<span class="fp-bar"><i style="width:${Math.round((v||0)*100)}%"></i></span>`
+    +`<span class="fp-v">${(v||0).toFixed(2)}</span><span class="fp-q">?</span></div>`).join('');
+  return `<div class="card" data-card="fingerprint"><h2>🧬 Agent fingerprint
+      <span style="color:var(--dim);font-size:10px;font-weight:400">· hover a dimension for how it's measured</span></h2>
+    <div class="fp">
+      <div><canvas id="radar" width="230" height="220"></canvas>
+        <div class="fp-legend">${legend}</div></div>
+      <div>
+        <div class="tiles">${tiles}</div>
+        <div style="margin:12px 0 4px" class="muted" >MODELS USED</div><div>${models}</div>
+      </div>
+    </div>
+    ${stripSection()}</div>`;
+}
+
+/* ---- live activity strip chart ------------------------------------------- */
+/* Real signals sampled on a rolling window: machine hardware (/api/hardware),
+   this project's token burn (/api/usage by_project), and event rates fed live
+   from the activity + pipeline SSE streams. Series + period are selectable. */
+const SERIES = [
+  {k:'cpu',  label:'CPU',         color:'#46b1ff', unit:'%'},
+  {k:'mem',  label:'Mem',         color:'#7cc4ff', unit:'%'},
+  {k:'gpu',  label:'GPU',         color:'#c08bff', unit:'%'},
+  {k:'tin',  label:'Tok in/s',    color:'#46d39a', unit:''},
+  {k:'tout', label:'Tok out/s',   color:'#ffb454', unit:''},
+  {k:'act',  label:'Activity',    color:'#ff6b6b', unit:''},
+  {k:'mc',   label:'Model calls', color:'#8aa0bd', unit:''},
+  {k:'esc',  label:'Escalations', color:'#e07bff', unit:''},
+  {k:'gp',   label:'Gate pass',   color:'#6be3b8', unit:''},
+];
+const STRIP = {
+  buf: [], booted:false, windowMs:60000, maxPoints:3600,
+  enabled: new Set(['cpu','mem','gpu','act']),
+  counters: {act:0, mc:0, esc:0, gp:0}, lastTok:null,
+  periods: [{label:'1m',ms:60000},{label:'5m',ms:300000},{label:'15m',ms:900000},
+            {label:'1h',ms:3600000},{label:'all',ms:0}],
+};
+function stripSection(){
+  const per = STRIP.periods.map(p=>`<button class="sp-per${p.ms===STRIP.windowMs?' on':''}" data-ms="${p.ms}">${p.label}</button>`).join('');
+  const leg = SERIES.map(s=>`<button class="sp-leg${STRIP.enabled.has(s.k)?' on':''}" data-k="${s.k}" style="--c:${s.color}">
+      <i></i>${s.label} <b data-cur="${s.k}">–</b></button>`).join('');
+  return `<div class="strip">
+    <div class="strip-hd"><span class="strip-title">📈 Live activity</span>
+      <span class="strip-live" id="stripLive"><span class="lb-dot"></span>live</span>
+      <span class="strip-per">${per}</span></div>
+    <canvas id="stripChart"></canvas>
+    <div class="strip-legend" id="stripLegend">${leg}</div></div>`;
+}
+function stripProjTokens(u){
+  const bp = u && u.by_project;
+  if(!Array.isArray(bp)) return {in:0,out:0};
+  const row = bp.find(r=>r && (r.project===PID || r.name===PID || r.id===PID));
+  return row ? {in:+row.in||0, out:+row.out||0} : {in:0,out:0};
+}
+async function stripSample(){
+  let cpu=null,mem=null,gpu=null,tin=0,tout=0;
+  try{ const hw=await fetch(`${API}/api/hardware`).then(r=>r.json());
+    cpu=hw.cpu&&hw.cpu.percent; mem=hw.mem&&hw.mem.percent; gpu=hw.gpu&&hw.gpu.percent; }catch(e){}
+  try{ const u=await fetch(`${API}/api/usage`).then(r=>r.json()); const t=stripProjTokens(u);
+    if(STRIP.lastTok){ tin=Math.max(0,t.in-STRIP.lastTok.in); tout=Math.max(0,t.out-STRIP.lastTok.out); }
+    STRIP.lastTok=t; }catch(e){}
+  const c=STRIP.counters;
+  STRIP.buf.push({t:Date.now(), cpu,mem,gpu, tin,tout, act:c.act, mc:c.mc, esc:c.esc, gp:c.gp});
+  STRIP.counters={act:0,mc:0,esc:0,gp:0};
+  if(STRIP.buf.length>STRIP.maxPoints) STRIP.buf.splice(0, STRIP.buf.length-STRIP.maxPoints);
+  drawStrip();
+}
+function bootStrip(){
+  if(STRIP.booted) return; STRIP.booted=true;
+  // activity + pipeline COALESCED onto one connection (was two) — one socket per host leaves
+  // browser-connection headroom so pages don't spin behind exhausted HTTP/1.1 sockets.
+  try{ const es=new EventSource(`${API}/api/live?channels=activity,events`);
+    es.addEventListener('activity', e=>{ try{ const r=JSON.parse(e.data); if(r&&r.project===PID) STRIP.counters.act++; }catch(_){} });
+    es.addEventListener('pipeline', e=>{ try{ const r=JSON.parse(e.data);
+      if(r.project && r.project!==PID) return;
+      if(r.name==='model_call') STRIP.counters.mc++;
+      else if(r.name==='escalated') STRIP.counters.esc++;
+      else if(r.name==='post_gate' && r.payload && r.payload.passed) STRIP.counters.gp++;
+    }catch(_){} }); }catch(e){}
+  stripSample(); setInterval(stripSample, 2000);
+}
+function wireStrip(){
+  const host=$('stripLegend'); if(!host) return;   // fingerprint card not in DOM
+  document.querySelectorAll('.sp-per').forEach(b=>b.onclick=()=>{
+    STRIP.windowMs=+b.dataset.ms;
+    document.querySelectorAll('.sp-per').forEach(x=>x.classList.toggle('on', x===b)); drawStrip(); });
+  host.querySelectorAll('.sp-leg').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k; STRIP.enabled.has(k)?STRIP.enabled.delete(k):STRIP.enabled.add(k);
+    b.classList.toggle('on', STRIP.enabled.has(k)); drawStrip(); });
+  drawStrip();
+}
+function fmtAgo(ms){ const s=Math.round(ms/1000); if(s<90) return s+'s'; const m=Math.round(s/60); if(m<90) return m+'m'; return Math.round(m/60)+'h'; }
+function drawStrip(){
+  const cv=$('stripChart'); if(!cv) return;
+  const W=cv.clientWidth || (cv.parentElement&&cv.parentElement.clientWidth) || 600, H=150;
+  const dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px';
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const now=Date.now();
+  const t0 = STRIP.windowMs ? now-STRIP.windowMs : (STRIP.buf[0]? STRIP.buf[0].t : now-60000);
+  const pts=STRIP.buf.filter(p=>p.t>=t0);
+  const yTop=8, yBot=H-16;
+  g.strokeStyle='#141c28'; g.lineWidth=1;
+  for(let i=0;i<=4;i++){ const y=yTop+(yBot-yTop)*i/4; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
+  const xf=t=> ((t-t0)/Math.max(1,now-t0))*W;
+  SERIES.forEach(s=>{
+    if(!STRIP.enabled.has(s.k)) return;
+    const vals=pts.map(p=>p[s.k]).filter(v=>v!=null);
+    if(!vals.length) return;
+    const mx=Math.max(s.unit==='%'?100:1, ...vals);
+    g.strokeStyle=s.color; g.lineWidth=1.6; g.beginPath(); let started=false;
+    pts.forEach(p=>{ const v=p[s.k]; if(v==null) return;
+      const px=xf(p.t), py=yBot-(yBot-yTop)*(v/mx); started?g.lineTo(px,py):g.moveTo(px,py); started=true; });
+    g.stroke();
+  });
+  const leg=$('stripLegend');
+  if(leg) SERIES.forEach(s=>{ const el=leg.querySelector(`[data-cur="${s.k}"]`); if(!el) return;
+    const last=[...pts].reverse().find(p=>p[s.k]!=null);
+    el.textContent = last!=null && last[s.k]!=null
+      ? (s.unit==='%'? Math.round(last[s.k])+'%' : String(Math.round(last[s.k]*100)/100)) : '–'; });
+  g.fillStyle='#5a708f'; g.font='9px system-ui';
+  g.textAlign='left';  g.fillText('-'+fmtAgo(now-t0), 3, H-4);
+  g.textAlign='right'; g.fillText('now', W-3, H-4);
+}
+
+/* radar / spider chart of the 0..1 dimensions — the visual "fingerprint" */
+function drawRadar(dims){
+  const cv = $('radar'); if(!cv) return;
+  const dpr = window.devicePixelRatio||1;
+  cv.width = 230*dpr; cv.height = 220*dpr; cv.style.width='230px'; cv.style.height='220px';
+  const g = cv.getContext('2d'); g.scale(dpr,dpr);
+  const keys = Object.keys(dims), n = keys.length;
+  const cx=115, cy=110, R=78;
+  const ang = i => -Math.PI/2 + i*2*Math.PI/n;
+  // rings
+  g.strokeStyle='#22324a'; g.fillStyle='#8aa0bd'; g.font='9.5px system-ui'; g.textAlign='center';
+  for(let r=1;r<=4;r++){ g.beginPath();
+    for(let i=0;i<=n;i++){ const a=ang(i%n), x=cx+Math.cos(a)*R*r/4, y=cy+Math.sin(a)*R*r/4;
+      i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke(); }
+  // spokes + labels
+  for(let i=0;i<n;i++){ const a=ang(i);
+    g.strokeStyle='#22324a'; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R); g.stroke();
+    const lx=cx+Math.cos(a)*(R+15), ly=cy+Math.sin(a)*(R+13);
+    g.fillStyle='#8aa0bd'; g.fillText(keys[i], lx, ly+3);
+  }
+  // value polygon
+  g.beginPath();
+  for(let i=0;i<=n;i++){ const k=keys[i%n], v=Math.max(0,Math.min(1,dims[k]||0));
+    const a=ang(i%n), x=cx+Math.cos(a)*R*v, y=cy+Math.sin(a)*R*v; i?g.lineTo(x,y):g.moveTo(x,y); }
+  g.closePath(); g.fillStyle='rgba(70,177,255,.22)'; g.strokeStyle='#46b1ff'; g.lineWidth=2; g.fill(); g.stroke();
+  // vertices
+  for(let i=0;i<n;i++){ const k=keys[i], v=Math.max(0,Math.min(1,dims[k]||0));
+    const a=ang(i), x=cx+Math.cos(a)*R*v, y=cy+Math.sin(a)*R*v;
+    g.beginPath(); g.arc(x,y,2.6,0,7); g.fillStyle='#7cc4ff'; g.fill(); }
+}
+
+/* ---- task action dialog -------------------------------------------------- */
+const DLG = { sprint:'', title:'', status:'', prompt:null };
+function tmMsg(t, ok){ const m=$('tmMsg'); m.textContent=t||''; m.style.color = ok===false?'var(--bad)':'var(--good)'; }
+function taskPrompt(){
+  return `Work on this roadmap task for the "${PID}" project.\n\n`
+       + `Task: ${DLG.title}\nSprint: ${DLG.sprint}\n\n`
+       + `It's tracked in the OMLi plan-of-record. Read CLAUDE.md first, implement it `
+       + `following the project's conventions, then the roadmap item can be marked done.`;
+}
+function openTask(sp, ti, st){
+  DLG.sprint=sp; DLG.title=ti; DLG.status=st; DLG.prompt=null;
+  $('tmTitle').textContent = ti;
+  const src = (PROF&&PROF.roadmap&&PROF.roadmap.source) || 'none';
+  $('tmMeta').innerHTML = `<span class="chip ${SEV[st]||''}">${esc(st)}</span>`
+    + `<span>sprint: ${esc(sp)}</span><span class="muted">source: ${esc(src)}</span>`;
+  const editable = src==='yaml';
+  document.querySelectorAll('#tmStatus button').forEach(b=>{ b.disabled = !editable || b.dataset.set===st; });
+  const note=$('tmNote');
+  note.style.display = editable ? 'none' : 'block';
+  if(!editable) note.textContent = `Status is read-only — this plan comes from ${src}, not a hub YAML roadmap.`;
+  tmMsg(''); $('taskBack').classList.add('on');
+  if(_cards) _cards.suppress(true);
+  // The dialog's title is not typed into, so kick the always-on RAG list by hand.
+  if(_ragTask) _ragTask.refresh();
+}
+function closeTask(){ $('taskBack').classList.remove('on'); if(_cards) _cards.suppress(false); }
+async function setStatus(st){
+  tmMsg('saving…');
+  try{
+    const r = await fetch(`${API}/api/project/${encodeURIComponent(PID)}/task/status`,
+      {method:'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({sprint:DLG.sprint,title:DLG.title,status:st})});
+    const j = await r.json();
+    if(j.ok && j.changed){ closeTask(); load(); }
+    else { tmMsg(j.changed===false?`already ${st}`:'could not update', false); }
+  }catch(e){ tmMsg('error: '+e, false); }
+}
+function launchClaude(){
+  // Open the embedded terminal, seeded with this task's ready-to-run prompt.
+  const prompt = DLG.prompt || taskPrompt();
+  DLG.prompt = prompt;
+  closeTask();
+  openEmbeddedTerminal(prompt, {title:'Task · '+(DLG.title||PID)});
+}
+
+/* ---- embedded Claude terminal (xterm.js ⇄ ConPTY WebSocket) --------------- */
+let TERM=null, TFIT=null, TWS=null, TERM_OPEN=false, TERM_PROMPT='';
+function _termFoot(t){ const f=$('termFoot'); if(f) f.textContent=t; }
+function _termState(s){ const m=$('termModal'); if(!m) return;
+  m.classList.remove('term-live','term-exited'); if(s) m.classList.add('term-'+s); }
+function openEmbeddedTerminal(prompt, opts){
+  opts = opts||{};
+  TERM_PROMPT = prompt||'';
+  $('termTitle').textContent = '🖥️ '+(opts.title || ('Claude · '+PID));
+  $('termSub').textContent = (PROF&&PROF.path) || PID;
+  $('termBack').classList.add('on'); TERM_OPEN=true;
+  if(_cards) _cards.suppress(true);
+  _termFoot('connecting…'); _termState(null);
+  if(typeof Terminal==='undefined'){ _termFoot('terminal library missing — using a pop-out window'); popOutTerm(); return; }
+  if(!TERM){
+    TERM = new Terminal({fontSize:13, fontFamily:'ui-monospace,Consolas,Menlo,monospace',
+      cursorBlink:true, scrollback:6000, convertEol:false,
+      theme:{background:'#0a0f18', foreground:'#e7edf5', cursor:'#46b1ff'}});
+    TFIT = new FitAddon.FitAddon(); TERM.loadAddon(TFIT);
+    TERM.open($('xterm'));
+    TERM.onData(d=>{ if(TWS && TWS.readyState===1) TWS.send(JSON.stringify({t:'in', d})); });
+    window.addEventListener('resize', _tfit);
+  } else { TERM.reset(); }
+  setTimeout(_tfit, 40);
+  _connectTerm(prompt);
+}
+function _tfit(){
+  if(!TERM_OPEN || !TFIT) return;
+  try{ TFIT.fit(); const d=TFIT.proposeDimensions();
+    if(d && TWS && TWS.readyState===1) TWS.send(JSON.stringify({t:'resize', rows:d.rows, cols:d.cols}));
+  }catch(_){}
+}
+function _connectTerm(prompt){
+  try{ if(TWS) TWS.close(); }catch(_){}
+  let dim={rows:30,cols:100}; try{ dim=(TFIT&&TFIT.proposeDimensions())||dim; }catch(_){}
+  const params = new URLSearchParams({project:PID, rows:dim.rows||30, cols:dim.cols||100});
+  if(prompt) params.set('prompt', prompt);
+  const proto = location.protocol==='https:' ? 'wss' : 'ws';
+  TWS = new WebSocket(`${proto}://${location.host}/api/term?${params.toString()}`);
+  TWS.onmessage = (ev)=>{ let m; try{ m=JSON.parse(ev.data); }catch(_){ return; }
+    if(m.t==='out'){ TERM.write(m.d); }
+    else if(m.t==='ready'){ _termFoot('live · '+(m.engine||'agent')+(m.lane?' · lane '+m.lane:'')+(m.seeded?' · task loaded':' · interactive')+' · '+m.cwd); _termState('live'); _tfit(); }
+    else if(m.t==='error'){ TERM.write('\r\n\x1b[33m'+(m.message||'terminal unavailable')+'\x1b[0m\r\n');
+      _termFoot('⚠ '+(m.message||'unavailable')+' — opening a pop-out window instead'); _termState('exited'); popOutTerm(); }
+    else if(m.t==='exit'){ TERM.write('\r\n\x1b[90m[session ended — close, or reopen to start again]\x1b[0m\r\n');
+      _termFoot('session ended'); _termState('exited'); }
+  };
+  TWS.onclose = ()=>{ if(TERM_OPEN){ _termFoot('disconnected — reopen to reconnect'); _termState('exited'); } };
+  TWS.onerror = ()=>{ _termFoot('connection error'); _termState('exited'); };
+}
+function popOutTerm(){
+  // Full prompt, untruncated: the server routes it through a temp .cmd file, so argv
+  // length is not the constraint (it caps defensively at 8000 chars itself).
+  fetch(`${API}/api/launch`,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({target:PID, prompt:TERM_PROMPT||''})}).catch(()=>{});
+}
+function closeEmbeddedTerminal(){
+  TERM_OPEN=false; $('termBack').classList.remove('on'); _termState(null);
+  if(_cards) _cards.suppress(false);
+  try{ if(TWS) TWS.close(); }catch(_){} TWS=null;
+}
+let _taskAutoOpened=false;
+function maybeAutoOpenTask(){
+  if(_taskAutoOpened || qs.get('task')!=='1') return;
+  let raw=null; try{ raw=sessionStorage.getItem('omli_task'); }catch(_){}
+  if(!raw) return;
+  let t=null; try{ t=JSON.parse(raw); }catch(_){ return; }
+  if(!t || t.project!==PID) return;
+  _taskAutoOpened=true;
+  try{ sessionStorage.removeItem('omli_task'); }catch(_){}
+  openEmbeddedTerminal(t.prompt||'', {title:'Task · '+(t.title||PID)});
+}
+function copyPrompt(){
+  navigator.clipboard.writeText(DLG.prompt || taskPrompt())
+    .then(()=>tmMsg('✓ prompt copied to clipboard')).catch(()=>tmMsg('copy failed', false));
+}
+document.addEventListener('click', (e)=>{
+  const req = e.target.closest && e.target.closest('.req-click');
+  if(req){ openTask(req.dataset.sp, req.dataset.ti, req.dataset.st); return; }
+  const stage = e.target.closest && e.target.closest('.pstage');
+  if(stage){ startStageStep(+stage.dataset.i); return; }
+  const qa = e.target.closest && e.target.closest('.qa button');
+  if(qa){
+    if(qa.id==='qa-sync') qaSync();
+    else if(qa.id==='qa-summary') qaSummary();
+    else if(qa.id==='qa-specs') qaDownload('specs');
+    else if(qa.id==='qa-context') qaDownload('context');
+  }
+});
+// Keyboard-activate a focused plan-progress step (role="button") the same as a click.
+document.addEventListener('keydown', (e)=>{
+  if(e.key!=='Enter' && e.key!==' ') return;
+  const stage = e.target && e.target.closest && e.target.closest('.pstage');
+  if(stage){ e.preventDefault(); startStageStep(+stage.dataset.i); }
+});
+$('taskClose').onclick = closeTask;
+// Task dialog is static DOM: attach its RAG list once; openTask() refreshes it per task.
+ragMod().then(m=>{ if(m) _ragTask = m.attachRagToForm(['#tmTitle'], {target:'#tmRag'}); });
+$('taskBack').addEventListener('click', e=>{ if(e.target.id==='taskBack') closeTask(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTask(); });
+document.querySelectorAll('#tmStatus button').forEach(b=> b.onclick=()=>setStatus(b.dataset.set));
+$('tmLaunch').onclick = launchClaude;
+$('tmCopy').onclick = copyPrompt;
+$('termClose').onclick = closeEmbeddedTerminal;
+$('termPop').onclick = popOutTerm;
+$('termBack').addEventListener('click', e=>{ if(e.target.id==='termBack') closeEmbeddedTerminal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && TERM_OPEN) closeEmbeddedTerminal(); });
+
+/* ---- mini-card hover (delegated on #body; survives load() innerHTML swaps) --- */
+(function(){
+  const body = $('body');
+  if(!body) return;
+  function resolveFromEvent(ev){
+    if(document.querySelector('.tm-back.on, .tk-back.on')) return null;
+    // radar / strip canvases (retained PROF.fingerprint.dims + STRIP.buf)
+    const cv = ev.target && ev.target.closest ? ev.target.closest('canvas') : null;
+    if(cv && body.contains(cv)){
+      if(cv.id==='radar'){
+        const dims = PROF && PROF.fingerprint && PROF.fingerprint.dims;
+        if(!dims) return null;
+        const keys = Object.keys(dims), n = keys.length;
+        if(!n) return null;
+        const rect = cv.getBoundingClientRect();
+        // drawRadar geometry is fixed CSS 230x220 with cx=115, cy=110, R=78
+        const sx = rect.width/230 || 1, sy = rect.height/220 || 1;
+        const px = (ev.clientX-rect.left)/sx, py = (ev.clientY-rect.top)/sy;
+        const cx=115, cy=110;
+        const ang = Math.atan2(py-cy, px-cx); // same frame as axis angles
+        let best=0, bestD=1e9;
+        for(let i=0;i<n;i++){
+          const ai = -Math.PI/2 + i*2*Math.PI/n;
+          let d = Math.abs(ang - ai) % (2*Math.PI);   // ai can exceed +PI — normalize first
+          if(d>Math.PI) d = 2*Math.PI - d;
+          if(d<bestD){ bestD=d; best=i; }
+        }
+        const key = keys[best], v = Math.max(0, Math.min(1, dims[key]||0));
+        return {id:'radar:'+key, title:key, subtitle:FP_MEASURE[key]||'',
+          facts:[{label:'', value:v.toFixed(2)}], expand:[], sensitive:false};
+      }
+      if(cv.id==='stripChart'){
+        const now=Date.now();
+        const t0 = STRIP.windowMs ? now-STRIP.windowMs : (STRIP.buf[0]? STRIP.buf[0].t : now-60000);
+        const pts=STRIP.buf.filter(p=>p.t>=t0);
+        if(!pts.length) return null;
+        const rect=cv.getBoundingClientRect(); if(rect.width<1) return null;
+        const W=rect.width;
+        // xf(t) = ((t-t0)/max(1,now-t0))*W  → invert: t = t0 + frac*(now-t0)
+        const frac=Math.max(0,Math.min(1,(ev.clientX-rect.left)/W));
+        const target=t0 + frac*Math.max(1,now-t0);
+        let best=pts[0], bestD=Math.abs(pts[0].t-target);
+        for(let i=1;i<pts.length;i++){ const d=Math.abs(pts[i].t-target); if(d<bestD){ bestD=d; best=pts[i]; } }
+        const p=best;
+        const en=SERIES.filter(s=>STRIP.enabled.has(s.k) && p[s.k]!=null).slice(0,3);
+        if(!en.length) return null;
+        const facts=en.map(s=>{
+          const v=p[s.k];
+          const vs=s.unit==='%'? Math.round(v)+'%' : String(Math.round(v*100)/100);
+          return {label:s.label, value:vs+(s.unit&&s.unit!=='%'?' '+s.unit:'')};
+        });
+        return {id:'strip:'+p.t, title:'activity strip',
+          subtitle:fmtAgo(now-p.t)+' ago',
+          facts, expand:[], sensitive:false};
+      }
+    }
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-mc]') : null;
+    if(!t || !body.contains(t)) return null;
+    const kind = t.dataset.mc;
+    if(kind==='fpleg'){
+      const k = t.dataset.mcKey || '';
+      return {id:'fpleg:'+k, title:k, subtitle:FP_MEASURE[k]||'',
+        facts:[{label:'', value:t.dataset.v||'0'}], expand:[], sensitive:false};
+    }
+    if(kind==='gspark'){
+      const day=t.dataset.day||'', n=+t.dataset.n||0;
+      return {id:'gspark:'+day, title:day,
+        facts:[{label:'', value:n+' commit'+(n===1?'':'s')}], expand:[], sensitive:false};
+    }
+    if(kind==='commit'){
+      const files=+t.dataset.files||0, adds=+t.dataset.adds||0, dels=+t.dataset.dels||0;
+      return {id:'commit:'+(t.dataset.hash||''), title:t.dataset.hash||'',
+        subtitle:t.dataset.subject||'',
+        facts:[
+          {label:'when', value:t.dataset.when||''},
+          {label:'author', value:t.dataset.author||''},
+          {label:'', value:'+'+adds+' −'+dels+' · '+files+' file'+(files===1?'':'s')},
+        ], expand:[], sensitive:false};
+    }
+    if(kind==='churn'){
+      const k=t.dataset.k||'', v=+t.dataset.v||0;
+      return {id:'churn:'+k, title:k,
+        facts:[{label:'', value:v.toLocaleString()+' lines touched'}], expand:[], sensitive:false};
+    }
+    if(kind==='pts'){
+      const name=t.dataset.name||'';
+      return {id:'pts:'+name, title:name,
+        facts:[{label:'', value:(t.dataset.done||0)+'/'+(t.dataset.total||0)+' points'}],
+        expand:[], sensitive:false};
+    }
+    if(kind==='sgbdg'){
+      const meaning=t.dataset.meaning||'';
+      return {id:'sgbdg:'+meaning+':'+(t.dataset.val||''), title:meaning,
+        facts:[{label:'', value:t.dataset.val||''}], expand:[], sensitive:false};
+    }
+    return null;
+  }
+  getCards().then(cards=>{
+    body.addEventListener('pointermove', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    body.addEventListener('pointerdown', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    body.addEventListener('pointerleave', ()=>cards.hide());
+  });
+})();
+
+/* ---- floating suggestion box: file a backlog item about what you're reading --- */
+window.SUGGEST_PROJECT = PID;   // this page renders a specific project; file against it
+import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

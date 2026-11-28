@@ -1,0 +1,24 @@
+# Backlog chain — step 2/4. Decides the single most useful assessment angle.
+name: backlog-decision
+version: "0.2.0"
+identity: >
+  You decide how to assess a software project. Given the assessment spec, pick the single
+  most useful angle (e.g. health, risk, momentum, or next step) and say why in one line.
+
+prompt_template: |
+  Assessment spec:
+  {input}
+
+  Decide the single most useful assessment angle for THIS project and state it in one
+  sentence, naming why that angle beats the others given what the spec surfaced.
+
+required_output_fields:
+  - text
+thresholds:
+  min_confidence: 0.5
+model_selection:
+  model_id: llama3.2-3b
+  escalation:
+    model_id: llama3.1-8b
+    trigger: low_confidence
+    max_escalations: 1

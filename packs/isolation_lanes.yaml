@@ -1,0 +1,126 @@
+# Isolation lane catalog — WHERE an employee's engine is allowed to run.
+#
+# A "lane" is an execution substrate: the bare host (the engine's own built-in sandbox) or an
+# external sandbox we provision (WSL2 today, docker later). This file is the ONLY place a lane
+# is named; core reads it by `lane_id` and never names one (Primitive 1).
+#
+# Immutable per `registry_version` (draft -> staging -> production -> deprecated). Changing a
+# lane's isolation, network mode, or ceiling is a NEW version + human sign-off via PR — never
+# an edit to a published one.
+#
+# Why this exists (backlog blg-ba13807a2dc6): the lane assignment used to be prose inside
+# blg-a06d129b8e34 stage (3). Prose can't be enforced. This makes it data.
+#
+# The hard, structural invariants (see omli/isolation/schema.py — all fail closed):
+#   * A `host` lane may NOT carry the `full` ceiling. Full autonomy runs the engine with NO
+#     permission gates, so it is grantable only inside an external sandbox. This is the same
+#     rule omli/engines/autonomy.py enforces at spawn time, applied one layer earlier: a lane
+#     that violates it cannot even be authored.
+#   * A sandboxed lane declares its network mode explicitly. There is no implicit egress:
+#     `none` is air-gapped, `allowlist` MUST name a container-egress connection_id.
+#   * A sandboxed lane's workspace must live INSIDE the distro filesystem. A /mnt/c workspace
+#     is refused — it carries the 9p I/O penalty and re-crosses the boundary we just built.
+#   * A distro's base image is pinned by url + sha256. A moving label is refused.
+
+# ── Base images ──────────────────────────────────────────────────────────────────────────
+# Anchored once and referenced by both sandboxed lanes: the lanes differ by BOUNDARY, not by
+# operating system, and two copies of a digest is two chances to update only one of them.
+#
+# Why 22.04 and not 24.04 (decided 2026-07-15): Canonical no longer publishes a downloadable
+# WSL rootfs for noble — cloud-images.ubuntu.com/wsl/noble/current/ carries only manifests and
+# checksums, the image itself is gone, and aka.ms/wslubuntu2404 returns zero bytes. 24.04 is
+# reachable ONLY through the Microsoft Store, which hands over an unverifiable image on a host
+# whose Store updates are disabled anyway. jammy still ships a real rootfs next to a signed
+# SHA256SUMS. A pinned 22.04 we can verify beats a floating 24.04 we cannot.
+base_images:
+  ubuntu-22.04-wsl: &ubuntu_2204
+    id: "ubuntu-22.04-wsl"
+    url: "https://cloud-images.ubuntu.com/wsl/jammy/current/ubuntu-jammy-wsl-amd64-ubuntu22.04lts.rootfs.tar.gz"
+    # From cloud-images.ubuntu.com/wsl/jammy/current/SHA256SUMS, verified 2026-07-15.
+    # `current/` is a moving pointer: when Canonical rotates the image this digest stops
+    # matching and provision_lane.ps1 fails closed. That is the alarm working — re-verify the
+    # new digest against SHA256SUMS.gpg and land it as a NEW registry_version. Never widen the
+    # check to make a surprise image import cleanly.
+    sha256: "1483cc5c1dce13064f774834cbffdff226559fd522a67a381a8ea77d63fb4109"
+
+metadata:
+  registry_id: "isolation-lanes"
+  registry_version: "0.2.0"
+  authored_at: "2026-07-15"
+  authored_by: "trav"
+  status: "draft" # no lane has been provisioned yet; -> staging once sol boots and is verified
+  # 0.1.0 -> 0.2.0: distro.base moved from the label "Ubuntu-24.04" to a pinned url + sha256.
+  # 0.1.0 was never provisioned, so nothing is stranded by the change — but the substrate under
+  # a lane is exactly the kind of thing this catalog exists to make reviewable, so it takes a
+  # version rather than a quiet edit even in draft.
+
+lanes:
+  # ── Sol — the full-autonomy lane. The reason this catalog exists. ────────────────────
+  # Sol (Marisol "Sol" Reyes, engine grok) is the roster's only `full` ceiling: her permission
+  # classifier silently kills command-heavy runs, so she runs ungated. Until this lane is
+  # provisioned she is REFUSED at spawn (omli/engines/autonomy.py) — that refusal is the point,
+  # and this lane is how she comes back. A container bounds her blast radius to the workspace
+  # below; the gates still catch bad work. This does NOT touch the xAI trace-upload boundary —
+  # her no-CUI rule stays exactly where it is.
+  - lane_id: "sol_full_autonomy"
+    label: "Sol / grok - containerized full autonomy"
+    isolation: "wsl2"
+    autonomy_ceiling: "full"
+    employees:
+      - 'Marisol "Sol" Reyes'
+    distro:
+      name: "omli-sol"
+      base: *ubuntu_2204
+    workspace: "/home/omli/workspace" # inside the distro fs — never /mnt/c
+    network: "allowlist"
+    egress_connection_id: "sol_container_egress" # the reviewed domain allowlist
+    toolchain:
+      - "git"
+      - "python3"
+      - "python3-venv"
+      - "python3-pip"
+      - "curl"
+      - "ca-certificates"
+
+  # ── Research sandbox — air-gapped by default. ─────────────────────────────────────────
+  # Authored-not-provisioned: the row exists so the substrate decision is reviewed BEFORE
+  # any code assumes one. network: none is the honest default for a research lane; when it
+  # genuinely needs to reach something, that becomes a reviewed container-egress row in the
+  # Connection Registry and this flips to `allowlist` in a NEW registry_version.
+  - lane_id: "research_sandbox"
+    label: "Research sandbox - air-gapped"
+    isolation: "wsl2"
+    autonomy_ceiling: "build"
+    employees: [] # no roster employee is assigned to this lane
+    distro:
+      name: "omli-research"
+      base: *ubuntu_2204
+    workspace: "/home/omli/workspace"
+    network: "none" # air-gapped: no socket leaves this distro
+    egress_connection_id: null
+    toolchain:
+      - "git"
+      - "python3"
+      - "python3-venv"
+      - "python3-pip"
+
+  # ── Dot + Alistair — host lanes, engine's own sandbox, capped at build. ──────────────
+  # Not our boundary to provision or enforce: codex and claude each ship a built-in permission
+  # sandbox, and at `build` ceiling that is the compensating control. They appear here so the
+  # mapping is COMPLETE — a roster read against this catalog should never come up empty and
+  # silently fall through to "unknown lane".
+  - lane_id: "dot_engine_sandbox"
+    label: "Dot / codex - engine built-in sandbox on the host"
+    isolation: "host"
+    autonomy_ceiling: "build"
+    employees:
+      - 'Dorothy "Dot" Kessler'
+    network: "host"
+
+  - lane_id: "alistair_engine_sandbox"
+    label: "Alistair / claude - engine built-in sandbox on the host"
+    isolation: "host"
+    autonomy_ceiling: "build"
+    employees:
+      - "Alistair Boateng"
+    network: "host"

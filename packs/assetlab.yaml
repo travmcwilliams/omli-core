@@ -1,0 +1,177 @@
+# Asset Lab — texture (and later creature) recipes for the OMLi Studio surface.
+# Domain subjects and style locks live HERE as data (Primitive 1). omli/viz/assetlab_routes.py
+# names no vertical, material, or creature — it only reads recipe ids and path roots.
+
+pack_id: "assetlab"
+pack_version: "0.3.0"
+description: >-
+  Studio Texture/Creature Lab recipes, style locks, and library roots.
+  v0.3.0: tile_patterns — a tileable material is a SET of patches, placed by
+  hash so a tiled field reads organic instead of as one stamp.
+  v0.2.0 adds stock_ref + unfinished_stock for making-chain blanks (not hero props).
+
+# Absolute roots the Lab may list, serve, write QC under, or promote into.
+# Large binaries stay off the git repo. Paths use forward slashes (Windows-safe).
+library_roots:
+  - "var/assetlab/textures"
+  - "var/assetlab/creatures"
+
+# Where promote + tile-qc write when the source is ledger-only (not already under a root).
+# Must resolve under one of library_roots (enforced by the route).
+promote_default_root: "var/assetlab/textures"
+
+# Extensions the library browser will list.
+library_extensions:
+  - ".png"
+  - ".jpg"
+  - ".jpeg"
+  - ".webp"
+
+# Caps (deterministic gates on the Lab surface — generation still uses imagegen spend pack).
+limits:
+  max_library_list: 200
+  max_promote_bytes: 25000000   # 25 MB per file
+  tile_qc_max_edge_px: 2048    # downscale source before mosaic if larger
+  tile_organic_max_edge_px: 1024
+
+# Same-family patches for a tileable surface. One seamless image still
+# wallpapers; four patches of the same ground, picked per cell by a hash
+# (and optionally rotated), is what makes a field look grown.
+# Offsets are prompt suffixes only — they must not name a landmark that
+# would pop as a repeat (no one stone, no one root, no one puddle).
+tile_patterns:
+  default_count: 4
+  mosaic: 4
+  rotate: true
+  seed_stride: 17
+  offsets:
+    - id: "a"
+      label: "patch A"
+      suffix: "this is one random patch of the same ground, even stochastic detail, no unique landmark"
+    - id: "b"
+      label: "patch B"
+      suffix: "a different random patch of the same ground, slightly denser grain through the middle third, no unique landmark"
+    - id: "c"
+      label: "patch C"
+      suffix: "another random patch of the same ground, slightly more open grain toward one edge, still seamless, no unique landmark"
+    - id: "d"
+      label: "patch D"
+      suffix: "a fourth random patch of the same ground, a little more broken-up detail, still the same material, no unique landmark"
+
+style_locks:
+  - id: "semi_real_high"
+    label: "Semi-realistic · high fidelity"
+    prompt_suffix: "high realism, photoreal micro-detail, muted natural palette, no cartoon, no text, no watermark, no UI"
+  - id: "semi_real_tribal"
+    label: "Semi-realistic · tribal world"
+    prompt_suffix: "semi-realistic tribal world aesthetic, high realism, earthy muted tones, no cartoon, no text, no watermark"
+  - id: "unfinished_stock"
+    label: "Unfinished stock / blank"
+    prompt_suffix: >-
+      photoreal material sample, earthy muted tones, unfinished work-in-progress,
+      no ornament, no carving, no inlay, no jewelry, no weapon, no tool, no handle,
+      no cartoon, no text, no watermark, no UI
+  - id: "none"
+    label: "None (raw prompt only)"
+    prompt_suffix: ""
+
+recipes:
+  - id: "tileable_albedo"
+    kind: "texture"
+    role: "surface"
+    label: "Tileable albedo (surface)"
+    prompt_prefix: >-
+      Seamless tileable photoreal PBR albedo texture, even flat overcast lighting,
+      no directional shadows, no horizon, pattern continues off every edge,
+      uniform stochastic detail with no landmark motifs that would repeat,
+    prompt_placeholder: "dark basalt with thin gold veins and flush metallic flakes"
+    defaults:
+      resolution: "1K"
+      n: 4
+    tile_set: true
+    tags: ["texture", "tileable", "albedo"]
+
+  - id: "rich_accent"
+    kind: "texture"
+    role: "accent"
+    label: "Rich accent (non-tile node)"
+    prompt_prefix: >-
+      Photoreal close-up surface of a high-concentration mineral face for a game ore node,
+      not intended as infinite tile, even lighting, square material map,
+    prompt_placeholder: "grey basalt with thick branching gold veins, embedded nuggets, quartz flecks"
+    defaults:
+      resolution: "1K"
+      n: 1
+    tags: ["texture", "accent", "node"]
+
+  - id: "prop_ref"
+    kind: "texture"
+    role: "prop"
+    label: "Prop / chunk reference"
+    prompt_prefix: >-
+      Isolated photoreal 3D prop reference on pure flat medium grey background,
+      clean silhouette, soft studio lighting, no ground plane, no cast shadow on background,
+      game-ready hero prop, no text,
+    prompt_placeholder: "irregular dark granite ore chunk with gold vein, flakes, and two small nuggets"
+    defaults:
+      resolution: "1K"
+      n: 1
+    tags: ["texture", "prop", "reference"]
+
+  # Making-chain stock and blanks. prop_ref says "hero prop" and the tribal lock
+  # says "tribal world" — together they pull finished axes, daggers, vests.
+  # A blank is not a hero. This recipe is the prior that keeps yield-tier
+  # images as one unfinished object.
+  - id: "stock_ref"
+    kind: "texture"
+    role: "stock"
+    label: "Unfinished stock / blank"
+    prompt_prefix: >-
+      Isolated photoreal object on a pure flat medium grey background,
+      ONE object only, ONE camera angle, clean silhouette,
+      soft even studio lighting, no ground plane, no cast shadow on the background,
+      raw unfinished stock or a cut blank, not a finished tool or garment,
+      no second copy of the object, not a catalog sheet, not a diptych, not a turnaround,
+      no knife, no axe, no spear, no sword, no dagger, no vest, no belt, no buckle,
+      no carving, no inlay, no runes, no jewelry, no handle, no text,
+    prompt_placeholder: "single felled oak log, bark on, axe-cut ends, no branches"
+    defaults:
+      resolution: "1K"
+      n: 1
+    tags: ["texture", "prop", "stock", "blank", "reference"]
+
+  # Particle sprites for Roblox ParticleEmitter. Rendered on PURE BLACK on purpose:
+  # a Roblox particle with LightEmission = 1 blends additively, so black areas
+  # disappear entirely and the sprite needs no alpha channel -- which matters
+  # because the generator returns JPEG. Smoke is the exception; it has to occlude,
+  # so its alpha is derived from luminance locally after generation.
+  - id: "fx_sprite"
+    kind: "texture"
+    role: "fx"
+    label: "Particle sprite (additive, on black)"
+    prompt_prefix: >-
+      A single isolated visual effect element centred on a pure pitch-black background,
+      self-illuminated and glowing, edges falling off softly into pure black with no hard
+      cutout, no border, no frame, no vignette, nothing else in the image,
+      no ground, no object, no scenery, no text,
+    prompt_placeholder: "one tongue of flame, white-hot core through orange to dark tips"
+    defaults:
+      resolution: "1K"
+      n: 1
+    tags: ["texture", "fx", "sprite", "additive"]
+
+  # Creature recipes are declared now so S2 UI can light up without a pack bump;
+  # S1 Texture Lab only surfaces kind: texture.
+  - id: "creature_isolated"
+    kind: "creature"
+    role: "prop"
+    label: "Isolated creature"
+    prompt_prefix: >-
+      Isolated creature subject on pure flat medium grey background, clean silhouette,
+      soft studio lighting, no ground plane, no cast shadow on background, high realism,
+      game-ready character/creature prop, no text,
+    prompt_placeholder: "lean tribal-world prey animal, semi-realistic"
+    defaults:
+      resolution: "1K"
+      n: 1
+    tags: ["creature", "isolated"]

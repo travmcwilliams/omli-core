@@ -1,0 +1,42 @@
+# Log-database pipeline config — the ONLY place the log-embedding model is named.
+#
+# The continuous pipeline (collector -> interpret -> embed) reads this at startup.
+# embedder: hashing  = offline/deterministic (no model, no network — CI-safe default
+#                      when this file is absent)
+#           ollama   = real local semantic vectors via /api/embeddings
+pack:
+  name: logdb
+  version: 0.1.0
+  description: continuous log interpretation + embedding into the SQLite vector store
+
+embedding:
+  embedder: ollama
+  model: nomic-embed-text
+  host: http://127.0.0.1:11434
+
+  # Interpretation/prep parameters (same semantics as `python -m omli.logdb prep`).
+  min_chars: 12
+  max_chars: 1600
+  overlap: 200
+
+  # Source prefixes to keep OUT of the semantic corpus. Runtime heartbeat/access rows
+  # are operational metrics — SQL-queryable in the database, noise as embeddings.
+  exclude_sources:
+    - runtime/
+
+  # Records interpreted+embedded per collector pass; bounds pass duration so the
+  # 60s cadence holds. The backlog drains across passes (or `sync --all` at once).
+  batch_records: 500
+
+  # Also pull Claude session transcripts (~/.claude/projects) into each pass.
+  transcripts: true
+
+# Projection retention — memory compaction for the SQLite database ONLY. The raw
+# JSONL under var/ is canonical and never touched; deleting the database always
+# rebuilds full resolution, and the next compact pass re-rolls it.
+retention:
+  # Heartbeat rows (1 Hz, ~86k/day, no embeddable text) from days older than this
+  # are rolled into per-minute heartbeat_rollup records and the raw rows leave the
+  # projection. Recent days stay full-resolution so the load-profile drill-down
+  # (per-second percentiles) remains exact where it matters. 0 disables.
+  runtime_raw_days: 3

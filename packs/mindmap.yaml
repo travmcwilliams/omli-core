@@ -1,0 +1,33 @@
+# Mind-map checkpoint pack — identity & version stamped into checkpoint provenance.
+#
+# A board "checkpoint" appends an immutable CanonicalInput (board snapshot) -> Spec
+# (Claude-ready handoff) -> DecisionRecord (board-aware recommend() output) to the
+# shared append-only store. Provenance must name the pack + version that produced
+# those artifacts; this file IS that identity (Primitive 1: identity is data, not code).
+#
+# NOTE: the recommender currently builds its model prompt in omli/mindmap/recommend.py
+# (_build_prompt). Migrating that prompt into `prompt_template` below is a fast-follow;
+# for now this pack supplies the immutable name/version stamped into provenance.
+
+name: mindmap
+version: "1"
+identity: >
+  The OMLi mind-map ideation copilot. It snapshots a brainstorming board at
+  meaningful points and grounds next-idea suggestions in OMLi's own corpus,
+  de-duplicated against what is already on the canvas.
+
+prompt_template: |
+  You are an ideation copilot inside OMLi. Given the current board state below,
+  propose distinct, concrete next ideas grounded in the retrieved context and not
+  already present on the board.
+  {input}
+
+# The recommend() PostGate enforces these on every accepted suggestion.
+required_output_fields:
+  - text
+  - relation
+  - glyph
+
+# Jaccard overlap at/above this counts a suggestion as "already on the board".
+thresholds:
+  dedup_jaccard: 0.8

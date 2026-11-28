@@ -1,0 +1,132 @@
+# Workload optimization rules — how to run a local workload for the most performance on
+# THIS host. DATA ONLY (Primitive 1): omli/viz/orchestrate.py is the generic evaluator;
+# nothing here is hardcoded in it. The planner PICKS from these rules and never invents one
+# (Primitive 5) — a new rule is a human-reviewed pack edit. Every rule is grounded in a
+# measured run: docs/design/local-workload-orchestration.md.
+
+pack_id: "workload_optimization"
+pack_version: "1.0.0"
+description: "Hardware-class -> per-workload execution config + reasoning. Measured, not guessed."
+
+# ── Hardware classes ────────────────────────────────────────────────────────────
+# Matched against the probed GPU (omli/viz/hardware.py). First match wins; the empty
+# match {} is the default fallback. `traits` are what the rules below test.
+hardware_classes:
+  - id: "nvidia-gtx-16xx"
+    label: "NVIDIA GTX 16-series (Turing TU116/TU117)"
+    match: { name_contains: "GTX 16" }
+    traits:
+      vram_gb: 6
+      bf16_native: false      # no bf16 tensor cores — emulated on CUDA cores (slow)
+      fp16_usable: false      # MEASURED 2026-07-24: fp16 NaNs to BLACK frames on SDXL
+    notes:
+      - "fp16 produces black frames on SDXL here (the 16xx NaN bug) — bf16 is mandatory despite being emulated"
+      - "6 GB is below SDXL's comfortable working set; keep peaks under VRAM or it spills to shared RAM"
+
+  - id: "nvidia-rtx-ampere-plus"
+    label: "NVIDIA RTX 30/40/50 (Ampere or newer)"
+    match: { name_regex: "RTX\\s*(30|40|50)" }
+    traits:
+      vram_gb: 12             # conservative floor for the class; refined per real card later
+      bf16_native: true       # bf16 AND fp16 tensor cores
+      fp16_usable: true
+
+  - id: "default"
+    label: "Unknown GPU / CPU-only"
+    match: {}
+    traits:
+      vram_gb: 0
+      bf16_native: false
+      fp16_usable: true
+
+# ── Live contention policy ──────────────────────────────────────────────────────
+# The config plan above is hardware-CLASS determined (stable). This is the LIVE overlay:
+# compare each family's measured working set to how much VRAM is FREE right now. A job that
+# fits in TOTAL VRAM can still spill when another process holds the card — the 80s->150s gap.
+contention:
+  # Free VRAM within this margin of the working set reads as "tight" (may spill, ~2x slower);
+  # below (working_set - margin) reads as "insufficient" (spills hard / risks OOM).
+  spill_margin_gb: 0.6
+  # --wait-for-vram polls this often while waiting for the card to free.
+  poll_interval_s: 3
+
+# ── Workload families ───────────────────────────────────────────────────────────
+# A model's registry `adapter` picks its family. `base` is the starting config; each rule
+# whose `when` matches the host traits contributes `set` (later rules override earlier keys)
+# and a `why` the dashboard shows verbatim. Comparison suffixes: `_lte` / `_gte` on a trait.
+# `working_set_gb` is the MEASURED peak VRAM under the recommended config — the contention
+# overlay compares it to live free VRAM.
+workload_families:
+  image-sdxl:
+    label: "SDXL text-to-image"
+    adapters: ["diffusers-sdxl"]
+    working_set_gb: 6.3          # measured: bf16 + Hyper-8 + tiling peaked 6.3 GB
+    base: { dtype: "bf16", steps: 35, offload: "sequential" }
+    rules:
+      - when: { fp16_usable: true }
+        set: { dtype: "fp16", vae: "fp16-fixed" }
+        why: "fp16 is the hardware-fast path where it is numerically usable; pin the fp16-fixed VAE (the base VAE NaNs in fp16)"
+      - when: { fp16_usable: false }
+        set: { dtype: "bf16" }
+        why: "fp16 NaNs to black on this GPU (measured) — bf16 is mandatory for correctness"
+      - when: { vram_gb_lte: 8 }
+        set: { vae_tiling: true, attention_slicing: true }
+        why: "keep the VAE-decode and attention peaks under VRAM so nothing spills to shared RAM"
+      - when: { vram_gb_lte: 6 }
+        set: { offload: "sequential", distill_lora: "hyper-sdxl-8step", steps: 8 }
+        why: "measured: an 8-step Hyper-SDXL LoRA at bf16 renders correctly in 80s vs 419s at 35 steps — 5.3x, same card and checkpoint"
+    # Auto-downgrade ladder: when the primary working set can't fit LIVE free VRAM, the planner
+    # walks these lighter rungs and picks the first that fits (with the same spill margin). The
+    # lever is RESOLUTION — attention + VAE-decode memory scale with it, and the model stays the
+    # same. Ordered heaviest→lightest. working_set_gb per rung is MEASURED (2026-07-25).
+    downgrades:
+      - id: "768px"
+        set: { resolution_px: 768 }
+        working_set_gb: 3.6          # MEASURED 2026-07-25: 46s, peak 3.56 GB (vs 6.3 at 1024)
+        why: "768px cuts the attention + VAE peak to 3.6 GB (measured) while keeping SDXL composition"
+      - id: "512px"
+        set: { resolution_px: 512 }
+        working_set_gb: 1.6          # MEASURED 2026-07-25: 28s, peak 1.59 GB — fits almost any free VRAM
+        why: "512px peaks at 1.6 GB (measured) — fits even a heavily busy card; softer, good for drafts"
+
+  image-sana:
+    label: "SANA-Sprint (already step-distilled)"
+    adapters: ["diffusers-sana"]
+    working_set_gb: 5.8          # measured peak, bf16 2-step + sequential offload
+    base: { dtype: "bf16", steps: 2, offload: "sequential" }
+    rules:
+      - when: { vram_gb_lte: 6 }
+        set: { offload: "sequential" }
+        why: "2-step distilled; sequential offload fits the 6 GB card (measured peak ~5.8 GB)"
+    downgrades:
+      - id: "512px"
+        set: { resolution_px: 512 }
+        working_set_gb: 2.0          # estimated from the SDXL 1024->512 ratio (SANA 512 not separately measured)
+        why: "512px trims SANA's VAE peak to fit a busy card (estimated ~2 GB)"
+
+  image-flux:
+    label: "Flux.1 [dev]"
+    adapters: ["diffusers-flux"]
+    working_set_gb: 12.0         # ~12B params — exceeds a 6 GB card regardless of offload
+    base: { dtype: "bf16", steps: 24, offload: "sequential" }
+    rules:
+      - when: { vram_gb_lte: 6 }
+        set: { offload: "sequential", warn: "Flux.1-dev (~12B) offloads heavily on 6 GB and is slow — a Flux Schnell/4-step distill is the real fit here" }
+        why: "Flux at 6 GB is past the comfortable working set; flag it honestly rather than pretend it is fast"
+
+  llm-ollama:
+    label: "Ollama LLM inference"
+    adapters: ["ollama"]
+    working_set_gb: 4.5          # a ~4 GB Q4 model plus KV cache
+    base: { note: "ollama manages its own VRAM/offload; the plan is which model TIER fits" }
+    rules:
+      - when: { vram_gb_lte: 6 }
+        set: { max_params_b: 8, quant: "Q4_K_M" }
+        why: "a ~4 GB Q4 model fits fully in 6 GB VRAM; larger spills layers to CPU and slows"
+
+  embedding:
+    label: "Local embeddings"
+    adapters: ["ollama-embeddings"]
+    working_set_gb: 0.5          # negligible
+    base: { note: "tiny working set; fits any GPU with negligible VRAM" }
+    rules: []

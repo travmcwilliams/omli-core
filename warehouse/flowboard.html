@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OMLi Flow Board</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+:root{
+  --bg:#0a0e14;--panel:#121a24;--line:#2a3647;--ink:#e7edf5;--dim:#8aa0bd;
+  --accent:#46b1ff;--good:#46d39a;--warn:#ffb454;--grid:#1a2433;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#app{display:grid;height:100vh;grid-template-columns:200px 1fr 280px;
+  grid-template-rows:48px 1fr 52px;grid-template-areas:"top top top" "pal board insp" "bar bar bar"}
+#top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 14px;
+  background:#101820;border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:15px}#top h1 b{color:var(--accent)}
+#top .sp{flex:1}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04121f;border-color:var(--accent)}
+#palette{grid-area:pal;background:var(--panel);border-right:1px solid var(--line);
+  overflow:auto;padding:8px}
+#palette h2{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:12px 6px 6px}
+.tool{display:flex;gap:8px;align-items:center;padding:8px;margin-bottom:6px;
+  background:#0e1622;border:1px solid var(--line);border-radius:8px;cursor:grab;user-select:none}
+.tool:active{cursor:grabbing}
+.tool .ico{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:14px}
+.tool .lbl{font-size:11px;font-weight:600}
+#board-wrap{grid-area:board;position:relative;overflow:hidden}
+#grid{position:absolute;inset:0;background-image:
+  linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:20px 20px}
+svg#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#nodes{position:absolute;inset:0;z-index:3;pointer-events:none}
+.node{position:absolute;width:148px;min-height:52px;background:#141f2e;
+  border:2px solid var(--line);border-radius:10px;padding:8px 10px 28px;
+  cursor:grab;user-select:none;box-shadow:0 4px 16px #0006;pointer-events:auto}
+.node.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.node .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.node .hd .ic{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:12px}
+.node .sub{font-size:9px;color:var(--dim);margin-top:2px}
+.port{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--accent);
+  border:2px solid #04121f;cursor:crosshair;z-index:5}
+.port.in{left:-6px;top:50%;transform:translateY(-50%)}
+.port.out{right:-6px;top:50%;transform:translateY(-50%)}
+.port.out2{right:-6px;top:70%;transform:translateY(-50%);background:var(--warn)}
+#inspector{grid-area:insp;background:var(--panel);border-left:1px solid var(--line);
+  padding:12px;overflow:auto}
+#inspector h2{font-size:10px;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:10px;color:var(--dim);margin-bottom:3px}
+.fld input,.fld textarea,.fld select{width:100%;background:#0e1622;border:1px solid var(--line);
+  color:var(--ink);border-radius:6px;padding:6px 8px;font-size:12px}
+.fld textarea{min-height:60px;resize:vertical}
+#bar{grid-area:bar;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:var(--panel);border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
+#codeModal{position:fixed;inset:0;display:none;place-items:center;background:#000a;z-index:100}
+#codeModal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  width:min(720px,92vw);max-height:80vh;display:flex;flex-direction:column}
+#codeModal header{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+#codeModal pre{margin:0;padding:14px;overflow:auto;flex:1;font-size:11px;line-height:1.45;
+  background:#0a1018}
+#toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:#04121f;
+  border:1px solid var(--accent);padding:8px 14px;border-radius:8px;opacity:0;transition:.3s;z-index:90}
+#toast.show{opacity:1}
+.hint{color:var(--dim);font-style:italic}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <h1><b>OMLi</b> Flow Board</h1>
+    <input id="flowName" value="Untitled flow" style="width:180px;background:#0e1622;border:1px solid var(--line);
+      color:var(--ink);border-radius:6px;padding:5px 8px"/>
+    <span class="sp"></span>
+    <button class="btn" id="btnLink">← Mind</button>
+    <select id="flowSelect" class="btn" style="max-width:140px"><option value="">Load flow…</option></select>
+    <button class="btn" id="btnPoc">Load POC</button>
+    <button class="btn" id="btnRunPoc">▶ Run POC</button>
+    <button class="btn" id="btnWire">Connect</button>
+    <button class="btn" id="btnDel">Delete</button>
+    <button class="btn primary" id="btnSave">Save</button>
+    <button class="btn primary" id="btnGen">→ Python</button>
+  </div>
+  <div id="palette"><h2>Components</h2><div id="toolList"></div></div>
+  <div id="board-wrap">
+    <div id="grid"></div>
+    <svg id="wires"><defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#46b1ff"/>
+      </marker>
+    </defs></svg>
+    <div id="nodes"></div>
+  </div>
+  <div id="inspector">
+    <h2>Inspector</h2>
+    <div id="inspBody" class="hint">Select a node</div>
+  </div>
+  <div id="bar">
+    <span>Snap 20px · drag palette → canvas · Connect mode: out → in · Del removes selection</span>
+    <span class="sp"></span>
+    <span id="flowId"></span>
+  </div>
+</div>
+<div id="codeModal"><div class="box">
+  <header>Generated Python <button class="btn" style="float:right" id="btnCloseCode">Close</button></header>
+  <pre id="codeOut"></pre>
+</div></div>
+<div id="toast"></div>
+<script>
+const SNAP=20, API='';
+let palette={nodes:{}}, flowId='flow-'+Date.now().toString(36);
+let nodes=[], edges=[], selId=null, wireMode=false, wireFrom=null, dragType=null, nodeDrag=null;
+
+const snap=v=>Math.round(v/SNAP)*SNAP;
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};
+const uid=(p='n')=>p+Math.random().toString(36).slice(2,9);
+
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js').then(m => { _cards = m.createMiniCard(); return _cards; });
+}
+function syncCardSuppress(){
+  if (_cards) _cards.suppress(!!(nodeDrag || wireMode));
+}
+function nodeTitle(n){
+  const def = palette.nodes[n.type] || {};
+  return n.label || def.label || n.type;
+}
+
+async function loadPalette(){
+  const r=await fetch(API+'/api/flow/palette'); palette=await r.json();
+  const list=document.getElementById('toolList'); list.innerHTML='';
+  for(const [type,def] of Object.entries(palette.nodes||{})){
+    const el=document.createElement('div');
+    el.className='tool'; el.draggable=true; el.dataset.type=type;
+    el.innerHTML=`<div class="ico" style="background:${def.color||'#333'}">${def.icon||'?'}</div>
+      <div class="lbl">${def.label||type}</div>`;
+    el.addEventListener('dragstart',e=>{dragType=type;e.dataTransfer.setData('text/plain',type);});
+    list.appendChild(el);
+  }
+}
+
+function flowPayload(){
+  return {id:flowId,name:document.getElementById('flowName').value,version:1,nodes,edges};
+}
+
+function portPos(nodeId, port){
+  const el=document.querySelector(`[data-id="${nodeId}"]`);
+  if(!el) return {x:0,y:0};
+  const br=document.getElementById('board-wrap').getBoundingClientRect();
+  const r=el.getBoundingClientRect();
+  const p=el.querySelector(port==='in'?'.port.in':(port==='out2'?'.port.out2':'.port.out'));
+  const pr=p?p.getBoundingClientRect():r;
+  return {x:pr.left+pr.width/2-br.left, y:pr.top+pr.height/2-br.top};
+}
+
+function drawEdges(){
+  const svg=document.getElementById('wires');
+  while(svg.lastChild && svg.lastChild.tagName!=='defs') svg.removeChild(svg.lastChild);
+  edges.forEach(e=>{
+    const a=portPos(e.source,e.source_port||'out'), b=portPos(e.target,e.target_port||'in');
+    const mx=(a.x+b.x)/2;
+    const d=`M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',d);
+    path.setAttribute('fill','none'); path.setAttribute('stroke','#46b1ff'); path.setAttribute('stroke-width','2');
+    path.setAttribute('marker-end','url(#arrow)');
+    svg.appendChild(path);
+    const hit=document.createElementNS('http://www.w3.org/2000/svg','path');
+    hit.setAttribute('d',d);
+    hit.setAttribute('fill','none');
+    hit.setAttribute('stroke','transparent');
+    hit.setAttribute('stroke-width','14');
+    hit.style.pointerEvents='stroke';
+    hit.dataset.edgeId=e.id;
+    svg.appendChild(hit);
+  });
+}
+
+function renderNodes(){
+  const host=document.getElementById('nodes'); host.innerHTML='';
+  nodes.forEach(n=>{
+    const def=palette.nodes[n.type]||{};
+    const el=document.createElement('div');
+    el.className='node'+(n.id===selId?' sel':''); el.dataset.id=n.id;
+    el.style.left=n.x+'px'; el.style.top=n.y+'px';
+    el.innerHTML=`<div class="hd"><div class="ic" style="background:${def.color||'#333'}">${def.icon||'?'}</div>
+      <div>${n.label||def.label||n.type}</div></div>
+      <div class="sub">${n.type}</div>`;
+    const ports=def.ports||{};
+    if(ports.in) el.innerHTML+='<div class="port in" data-port="in"></div>';
+    if(ports.out) el.innerHTML+='<div class="port out" data-port="out"></div>';
+    if(ports.out===2||ports.out>=2) el.innerHTML+='<div class="port out2" data-port="out2"></div>';
+    el.addEventListener('mousedown',ev=>{
+      if(ev.target.classList.contains('port')) return;
+      selId=n.id; renderInspector(); renderNodes();
+      nodeDrag={id:n.id,ox:ev.clientX-n.x,oy:ev.clientY-n.y};
+      syncCardSuppress();
+    });
+    el.querySelectorAll('.port').forEach(p=>{
+      p.addEventListener('mousedown',ev=>{
+        ev.stopPropagation();
+        const port=p.dataset.port;
+        if(!wireMode){wireMode=true;wireFrom={node:n.id,port};document.getElementById('btnWire').classList.add('primary');syncCardSuppress();toast('Click target port');return;}
+        if(wireFrom && wireFrom.node!==n.id){
+          const isOut=wireFrom.port.startsWith('out'), isIn=port==='in';
+          if(isOut&&isIn){
+            edges.push({id:uid('e'),source:wireFrom.node,target:n.id,source_port:wireFrom.port,target_port:'in'});
+            wireFrom=null; wireMode=false; document.getElementById('btnWire').classList.remove('primary');
+            syncCardSuppress();
+            drawEdges(); toast('Connected');
+          }
+        }
+      });
+    });
+    host.appendChild(el);
+  });
+  drawEdges();
+}
+
+function renderInspector(){
+  const body=document.getElementById('inspBody');
+  const n=nodes.find(x=>x.id===selId);
+  if(!n){body.innerHTML='<span class="hint">Select a node</span>';return;}
+  const def=palette.nodes[n.type]||{};
+  let html=`<div class="fld"><label>Label</label><input id="pLabel" value="${n.label||''}"/></div>`;
+  (def.params||[]).forEach(p=>{
+    const v=(n.params&&n.params[p.name]!=null)?n.params[p.name]:p.default||'';
+    const tag=p.type==='text'?`<textarea id="p_${p.name}">${v}</textarea>`:
+      `<input id="p_${p.name}" value="${v}"/>`;
+    html+=`<div class="fld"><label>${p.label||p.name}</label>${tag}</div>`;
+  });
+  body.innerHTML=html;
+  body.querySelectorAll('input,textarea').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      if(inp.id==='pLabel') n.label=inp.value;
+      else {n.params=n.params||{}; n.params[inp.id.slice(2)]=inp.value;}
+    });
+  });
+}
+
+document.getElementById('board-wrap').addEventListener('dragover',e=>e.preventDefault());
+document.getElementById('board-wrap').addEventListener('drop',e=>{
+  e.preventDefault(); if(!dragType) return;
+  const br=e.currentTarget.getBoundingClientRect();
+  const x=snap(e.clientX-br.left-74), y=snap(e.clientY-br.top-26);
+  const def=palette.nodes[dragType]||{};
+  nodes.push({id:uid(),type:dragType,x,y,label:def.label||dragType,params:{}});
+  dragType=null; renderNodes(); toast('Dropped '+def.label);
+});
+
+window.addEventListener('mousemove',e=>{
+  if(!nodeDrag) return;
+  const br=document.getElementById('board-wrap').getBoundingClientRect();
+  const n=nodes.find(x=>x.id===nodeDrag.id); if(!n) return;
+  n.x=snap(e.clientX-br.left-nodeDrag.ox); n.y=snap(e.clientY-br.top-nodeDrag.oy);
+  const el=document.querySelector(`[data-id="${n.id}"]`);
+  if(el){el.style.left=n.x+'px';el.style.top=n.y+'px'; drawEdges();}
+});
+window.addEventListener('mouseup',()=>{nodeDrag=null; syncCardSuppress();});
+
+document.getElementById('btnWire').onclick=()=>{
+  wireMode=!wireMode; wireFrom=null;
+  document.getElementById('btnWire').classList.toggle('primary',wireMode);
+  syncCardSuppress();
+  toast(wireMode?'Connect: out → in':'Connect off');
+};
+document.getElementById('btnDel').onclick=()=>{
+  if(!selId) return;
+  nodes=nodes.filter(n=>n.id!==selId);
+  edges=edges.filter(e=>e.source!==selId&&e.target!==selId);
+  selId=null; renderInspector(); renderNodes();
+};
+document.getElementById('btnSave').onclick=async()=>{
+  const r=await fetch(API+'/api/flow/save',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(flowPayload())});
+  const j=await r.json(); toast(j.ok?'Saved':'Save failed');
+};
+document.getElementById('btnGen').onclick=async()=>{
+  const r=await fetch(API+'/api/flow/codegen',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(flowPayload())});
+  const j=await r.json();
+  if(j.ok){
+    document.getElementById('codeOut').textContent=j.python;
+    document.getElementById('codeModal').style.display='grid';
+    if(_cards) _cards.hide();
+  }
+  else toast(j.error||'codegen failed');
+};
+document.getElementById('btnCloseCode').onclick=()=>document.getElementById('codeModal').style.display='none';
+document.getElementById('btnLink').onclick=()=>location.href='/';
+
+// mini-cards: delegated on stable containers (#nodes, svg#wires)
+getCards().then(cards => {
+  const host = document.getElementById('nodes');
+  const resolveNodeOrPort = ev => {
+    const portEl = ev.target && ev.target.closest ? ev.target.closest('.port') : null;
+    if (portEl && host.contains(portEl)) {
+      const nodeEl = portEl.closest('.node');
+      if (!nodeEl) return null;
+      const port = portEl.dataset.port || '';
+      const dir = port === 'in' ? 'input' : 'output';
+      return {
+        id: 'port:' + nodeEl.dataset.id + ':' + port,
+        title: port,
+        facts: [{ label: 'direction', value: dir }],
+        expand: [],
+        sensitive: false,
+      };
+    }
+    const nodeEl = ev.target && ev.target.closest ? ev.target.closest('.node') : null;
+    if (!nodeEl || !host.contains(nodeEl)) return null;
+    const n = nodes.find(x => x.id === nodeEl.dataset.id);
+    if (!n) return null;
+    const def = palette.nodes[n.type] || {};
+    const allFacts = (def.params || []).map(p => ({
+      label: p.label || p.name,
+      value: (n.params && n.params[p.name] != null) ? n.params[p.name] : (p.default ?? ''),
+    }));
+    return {
+      id: 'node:' + n.id,
+      title: nodeTitle(n),
+      subtitle: n.type,
+      facts: allFacts.slice(0, 3),
+      expand: allFacts.slice(3),
+      sensitive: false,
+    };
+  };
+  host.addEventListener('pointermove', ev => cards.schedule(ev, () => resolveNodeOrPort(ev)));
+  host.addEventListener('pointerdown', ev => cards.schedule(ev, () => resolveNodeOrPort(ev)));
+  host.addEventListener('pointerleave', () => cards.hide());
+
+  const svg = document.getElementById('wires');
+  const resolveEdge = ev => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-edge-id]') : null;
+    if (!t || !svg.contains(t)) return null;
+    const e = edges.find(x => x.id === t.dataset.edgeId);
+    if (!e) return null;
+    const src = nodes.find(x => x.id === e.source);
+    const tgt = nodes.find(x => x.id === e.target);
+    const srcL = src ? nodeTitle(src) : e.source;
+    const tgtL = tgt ? nodeTitle(tgt) : e.target;
+    return {
+      id: 'edge:' + e.id,
+      title: srcL + ' → ' + tgtL,
+      subtitle: (e.source_port || 'out') + ' → ' + (e.target_port || 'in'),
+      facts: [],
+      expand: [],
+      sensitive: false,
+    };
+  };
+  svg.addEventListener('pointermove', ev => cards.schedule(ev, () => resolveEdge(ev)));
+  svg.addEventListener('pointerdown', ev => cards.schedule(ev, () => resolveEdge(ev)));
+  svg.addEventListener('pointerleave', () => cards.hide());
+  syncCardSuppress();
+}).catch(()=>{});
+
+async function loadFlowList(){
+  const sel=document.getElementById('flowSelect');
+  const r=await fetch(API+'/api/flow/list'); const j=await r.json();
+  sel.innerHTML='<option value="">Load flow…</option>';
+  (j.flows||[]).forEach(f=>{
+    const o=document.createElement('option'); o.value=f.id; o.textContent=f.name||f.id; sel.appendChild(o);
+  });
+}
+
+async function loadFlowById(id){
+  const r=await fetch(API+'/api/flow/'+encodeURIComponent(id));
+  const j=await r.json();
+  if(!j.ok){toast(j.error||'load failed'); return;}
+  const f=j.flow;
+  flowId=f.id; nodes=f.nodes||[]; edges=f.edges||[];
+  document.getElementById('flowName').value=f.name||id;
+  document.getElementById('flowId').textContent=flowId;
+  selId=null; renderInspector(); renderNodes(); toast('Loaded '+id);
+}
+
+document.getElementById('flowSelect').onchange=async e=>{
+  if(e.target.value) await loadFlowById(e.target.value);
+};
+document.getElementById('btnPoc').onclick=async()=>{
+  await fetch(API+'/api/flow/poc/seed',{method:'POST'});
+  await loadFlowList();
+  await loadFlowById('poc-simple');
+};
+document.getElementById('btnRunPoc').onclick=async()=>{
+  const r=await fetch(API+'/api/flow/poc/run',{method:'POST'});
+  const j=await r.json();
+  toast(j.ok?('POC ran: '+JSON.stringify(j.ctx)):(j.error||'run failed'));
+};
+
+document.getElementById('flowId').textContent=flowId;
+loadPalette();
+loadFlowList();
+window.addEventListener('resize',drawEdges);
+</script>
+<script type="module">
+  /* floating suggestion box — file a backlog item about this page (assets/js/suggest.js) */
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

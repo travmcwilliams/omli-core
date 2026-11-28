@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OMLi · Project Tree</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<style>
+  :root{
+    --bg:#080b12; --panel:#111824; --panel2:#18212f; --line:#243245;
+    --ink:#e7edf5; --dim:#8aa0bd; --accent:#46b1ff; --brain:#7cc4ff;
+    --good:#46d39a; --warn:#ffb454; --bad:#ff6b6b; --gov:#c08bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#0e1726,var(--bg));
+    color:var(--ink);font:13px/1.5 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{padding:16px 18px 24px;max-width:1100px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .back{font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel);color:var(--dim);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .pico{font-size:28px;line-height:1}
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:11.5px;margin-top:2px;word-break:break-all}
+  .grow{flex:1}
+  .badge{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;padding:2px 6px;
+    border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+  .badge.absent{color:var(--bad);border-color:#4a2530}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .chip{font-size:11px;color:var(--dim);padding:6px 10px;border:1px solid var(--line);
+    border-radius:9px;background:var(--panel)}
+  .chip b{color:var(--ink)}
+  .chip.act{background:var(--panel);border:0;padding:6px 10px;cursor:pointer;color:var(--dim)}
+  .chip.act:hover{color:var(--ink)}
+  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);
+    margin-right:6px;box-shadow:0 0 8px var(--warn);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  /* tree */
+  .tree{background:linear-gradient(180deg,var(--panel),#0d1420);border:1px solid var(--line);
+    border-radius:14px;padding:8px;min-height:50vh}
+  .row{display:flex;align-items:center;gap:7px;padding:4px 8px;border-radius:8px;
+    cursor:default;white-space:nowrap;position:relative}
+  .row.dir{cursor:pointer}
+  .row:hover{background:#0c1320}
+  .row.dir:hover{border:0;background:#101a29}
+  .kids{margin-left:14px;border-left:1px solid var(--line);padding-left:4px}
+  .caret{width:12px;display:inline-block;text-align:center;color:var(--dim);
+    transition:transform .12s;flex:0 0 12px;font-size:10px}
+  .row.open>.caret{transform:rotate(90deg)}
+  .ficon{font-size:12px;flex:0 0 auto;opacity:.85}
+  .nm{font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+  .row.dir .nm{font-weight:600}
+  .row.file .nm{color:var(--ink)}
+  .dirty{color:var(--warn);font-size:13px;line-height:1;flex:0 0 auto}
+  .rollup{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .rollup .d{color:var(--warn)}
+  .hbar{width:46px;height:4px;border-radius:3px;background:#0c1320;overflow:hidden;flex:0 0 auto}
+  .hbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--good),var(--warn))}
+  .hnum{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums;
+    width:22px;text-align:right;flex:0 0 auto}
+  .ago{font-size:9.5px;color:var(--dim);flex:0 0 auto}
+  .spacer{flex:1}
+  /* hotness glow on active files — driven by --h (0..1) inline */
+  .row.file[data-hot="1"]{box-shadow:inset 0 0 calc(2px + 10px*var(--h)) rgba(255,180,84,calc(.10 + .40*var(--h)))}
+  .empty{color:var(--dim);font-size:12px;padding:24px 6px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/tree">← Forest</a>
+    <div class="pico">🌲</div>
+    <div>
+      <h1 id="ptitle">Loading…</h1>
+      <div class="sub" id="ppath"></div>
+    </div>
+    <div class="grow"></div>
+    <span class="badge" id="pbadge"></span>
+  </header>
+
+  <div class="controls">
+    <span class="chip" id="stat">loading…</span>
+    <span class="chip act" id="expandAll" data-mc="chip" data-meaning="Expand every directory">⊕ expand all</span>
+    <span class="chip act" id="collapseAll" data-mc="chip" data-meaning="Collapse to top level">⊖ collapse</span>
+    <span class="chip act" id="buildMap" data-mc="chip" data-meaning="Auto-generate a concept mind map from this project">🧠 build map</span>
+    <span class="chip act" id="buildRag" data-mc="chip" data-meaning="Auto-generate a RAG flow from this project">🪜 build RAG flow</span>
+    <span class="chip"><span class="pulse-dot"></span>live</span>
+  </div>
+
+  <div class="tree" id="tree"><div class="empty">loading…</div></div>
+</div>
+
+<script>
+const API = location.origin;
+const PID = new URLSearchParams(location.search).get('pid') || '';
+const expanded = new Set();     // dir paths the user has opened (persists across polls)
+let seeded = false;             // one-time auto-expand of dirs with uncommitted work
+let data = null;
+
+let _cards = null;
+function getCards(){
+  if (_cards) return Promise.resolve(_cards);
+  return import('/assets/js/minicard.js')
+    .then(m => { _cards = m.createMiniCard(); return _cards; })
+    .catch(() => { _cards = {schedule(){},suppress(){},hide(){},destroy(){},attachFocus(){}}; return _cards; });
+}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function relTime(ts){
+  if(!ts) return '';
+  const s = Math.max(0, Date.now()/1000 - ts);
+  if(s < 90) return 'just now';
+  const m = s/60; if(m < 90) return Math.round(m)+'m ago';
+  const h = m/60; if(h < 36) return Math.round(h)+'h ago';
+  return Math.round(h/24)+'d ago';
+}
+
+// Seed the expanded set once: open every directory that has uncommitted work,
+// and their ancestors, so live edits are visible without any clicking.
+function seed(node, ancestors){
+  if(node.dirty_count > 0){
+    for(const a of ancestors) expanded.add(a);
+    if(node.path) expanded.add(node.path);
+  }
+  for(const d of node.dirs) seed(d, node.path?[...ancestors,node.path]:ancestors);
+}
+
+function rowFile(f){
+  const el = document.createElement('div');
+  el.className = 'row file';
+  el.dataset.hot = f.hotness>=0.3 ? '1':'0';
+  el.dataset.mc = 'file';
+  el.dataset.name = f.name||'';
+  el.dataset.rel = f.rel||'';
+  el.dataset.dirty = f.dirty ? '1' : '0';
+  el.dataset.hotness = String(f.hotness||0);
+  el.dataset.lastTs = f.last_ts!=null ? String(f.last_ts) : '';
+  el.style.setProperty('--h', f.hotness.toFixed(3));
+  el.innerHTML =
+    `<span class="caret"></span>`
+    + `<span class="ficon">${f.dirty?'📝':'📄'}</span>`
+    + `<span class="nm">${esc(f.name)}</span>`
+    + (f.dirty?`<span class="dirty">●</span>`:'')
+    + `<span class="spacer"></span>`
+    + (f.last_ts?`<span class="ago">${relTime(f.last_ts)}</span>`:'')
+    + `<span class="hbar"><i style="width:${Math.round(f.hotness*100)}%"></i></span>`
+    + `<span class="hnum">${Math.round(f.hotness*100)}</span>`;
+  return el;
+}
+
+function rowDir(node){
+  const el = document.createElement('div');
+  const isOpen = expanded.has(node.path);
+  el.className = 'row dir' + (isOpen?' open':'');
+  el.dataset.mc = 'dir';
+  el.dataset.name = node.name||'';
+  el.dataset.path = node.path||'/';
+  el.dataset.files = String(node.file_count||0);
+  el.dataset.dirty = String(node.dirty_count||0);
+  el.dataset.hotness = String(node.hotness||0);
+  el.innerHTML =
+    `<span class="caret">▶</span>`
+    + `<span class="ficon">${isOpen?'📂':'📁'}</span>`
+    + `<span class="nm">${esc(node.name)}</span>`
+    + (node.dirty_count?`<span class="dirty">●</span>`:'')
+    + `<span class="spacer"></span>`
+    + `<span class="rollup">${node.dirty_count?`<span class="d">${node.dirty_count}⬤</span> · `:''}${node.file_count}</span>`
+    + `<span class="hbar"><i style="width:${Math.round(node.hotness*100)}%"></i></span>`
+    + `<span class="hnum">${Math.round(node.hotness*100)}</span>`;
+  return el;
+}
+
+// Render a directory's children into `host`. Lazy: a collapsed dir builds no
+// child DOM until it's opened, so deep trees stay light.
+function renderChildren(node, host){
+  host.innerHTML='';
+  for(const d of node.dirs){
+    const row = rowDir(d);
+    host.appendChild(row);
+    const kids = document.createElement('div'); kids.className='kids';
+    host.appendChild(kids);
+    if(expanded.has(d.path)){ kids.style.display='block'; renderChildren(d, kids); }
+    else kids.style.display='none';
+    row.onclick = ()=>{
+      const open = kids.style.display==='none';
+      kids.style.display = open?'block':'none';
+      row.classList.toggle('open', open);
+      row.querySelector('.ficon').textContent = open?'📂':'📁';
+      if(open){ expanded.add(d.path); if(!kids.childElementCount) renderChildren(d, kids); }
+      else expanded.delete(d.path);
+    };
+  }
+  for(const f of node.files) host.appendChild(rowFile(f));
+}
+
+function render(){
+  if(!data) return;
+  document.getElementById('ptitle').textContent = data.id;
+  document.getElementById('ppath').textContent = data.path || 'not on this machine';
+  const badge = document.getElementById('pbadge');
+  badge.textContent = data.exists?(data.is_repo?'git':'dir'):'absent';
+  badge.className = 'badge'+(data.exists?'':' absent');
+  const t = data.totals||{files:0,dirty:0,hot_files:0};
+  document.getElementById('stat').innerHTML =
+    `<b>${t.files}</b> files · <b>${t.dirty}</b> uncommitted · <b>${t.hot_files}</b> active`
+    + (data.truncated?` · <span style="color:var(--warn)">capped</span>`:'');
+
+  const host = document.getElementById('tree');
+  if(!data.exists){ host.innerHTML='<div class="empty">not on this machine</div>'; return; }
+  if(!seeded){ seed(data.root, []); seeded=true; }
+  if(!data.root.dirs.length && !data.root.files.length){
+    host.innerHTML='<div class="empty">no tracked files</div>'; return;
+  }
+  host.innerHTML='';
+  renderChildren(data.root, host);   // root's own name is the header, so start at its children
+}
+
+document.getElementById('expandAll').onclick = ()=>{
+  (function all(n){ if(n.path) expanded.add(n.path); n.dirs.forEach(all); })(data.root);
+  render();
+};
+document.getElementById('collapseAll').onclick = ()=>{ expanded.clear(); render(); };
+
+// Auto-generate a board for this project and open it on the canvas. Deterministic
+// crawl by default (fast); the server adds them to the library keyed <pid>-map/-rag.
+async function generateBoard(which){
+  if(!PID) return;
+  const el = document.getElementById(which==='rag'?'buildRag':'buildMap');
+  const label = el.textContent; el.textContent = '… building';
+  try{
+    const r = await fetch(`${API}/api/mindmap/from_project`,{method:'POST',
+      credentials:'same-origin', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project_id:PID, rag:which==='rag'})});
+    const j = await r.json();
+    if(!j.ok){ el.textContent = '⚠ '+(j.error||'failed'); setTimeout(()=>el.textContent=label,2500); return; }
+    const board = which==='rag' ? (j.rag||j.map) : j.map;
+    location.href = `/mindmap?map=${encodeURIComponent(board.id)}`;
+  }catch(e){ el.textContent='⚠ offline'; setTimeout(()=>el.textContent=label,2500); }
+}
+document.getElementById('buildMap').onclick = ()=>generateBoard('map');
+document.getElementById('buildRag').onclick = ()=>generateBoard('rag');
+
+async function load(){
+  if(!PID){ document.getElementById('stat').textContent='no project id'; return; }
+  try{
+    const r = await fetch(`${API}/api/tree/project/${encodeURIComponent(PID)}`,{credentials:'same-origin'});
+    if(r.status===303||r.redirected){ location.href='/login'; return; }
+    data = await r.json(); render();
+  }catch(e){ document.getElementById('stat').textContent='offline'; }
+}
+load();
+setInterval(load, 4000);   // live poll — expanded state is preserved across refreshes
+
+/* ---- mini-card hover (delegated; tree re-renders on poll, chips are static) --- */
+(function(){
+  const tree = document.getElementById('tree');
+  const wrap = document.querySelector('.wrap');
+  if(!wrap) return;
+  function resolveFromEvent(ev){
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-mc]') : null;
+    if(!t || !wrap.contains(t)) return null;
+    const kind = t.dataset.mc;
+    if(kind==='chip'){
+      const meaning = t.dataset.meaning||'';
+      return {id:'chip:'+t.id, title:meaning, facts:[], expand:[], sensitive:false};
+    }
+    if(kind==='file'){
+      const hot = +t.dataset.hotness||0;
+      const lastTs = t.dataset.lastTs ? +t.dataset.lastTs : 0;
+      const facts = [];
+      if(lastTs) facts.push({label:'', value:relTime(lastTs)});
+      facts.push({label:'', value:hot>=0.3?('hot '+Math.round(hot*100)):'quiet'});
+      facts.push({label:'', value:t.dataset.dirty==='1'?'uncommitted change':'clean'});
+      return {id:'file:'+(t.dataset.rel||''), title:t.dataset.name||'',
+        subtitle:t.dataset.rel||'', facts, expand:[], sensitive:false};
+    }
+    if(kind==='dir'){
+      const hot = +t.dataset.hotness||0;
+      const dirty = +t.dataset.dirty||0;
+      const facts = [{label:'', value:(t.dataset.files||0)+' files'}];
+      if(dirty>0) facts.push({label:'', value:dirty+' uncommitted'});
+      facts.push({label:'', value:hot>=0.3?('hot '+Math.round(hot*100)):'quiet'});
+      return {id:'dir:'+(t.dataset.path||''), title:t.dataset.name||'',
+        subtitle:t.dataset.path||'/', facts, expand:[], sensitive:false};
+    }
+    return null;
+  }
+  getCards().then(cards=>{
+    wrap.addEventListener('pointermove', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    wrap.addEventListener('pointerdown', ev=>cards.schedule(ev, ()=>resolveFromEvent(ev)));
+    if(tree) tree.addEventListener('pointerleave', ()=>cards.hide());
+    wrap.addEventListener('pointerleave', ()=>cards.hide());
+  });
+})();
+</script>
+<script type="module">
+  /* floating suggestion box — this page renders one project (?pid=); file against it */
+  window.SUGGEST_PROJECT = new URLSearchParams(location.search).get('pid') || 'omli';
+  import('/assets/js/suggest.js').then(m => m.autoMount()).catch(() => {});
+</script>
+</body>
+</html>

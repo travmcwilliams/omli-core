@@ -1,0 +1,469 @@
+# Edit Lab — layered timeline editor. Domain lives HERE.
+#
+# omli/editlab/* names no clip library, no subject vocabulary and no model.
+# Point `library.manifest` somewhere else and the same engine cuts a different
+# subject.
+
+pack_id: "editlab"
+pack_version: "0.4.0"
+description: "Studio timeline editor: layers, keyframes, masks, two render lanes."
+
+# --------------------------------------------------------------------------
+# Storage is split by WRITE PATTERN, not by tidiness. Measured on this machine:
+# fsync of a 2 MB document costs 3 ms on C: and F: but 55 ms on D: (SMR). So
+# documents — small and autosaved constantly — live on F:, while media —
+# large and written sequentially, the one thing SMR handles well — lives on D:,
+# which is also the only drive with room.
+# --------------------------------------------------------------------------
+storage:
+  projects: "var/editlab/projects"      # project.json + autosave, 3 ms fsync
+  snapshots: "var/editlab/snapshots"    # milestone snapshots; forks branch here
+  reels: "var/editlab/reels"
+  work: "var/editlab/_work"
+  mattes: "var/editlab/mattes"    # cached alpha, generated once
+  transcripts: "var/editlab/transcripts"
+  proxies: "var/editlab/proxies"
+  ledger: "var/editlab/runs.jsonl"
+
+# The clip library: a JSONL manifest written by whatever fetches your clips. Shared with
+# Reel Lab. Point these at your own manifest.
+library:
+  manifest: "var/clips/manifest.jsonl"
+  analysis: "var/clips/analysis.jsonl"
+  id_field: "clip_id"
+  path_field: "path"
+  duration_field: "duration_s"
+  label_field: "title"
+  group_field: "subject"
+  facet_field: "player"
+  producer_hint: "your clip fetcher (writes var/clips/manifest.jsonl)"
+  extra_roots:
+    - "var/clips/media"
+
+# --------------------------------------------------------------------------
+# Output formats. `fit` decides what happens to a 16:9 source in a 9:16 frame.
+# `blur` is the default because a centre crop keeps the middle third and throws
+# away both frame edges — wrong for any source whose subject moves laterally.
+# --------------------------------------------------------------------------
+formats:
+  vertical:      { w: 1080, h: 1920, fit: blur, fps: 30 }
+  vertical_crop: { w: 1080, h: 1920, fit: crop, fps: 30 }
+  square:        { w: 1080, h: 1080, fit: blur, fps: 30 }
+  wide:          { w: 1920, h: 1080, fit: pad,  fps: 30 }
+  wide_720:      { w: 1280, h: 720,  fit: pad,  fps: 30 }
+  # Same frame, blur-filled instead of padded. A SQUARE source in a 16:9 pad
+  # leaves 44% of the picture black, which on an ambient piece reads as a
+  # letterboxed mistake rather than as a choice. Added rather than changing
+  # wide_720, because other projects are already cut against its bars.
+  wide_720_soft: { w: 1280, h: 720,  fit: blur, fps: 30 }
+
+default_format: "vertical"
+
+# --------------------------------------------------------------------------
+# Presets: named parameterisations of the effects core implements. A pack can
+# compose and re-preset, but cannot invent pixel maths — Primitive 1, and also
+# what keeps the ffmpeg and cv2 lanes in step.
+# --------------------------------------------------------------------------
+presets:
+  punch:
+    - { name: grade, params: { contrast: 1.12, saturation: 1.18, brightness: 3 } }
+  punch_hard:
+    - { name: grade, params: { contrast: 1.25, saturation: 1.35 } }
+    - { name: sharpen, params: { amount: 0.6 } }
+  pitch:
+    - { name: grade, params: { contrast: 1.08, saturation: 1.22 } }
+  bw:
+    - { name: bw, params: { contrast: 1.15 } }
+  warm:
+    - { name: temperature, params: { amount: 0.35 } }
+    - { name: grade, params: { saturation: 1.1 } }
+  cool:
+    - { name: temperature, params: { amount: -0.3 } }
+  vignette:
+    - { name: vignette, params: { amount: 0.6 } }
+  dreamy:
+    - { name: bloom, params: { threshold: 0.65, amount: 0.5, radius: 40 } }
+    - { name: grade, params: { saturation: 1.1 } }
+  film:
+    - { name: grade, params: { contrast: 1.1, saturation: 0.95 } }
+    - { name: grain, params: { amount: 0.25 } }
+    - { name: vignette, params: { amount: 0.4 } }
+
+# --------------------------------------------------------------------------
+# Emphasis presets. These are ordinary effects with KEYFRAMED parameters —
+# no new pixel maths, which is the payoff of making every numeric parameter
+# animatable. `t` values are relative to the clip and get rebased when applied.
+# --------------------------------------------------------------------------
+emphasis:
+  punch_in:
+    - name: transform
+      params:
+        scale: { kf: [ { t: 0.0, v: 1.0, ease: ease-out },
+                       { t: 1.0, v: 1.10 } ] }
+  slam:
+    - name: transform
+      params:
+        scale: { kf: [ { t: 0.0, v: 1.22, ease: ease-out },
+                       { t: 0.35, v: 1.0 } ] }
+  hit:
+    - name: grade
+      params:
+        brightness: { kf: [ { t: 0.0, v: 70, ease: ease-out },
+                            { t: 0.25, v: 0 } ] }
+        contrast: 1.15
+  pulse:
+    - name: bloom
+      params:
+        amount: { kf: [ { t: 0.0, v: 0.0 }, { t: 0.4, v: 0.9, ease: ease-out },
+                        { t: 1.0, v: 0.2 } ] }
+        threshold: 0.6
+        radius: 40
+  rack:
+    - name: blur
+      params:
+        radius: { kf: [ { t: 0.0, v: 26, ease: ease-out },
+                        { t: 0.5, v: 0.0 } ] }
+
+# Default layer stack for a new project. Order is bottom-up by `index`.
+layers:
+  - { id: MAIN,  kind: video, name: "Main",     index: 0 }
+  - { id: OVL1,  kind: video, name: "Overlay 1", index: 1 }
+  - { id: OVL2,  kind: video, name: "Overlay 2", index: 2 }
+  - { id: FX,    kind: fx,    name: "Effects",   index: 3 }
+  - { id: TEXT,  kind: video, name: "Text",      index: 4 }
+  - { id: DIALOG, kind: audio, name: "Dialog" }
+  - { id: MUSIC,  kind: audio, name: "Music" }
+  - { id: SFX,    kind: audio, name: "SFX" }
+
+# --------------------------------------------------------------------------
+# Audio. Source loudness across the current library ran -8.5 to -37.4 LUFS —
+# a 28.9 dB spread that lurches between shots if left alone. -14 LUFS is what
+# the short-form platforms normalise uploads to. The limiter ceiling sits at
+# -1.5 dBFS because AAC reconstructs a waveform that overshoots the PCM peak
+# it was handed: a -1.0 ceiling measured +0.2 dBFS off the encoded file.
+# --------------------------------------------------------------------------
+audio:
+  target_lufs: -14.0
+  peak_ceiling_dbfs: -1.5
+  duck_depth_db: -9.0
+  duck_attack_s: 0.15
+  duck_release_s: 0.5
+
+# --------------------------------------------------------------------------
+# Genre mix presets. A bed is not one setting: a house master arrives near
+# -8 LUFS already brick-walled, an orchestral one near -20 with 25 dB of live
+# range. Dropping both in at the same gain makes one dominate and the other
+# vanish, and no amount of master loudnorm fixes that — loudnorm moves the
+# WHOLE mix, so a quiet bed under loud commentary just brings the commentary
+# up with it.
+#
+# Every preset here is MUSIC-LED: the bed carries the cut and ducks under
+# nothing. Ducking is an overlay applied on top (see `duck_overlay` below)
+# when a project actually has dialog, because a bed staged to leave room for
+# a voice is 3-5 dB too quiet when there is no voice.
+#
+# `typical_master_lufs` is why each gain is what it is, recorded so the ladder
+# can be argued with rather than guessed at again. It is a genre norm, not a
+# measurement of any particular track.
+#
+# Only three processors exist in core: eq, compressor, gain. Anything else
+# here is rejected at apply time rather than at render time — see
+# omli/editlab/mix.py.
+# --------------------------------------------------------------------------
+mix_presets:
+
+  pop:
+    label: "Pop"
+    typical_master_lufs: -9.0
+    why: >-
+      Dense vocal-forward mids that fight picture narration even with no
+      dialog track. The 3 kHz dip is cut on the bed itself, not saved for the
+      duck overlay, because a pop bed masks a voiceover added later.
+    music:
+      gain_db: -5.5
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 38,    g: -3.5, q: 0.7 }
+              - { f: 300,   g: -2.0, q: 1.0 }
+              - { f: 3000,  g: -1.5, q: 1.2 }
+              - { f: 12000, g:  1.0, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -14.0, ratio: 1.8, attack_ms: 15.0, release_ms: 180.0, makeup_db: 0.0 }
+    duck: { depth_db: -10.0, gain_trim_db: -4.0, pocket: { f: 2500, g: -3.5, q: 1.2 } }
+
+  rock:
+    label: "Rock"
+    typical_master_lufs: -10.0
+    why: >-
+      Two guitars stack a mud shelf around 350 Hz that no single instrument
+      shows on its own. The 3 kHz cut costs the bed some bite and buys back
+      every word spoken over it.
+    music:
+      gain_db: -5.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 45,    g: -3.0, q: 0.7 }
+              - { f: 350,   g: -2.5, q: 1.0 }
+              - { f: 3000,  g: -2.0, q: 1.2 }
+              - { f: 10000, g:  0.5, q: 0.8 }
+        - name: compressor
+          params: { threshold_db: -16.0, ratio: 2.0, attack_ms: 20.0, release_ms: 200.0, makeup_db: 0.0 }
+    duck: { depth_db: -10.0, gain_trim_db: -4.0, pocket: { f: 2400, g: -3.5, q: 1.2 } }
+
+  hip_hop:
+    label: "Hip-hop"
+    typical_master_lufs: -9.0
+    why: >-
+      The 808 IS the genre, so the low cut is deliberately gentle and sits at
+      28 Hz — below the fundamental rather than through it. Compression stays
+      light for the same reason: squashing the sub is the one thing that makes
+      a hip-hop bed sound wrong instantly.
+    music:
+      gain_db: -5.5
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 28,   g: -2.0, q: 0.7 }
+              - { f: 250,  g: -2.0, q: 1.0 }
+              - { f: 6000, g: -1.5, q: 0.9 }
+        - name: compressor
+          params: { threshold_db: -13.0, ratio: 1.5, attack_ms: 20.0, release_ms: 220.0, makeup_db: 0.0 }
+    duck: { depth_db: -12.0, gain_trim_db: -4.5, pocket: { f: 2200, g: -4.0, q: 1.2 } }
+
+  house:
+    label: "House / EDM"
+    typical_master_lufs: -8.0
+    why: >-
+      Arrives brick-walled, so the compressor is nearly a formality — it is
+      here to catch drops, not to level. The 8 kHz trim tames a hat pattern
+      that is fine on headphones and fatiguing over a 2-minute cut.
+    music:
+      gain_db: -6.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 32,   g: -4.0, q: 0.7 }
+              - { f: 300,  g: -2.5, q: 1.0 }
+              - { f: 8000, g: -1.5, q: 0.8 }
+        - name: compressor
+          params: { threshold_db: -14.0, ratio: 1.6, attack_ms: 15.0, release_ms: 200.0, makeup_db: 0.0 }
+    duck: { depth_db: -11.0, gain_trim_db: -4.0, pocket: { f: 2200, g: -3.5, q: 1.2 } }
+
+  drum_and_bass:
+    label: "Drum & bass"
+    typical_master_lufs: -8.0
+    why: >-
+      Fast attack and short release so the compressor follows the break
+      instead of riding over it. The 9 kHz cut is the largest top-end trim in
+      the catalog: a DnB hat wash at 174 BPM is relentless under picture.
+    music:
+      gain_db: -6.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 35,   g: -3.5, q: 0.7 }
+              - { f: 250,  g: -2.0, q: 1.0 }
+              - { f: 9000, g: -2.0, q: 0.8 }
+        - name: compressor
+          params: { threshold_db: -13.0, ratio: 1.5, attack_ms: 10.0, release_ms: 150.0, makeup_db: 0.0 }
+    duck: { depth_db: -12.0, gain_trim_db: -4.5, pocket: { f: 2300, g: -4.0, q: 1.2 } }
+
+  metal:
+    label: "Metal"
+    typical_master_lufs: -7.0
+    why: >-
+      The hottest master and the densest 2-4 kHz of any genre here, which is
+      exactly where speech intelligibility lives — hence the lowest bed gain
+      and the deepest duck. Ratio 1.4 because the source is already limited
+      and anything more only pumps.
+    music:
+      gain_db: -7.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 45,    g: -4.0, q: 0.7 }
+              - { f: 350,   g: -3.0, q: 1.0 }
+              - { f: 3200,  g: -3.0, q: 1.4 }
+              - { f: 10000, g: -1.0, q: 0.8 }
+        - name: compressor
+          params: { threshold_db: -12.0, ratio: 1.4, attack_ms: 15.0, release_ms: 180.0, makeup_db: 0.0 }
+    duck: { depth_db: -13.0, gain_trim_db: -5.0, pocket: { f: 2400, g: -4.5, q: 1.3 } }
+
+  rnb_soul:
+    label: "R&B / soul"
+    typical_master_lufs: -10.0
+    why: >-
+      Warmth is the point, so the 250 Hz cut is the shallowest of the dense
+      genres. Air is added rather than removed — an R&B bed that has been
+      rolled off on top reads as a phone speaker.
+    music:
+      gain_db: -5.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 40,    g: -3.0, q: 0.7 }
+              - { f: 250,   g: -1.5, q: 1.0 }
+              - { f: 5000,  g: -1.0, q: 0.9 }
+              - { f: 12000, g:  1.5, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -17.0, ratio: 2.2, attack_ms: 25.0, release_ms: 220.0, makeup_db: 0.0 }
+    duck: { depth_db: -9.0, gain_trim_db: -3.5, pocket: { f: 2400, g: -3.0, q: 1.2 } }
+
+  reggae_dub:
+    label: "Reggae / dub"
+    typical_master_lufs: -10.0
+    why: >-
+      Bass is the genre, so the low cut sits at 28 Hz and stays shallow. Slow
+      attack and long release keep the one-drop from being clamped flat, which
+      is the failure that makes a reggae bed sound like a loop of itself.
+    music:
+      gain_db: -5.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 28,    g: -2.0, q: 0.7 }
+              - { f: 400,   g: -2.0, q: 1.0 }
+              - { f: 10000, g: -1.0, q: 0.8 }
+        - name: compressor
+          params: { threshold_db: -16.0, ratio: 2.0, attack_ms: 30.0, release_ms: 250.0, makeup_db: 0.0 }
+    duck: { depth_db: -11.0, gain_trim_db: -4.0, pocket: { f: 2300, g: -3.5, q: 1.2 } }
+
+  country:
+    label: "Country"
+    typical_master_lufs: -11.0
+    why: >-
+      Acoustic guitar and a close vocal, both living at 4 kHz. Enough range
+      left in the master that the compressor can actually level rather than
+      just catch peaks.
+    music:
+      gain_db: -4.5
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 45,    g: -3.0, q: 0.7 }
+              - { f: 300,   g: -2.0, q: 1.0 }
+              - { f: 4000,  g: -1.5, q: 1.1 }
+              - { f: 11000, g:  1.0, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -16.0, ratio: 2.0, attack_ms: 25.0, release_ms: 230.0, makeup_db: 1.0 }
+    duck: { depth_db: -9.0, gain_trim_db: -3.5, pocket: { f: 2500, g: -3.0, q: 1.2 } }
+
+  folk_acoustic:
+    label: "Folk / acoustic"
+    typical_master_lufs: -13.0
+    why: >-
+      Sparse and quiet, so it gets a hot bed gain and real makeup gain — the
+      risk here is disappearing, not dominating. Air is boosted 2 dB because
+      intimacy is what the genre is being hired for.
+    music:
+      gain_db: -3.5
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 50,    g: -3.0, q: 0.7 }
+              - { f: 400,   g: -1.5, q: 1.0 }
+              - { f: 12000, g:  2.0, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -18.0, ratio: 2.0, attack_ms: 35.0, release_ms: 280.0, makeup_db: 2.0 }
+    duck: { depth_db: -7.0, gain_trim_db: -3.0, pocket: { f: 2600, g: -2.5, q: 1.2 } }
+
+  jazz:
+    label: "Jazz"
+    typical_master_lufs: -15.0
+    why: >-
+      The least-carved preset in the catalog on purpose: a jazz record is
+      usually already a good mix, and cutting it makes it sound processed.
+      45 ms attack so brush and brass transients survive the compressor that
+      is otherwise needed to keep a live-dynamic bed from vanishing.
+    music:
+      gain_db: -3.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 40,    g: -2.0, q: 0.7 }
+              - { f: 300,   g: -1.0, q: 1.0 }
+              - { f: 14000, g:  1.0, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -18.0, ratio: 2.0, attack_ms: 45.0, release_ms: 320.0, makeup_db: 2.0 }
+    duck: { depth_db: -7.0, gain_trim_db: -3.0, pocket: { f: 2600, g: -2.5, q: 1.2 } }
+
+  orchestral:
+    label: "Orchestral / cinematic"
+    typical_master_lufs: -20.0
+    why: >-
+      The widest live range of anything here, which is why it carries the
+      hottest bed gain, the highest ratio and 3 dB of makeup: a pianissimo
+      passage under picture must not drop to inaudible. 60 ms attack keeps
+      brass and timpani from being flattened into the sustain.
+    music:
+      gain_db: -2.0
+      chain:
+        - name: eq
+          params:
+            bands:
+              - { f: 35,    g: -2.0, q: 0.7 }
+              - { f: 250,   g: -1.5, q: 1.0 }
+              - { f: 12000, g:  1.5, q: 0.7 }
+        - name: compressor
+          params: { threshold_db: -20.0, ratio: 2.0, attack_ms: 60.0, release_ms: 400.0, makeup_db: 3.0 }
+    duck: { depth_db: -6.0, gain_trim_db: -2.5, pocket: { f: 2800, g: -2.5, q: 1.2 } }
+
+# The overlay that turns any music-led preset above into a dialog mix. Applied
+# only on request, or when the project actually has clips on the key track.
+# `depth_db`, `gain_trim_db` and `pocket` come from the chosen genre — a sparse
+# jazz bed needs a 6 dB duck where metal needs 13.
+duck_overlay:
+  key_track: "DIALOG"
+  target_track: "MUSIC"
+  attack_s: 0.15
+  release_s: 0.5
+
+# ASR. The model is named here, not in core. int8 on CPU because the GPU is
+# present but unusable (CPU-only torch, no CUDA provider in onnxruntime).
+asr:
+  model: "base"
+  compute_type: "int8"
+  language: ""
+
+# Caption styling. `size` is a fraction of frame HEIGHT so it scales with the
+# output format instead of being pinned to 1080x1920.
+captions:
+  size: 0.045
+  color: [255, 255, 255]
+  box: true
+  box_color: [0, 0, 0]
+  box_alpha: 0.45
+  pad: 18
+  y: 0.86
+  align: center
+  highlight: [80, 220, 255]
+  mode: "highlight"
+
+# Shot defaults when a project is seeded from a Reel Lab storyboard.
+seed:
+  default_shot_s: 4.0
+  head_trim_s: 3.0
+  transition_s: 0.0
+
+# --------------------------------------------------------------------------
+# Rights. The library is other people's footage: every clip carries `channel`
+# and `url` so any frame in a reel traces back to its uploader. Export writes
+# an attribution manifest beside the render. Nothing here publishes.
+# --------------------------------------------------------------------------
+provenance:
+  require_source_fields: ["channel", "url"]
+  export_bundle: true
+  publish: false

@@ -1,0 +1,84 @@
+# Branch health presentation map (Primitive 1 — colors & thresholds as pack data).
+#
+# Used by /gittree (live) and demo-studio/gource health log (demo only).
+# Channel discipline (Concourse-inspired, F-P1-1):
+#   * fill color  = one primary state (healthy | failed | stale | unknown | merged | remote)
+#   * badge glyph = orthogonal signals (needs_gate, head) — never overloaded onto fill
+# Unmeasurable CI is "unknown", never painted as healthy (gap ≠ green).
+
+metadata:
+  pack_id: "branch_health"
+  pack_version: "0.1.0"
+  status: "staging"
+  authored_at: "2026-08-07"
+  description: >
+    Maps git + optional CI facts to a single fill color and optional badges
+    for branch topology views.
+
+thresholds:
+  stale_commits: 40          # behind trunk by more than this → stale
+  stale_days: 14             # last commit older than this → stale
+  # CI association with metrics remains opt-in elsewhere; here we only color from
+  # an optional last-result map, never invent success.
+
+agent_authors:
+  - "Dot"
+  - "Sol"
+  - "Alistair"
+
+# Optional OTLP JSON (resourceSpans or {spans:[]}) relative to OMLi repo root.
+# When missing or unreadable, CI axis is "unknown" for every branch.
+ci_spans_path: null
+
+# Priority when multiple conditions apply (first match wins for fill).
+fill_priority:
+  - failed
+  - stale
+  - unknown
+  - healthy
+  - merged
+  - remote
+
+channels:
+  fill:
+    failed:
+      hex: "#ff8c42"
+      label: "CI failed"
+      meaning: "Last known pipeline result for this branch was non-success."
+    stale:
+      hex: "#a67c2a"
+      label: "Stale"
+      meaning: "Far behind trunk or last commit older than threshold."
+    unknown:
+      hex: "#5a708f"
+      label: "CI unknown"
+      meaning: "No CI measurement; not treated as healthy."
+    healthy:
+      hex: "#46d39a"
+      label: "Healthy"
+      meaning: "CI last result success (and not stale)."
+    merged:
+      hex: "#3f5068"
+      label: "Merged"
+      meaning: "No unmerged commits vs trunk."
+    remote:
+      hex: "#9085e9"
+      label: "Remote-only"
+      meaning: "Remote tracking branch with no local counterpart."
+  badge:
+    needs_gate:
+      glyph: "△"
+      label: "Needs human gate"
+      meaning: "Last commit author is an agent author without a human-gate marker."
+    head:
+      glyph: "★"
+      label: "HEAD"
+      meaning: "Currently checked-out branch."
+
+# Human-gate markers on commit subject/body (any match → gated).
+human_gate_markers:
+  - "Reviewed-by:"
+  - "Signed-off-by:"
+  - "Approved-by:"
+  - "[human-gate]"
+  - "Gate: approved"

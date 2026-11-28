@@ -1,0 +1,122 @@
+# OMLi image generation — the domain pack. All operating knobs live here as DATA;
+# omli/imagegen/ contains no model id, no price, and no path (Primitive 1).
+#
+# Models and prices are NOT here — they are in the Model Registry, which is the only
+# place a concrete model is named. This pack only SELECTS by model_id.
+# The endpoint + API key are NOT here either — they come from the Connection Registry
+# entry `google_ai_studio` (secret:// ref only, never an inline token).
+
+pack_id: "imagegen"
+pack_version: "1.0.0"
+description: "Image generation defaults, spend caps, and output policy."
+
+# Which registry entry to use when --model is not given. Must exist in the Model
+# Registry and carry a pricing block, or the pre-gate refuses the run.
+default_model_id: "gemini-3.1-flash-image"
+
+# Which Connection Registry entry supplies the endpoint + credential.
+connection_id: "google_ai_studio"
+
+default_resolution: "1K"
+
+# Resolutions this pack permits. A resolution the selected model has no nominal token
+# count for is refused by the pre-gate rather than silently repriced.
+# The vendor's own spelling, stored verbatim so nothing needs translating.
+# ("512px" is the Lite model's small size; Lite supports 1K only.)
+allowed_resolutions: ["512px", "1K", "2K", "4K"]
+
+output:
+  # D: by design — generated images are large binaries and C: is the constrained
+  # system drive. Files are written here; nothing large ever lands in the repo.
+  directory: "var/imagegen/out"
+  # Written next to each image: prompt, model, pack + registry versions, cost row.
+  sidecar_metadata: true
+
+# ── SPEND GUARDRAILS (deterministic; enforced by omli/imagegen/gates.py) ─────────
+# These are a FAIL-CLOSED ceiling, not advice. A run whose ESTIMATE exceeds a cap is
+# refused before any request is sent. Raising a cap is a pack edit a human makes.
+spend:
+  # Most a single invocation may be estimated to cost.
+  max_usd_per_run: 1.00
+  # Most images a single invocation may request (a typo'd batch size is the likeliest
+  # way to spend real money by accident).
+  max_images_per_run: 8
+  # Refuse to start a run if the ledger's recorded lifetime spend already exceeds this.
+  # Deliberately generous; it is a runaway backstop, not a budget.
+  max_usd_lifetime: 50.00
+  # If measured cost overshoots the estimate by more than this fraction, the post-gate
+  # records a drift warning on the run. Vendors have billed more tokens than published,
+  # and that must be visible rather than absorbed.
+  drift_warn_fraction: 0.20
+
+prompt_policy:
+  max_chars: 4000
+  # Refuse an empty/whitespace prompt before it costs anything.
+  require_non_empty: true
+
+ledger:
+  # Append-only JSONL. One line per run: estimate, actual, drift, provenance.
+  path: "var/imagegen/spend.jsonl"
+
+# ── LOCAL diffusers backend (provider_kind: local-diffusers) ─────────────────────
+# For models that run ON THIS MACHINE in a dedicated CUDA venv (the OMLi interpreter is
+# CPU-only torch and cannot import them). Selected automatically when --model names a
+# local-diffusers registry entry. These runs are UNPRICED — the spend caps above never
+# bind on them — but the same pre-gate (prompt/batch/resolution) and the same append-only
+# ledger still apply; the ledger simply records $0 and the measured wall-clock instead.
+local_diffusers:
+  # The CUDA venv's python. Built off-repo (torch+diffusers are multi-GB and GPU-specific),
+  # kept on F: per the disk policy. Absent -> the pre-gate refuses with a clear message.
+  venv_python: ""
+  # Where generated PNGs land.
+  out_dir: "var/imagegen/local-out"
+  # HF weights cache for the runner (so it never re-downloads to C:).
+  hf_home: ""
+  # Serving dtype. bf16 matches the weights; on a GTX 1660 (Turing) it is emulated but
+  # produces correct images (measured 2026-07-24). fp16 risks black frames on 16xx cards.
+  dtype: "bfloat16"
+  # "sequential" holds peak VRAM lowest (~5.8 GB, fits a 6 GB card); "model" is faster
+  # (~40 s vs ~90 s) but peaked at 6.4 GB and spilled into shared RAM on the 1660.
+  offload: "sequential"
+  default_steps: 2      # SANA-Sprint is step-distilled: 1-4 steps is the design point
+  # A cold model load + a slow offloaded run is lengthy; refuse to hang forever past this.
+  # Raised 900 -> 2400 on 2026-08-23, after two runs timed out and were recorded
+  # as "no image was produced by the call" — a timeout wearing the costume of a
+  # generation failure, and only findable in the ledger's warnings.
+  #
+  # The cause is contention, not the model. `working_set_gb` for this family is
+  # 5.8 GB and the desktop holds ~2.9 GB of a 6 GB card, so the runner takes the
+  # `sequential` offload path, which moves layers between CPU and GPU for every
+  # step. That is the slowest mode there is, and it pays the cost again on every
+  # invocation because the CLI loads the model per call — a twelve-scene
+  # storyboard cold-loads SANA twelve times.
+  timeout_s: 2400
+
+  # Per-model generation defaults, keyed by registry model_id. The runner picks the
+  # pipeline family off the registry entry's `adapter`; these are the knobs that family
+  # wants. A model absent here falls back to the shared defaults above. Values follow the
+  # published model-card recommendations (SDXL and Flux want very different settings).
+  models:
+    juggernaut-xl:                 # SDXL
+      default_steps: 35            # 30-40
+      guidance: 5.5                # CFG 4-7; lower reads more natural
+      sampler: "dpmpp_2m_karras"   # DPM++ 2M Karras (or dpmpp_2m_sde)
+      # A sensible baseline negative for photoreal SDXL; the operator can override per run.
+      negative_prompt: "lowres, blurry, deformed, extra limbs, bad anatomy, watermark, text"
+    fluxed-up:                     # Flux.1 [dev]
+      default_steps: 24            # 20-28
+      guidance: 4.0                # 3.5-5.5; lower than SDXL
+      sampler: "euler"             # Flux follows its own scheduler; negatives are ignored
+      negative_prompt: ""
+
+  # Step-distillation LoRA catalog — the concrete source for each symbolic `distill_lora`
+  # the orchestration planner (packs/workload_optimization.yaml) may recommend. Kept as DATA
+  # so the runner stays generic: it just loads repo/weight, fuses, and runs the LoRA's step
+  # count. `steps` here overrides the model's default when the LoRA is applied.
+  # Measured 2026-07-24: Hyper-SDXL-8step at bf16 -> 80 s vs 419 s at 35 steps (5.3x), same
+  # card + checkpoint. Needs `peft` in the runner venv.
+  distill_loras:
+    hyper-sdxl-8step:
+      repo: "ByteDance/Hyper-SD"
+      weight_name: "Hyper-SDXL-8steps-CFG-lora.safetensors"
+      steps: 8                     # the LoRA's design point; keeps CFG (negatives + guidance work)

@@ -1,0 +1,70 @@
+# OMLi Model Registry — OMLI Agentic-OS deployment.
+# The ONLY place concrete models are named (HARD CONSTRAINT #1). Packs select by `model_id`.
+# Immutable per `registry_version`: adopting or changing a model = a NEW version + human
+# sign-off, never an in-place edit. Status stays `draft` until the owner signs off.
+#
+# 2026-07-02: dedicate Qwen3-8B (local, via Ollama, Q4_K_M ~5 GB) as the brain behind the
+# `omli-agent-os` persona. 8B chosen over 14B to (nearly) fit the GTX 1660's 6 GB VRAM for
+# real CUDA acceleration. See packs/omli-agent-os/pack.yaml and
+# context/personas/omli_agent_os.spec.md.
+metadata:
+  registry_id: "omli_agent_os_registry"
+  registry_version: "0.2.0"
+  authored_at: "2026-07-02T00:00:00Z"
+  authored_by: "aimli@local"
+  status: "staging" # draft | staging | production | deprecated
+  description: "OMLI Agentic-OS: Qwen3-8B local brain (GPU-fit), 14B commented CPU escalation."
+
+models:
+  # --- Primary brain: Qwen3-8B, tool-calling + hybrid thinking, served by local Ollama.
+  #     Q4_K_M (~4.9 GB) targets full/near-full GPU offload on the 6 GB GTX 1660. ---
+  - model_id: "qwen3-8b"
+    display_name: "Qwen3 8B (local, OMLI Agent-OS brain)"
+    family: "qwen3"
+    provider_kind: "local-ollama"
+    adapter: "ollama"
+    endpoint: "http://localhost:11434"
+    # serving_tag = how Ollama loads it; pin.ref = the digest that verifies it.
+    # NOTE: pin.ref is a PLACEHOLDER — replace with the real sha256 from
+    # `ollama show qwen3:8b --modelfile` (the FROM blob) after the pull completes.
+    serving_tag: "qwen3:8b"
+    pin:
+      ref: "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f"
+      quant: "Q4_K_M"
+    reproducible: true
+    status: "staging"
+    capabilities:
+      context_window: 32768        # Qwen3 native; extendable to 131072 via YaRN (not enabled)
+      max_output_tokens: 8192
+      native_tool_calling: true
+      parallel_tool_calls: true
+      structured_output: "grammar" # Ollama format/grammar constraint supported
+      thinking_mode: true          # Qwen3 hybrid reasoning (/think, /no_think)
+      vision: false
+    params_default: { temperature: 0.3, top_p: 0.9 }
+    eval_suite_ref: "eval/decision_suite@1"
+
+  # --- Quality escalation (TEMPLATE, not active): Qwen3-14B is already pulled (9.3 GB) but
+  #     is CPU-bound on this 6 GB card, so it is NOT the primary. To adopt it as an escalation
+  #     target: read its digest via `ollama show qwen3:14b --modelfile`, uncomment, set pin.ref,
+  #     add an `escalation` block to the pack, and cut a NEW registry_version (human sign-off). ---
+  # - model_id: "qwen3-14b"
+  #   display_name: "Qwen3 14B (local, CPU-bound quality escalation)"
+  #   family: "qwen3"
+  #   provider_kind: "local-ollama"
+  #   adapter: "ollama"
+  #   endpoint: "http://localhost:11434"
+  #   serving_tag: "qwen3:14b"
+  #   pin: { ref: "sha256:<64-hex-digest>", quant: "Q4_K_M" }
+  #   reproducible: true
+  #   status: "staging"
+  #   capabilities:
+  #     context_window: 32768
+  #     max_output_tokens: 8192
+  #     native_tool_calling: true
+  #     parallel_tool_calls: true
+  #     structured_output: "grammar"
+  #     thinking_mode: true
+  #     vision: false
+  #   params_default: { temperature: 0.3, top_p: 0.9 }
+  #   eval_suite_ref: "eval/decision_suite@1"
