@@ -2,7 +2,7 @@
 
 **Open Model Local integrator.** A small Python core that runs language models inside deterministic gates and records every step as an immutable, append-only chain of artifacts.
 
-> **Status: v0.1, early.** One maintainer. Tested in CI on Linux, macOS and Windows with Python 3.10 and 3.12 ([CI runs](https://github.com/travmcwilliams/omli-core/actions/workflows/ci.yml)). 1,039 tests pass on each CI runner. Read [Trust model and limitations](#trust-model-and-limitations) before relying on it.
+> **Status: v0.3, early.** One maintainer. Tested in CI on Linux, macOS and Windows with Python 3.10 and 3.12 ([CI runs](https://github.com/travmcwilliams/omli-core/actions/workflows/ci.yml)). At least 1,549 tests pass on each of those six runners; the exact count differs by a few between operating systems. Read [Trust model and limitations](#trust-model-and-limitations) before relying on it.
 
 ## Who it is for
 
@@ -12,12 +12,12 @@ Engineers building agent or LLM workflows who want three things a prompt cannot 
 - workflow state you can **query from a log**, not reconstruct from an agent's memory;
 - a record of what happened that **shows when it has been edited**.
 
-OMLi is a Python library with two command-line entry points:
+OMLi is a Python library with two core command-line entry points:
 
 - `python -m omli.integrity`: seal and verify a log, and manage signing keys;
 - `python -m omli.connections`: a dry run of the connection scope gate.
 
-The repository also has an example script, `examples/walkthrough.py`. There is no hosted service; an optional local web UI is described [below](#the-local-ui-and-the-mind-map). OMLi runs on your machine with a local model server such as [Ollama](https://ollama.com), or with an OpenAI-compatible endpoint you configure.
+The repository also has an example script, `examples/walkthrough.py`. There is no hosted service. Two optional local web UIs are described below: the [Mind-map](#the-local-ui-and-the-mind-map) on its own, and the [full dashboard](#the-full-dashboard) (`python -m omli.viz`), which has a [Windows desktop installer](#windows-desktop-install). OMLi runs on your machine with a local model server such as [Ollama](https://ollama.com), or with an OpenAI-compatible endpoint you configure.
 
 ## The problem
 
