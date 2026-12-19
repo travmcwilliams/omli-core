@@ -23,6 +23,9 @@ missing, invalid, retired, revoked or from an unlisted key, so a script can gate
 code. This tool never runs git: commit + push the anchor, keyring and public-key files to pin
 them.
 
+`-h` / `--help` anywhere in the arguments prints usage, exits 0 and performs no action:
+`keygen --help` does not run the key ceremony and `rotate --help` does not rotate.
+
 What a passing `verify` does and does not prove:
   * the seal covers the sealed prefix only; records added after it read as `appended` and
     are vouched for by nothing until the next seal;
@@ -169,14 +172,45 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
 
+_COMMANDS = ("seal", "verify", "keygen", "rotate", "revoke")
+_HELP_FLAGS = ("-h", "--help")
+_USAGE = ("usage: python -m omli.integrity {seal|verify|keygen|rotate|revoke} "
+          "[--no-anchor] [--no-sign] [ARGS]")
+_SUB_USAGE = {
+    "seal": ("usage: python -m omli.integrity seal [--no-anchor] [--no-sign] [LOG [SEAL [ANCHOR]]]\n"
+             "  Seal LOG's hash chain, anchor the head, and sign it with the seal key."),
+    "verify": ("usage: python -m omli.integrity verify [--no-anchor] [--no-sign] [LOG [SEAL [ANCHOR]]]\n"
+               "  Check LOG against its seal, anchor and signature. Exits 1 when it does not hold."),
+    "keygen": ("usage: python -m omli.integrity keygen\n"
+               "  One-time key ceremony: write a new ed25519 seal keypair and register it\n"
+               "  in the keyring. Needs OMLI_SEAL_PASSPHRASE or an interactive prompt."),
+    "rotate": ("usage: python -m omli.integrity rotate\n"
+               "  Retire the active seal key and register a new one (append-only keyring)."),
+    "revoke": ("usage: python -m omli.integrity revoke <pubkey_id> [--reason TEXT]\n"
+               "  Mark a key compromised; its signatures become untrusted."),
+}
+
+
+def _help(argv: Sequence[str]) -> str:
+    """Usage text for `argv` (subcommand-specific when one is named). Performs no action."""
+    cmd = next((a for a in argv if a in _COMMANDS), None)
+    if cmd is None:
+        return _USAGE + "\n  " + "\n  ".join(_SUB_USAGE[c].splitlines()[0][7:] for c in _COMMANDS)
+    return _SUB_USAGE[cmd]
+
+
 def _main(argv: Optional[Sequence[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    # Help is checked first and wins over everything: it prints, exits 0, and never reaches
+    # a code path that could create, rotate or revoke a key or write a seal.
+    if any(a in _HELP_FLAGS for a in argv):
+        print(_help(argv))
+        return 0
     no_anchor = "--no-anchor" in argv
     no_sign = "--no-sign" in argv
     argv = [a for a in argv if a not in ("--no-anchor", "--no-sign")]
-    if not argv or argv[0] not in ("seal", "verify", "keygen", "rotate", "revoke"):
-        print("usage: python -m omli.integrity {seal|verify|keygen|rotate|revoke} "
-              "[--no-anchor] [--no-sign] [ARGS]", file=sys.stderr)
+    if not argv or argv[0] not in _COMMANDS:
+        print(_USAGE, file=sys.stderr)
         return 2
     cmd, rest = argv[0], argv[1:]
 
